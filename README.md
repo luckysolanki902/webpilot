@@ -6,6 +6,8 @@
 
 [![CI](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/webpilot-cli)](https://www.npmjs.com/package/webpilot-cli) [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/luckysolanki902/webpilot/blob/main/LICENSE)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-luckysolanki902-webpilot-df42ac4e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-luckysolanki902-webpilot-df42ac4e)
+
 [Quick start](#quick-start) · [MCP setup](#connect-an-ai-agent) · [Workflows](#run-a-workflow) · [Benchmarks](#benchmarks) · [Command reference](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md) · [Contributing](https://github.com/luckysolanki902/webpilot/blob/main/CONTRIBUTING.md) · [Security](https://github.com/luckysolanki902/webpilot/blob/main/SECURITY.md)
 
 </div>
