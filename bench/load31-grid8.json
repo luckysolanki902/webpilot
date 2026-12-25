@@ -1,0 +1,178 @@
+[
+  {
+    "capacity": 8,
+    "browserCount": 1,
+    "mode": "batch",
+    "workload": "burst",
+    "waves": 12,
+    "repeats": 20,
+    "elapsedMs": 17539,
+    "verifiedJobs": 96,
+    "overflowRejected": 12,
+    "missingRejected": 0,
+    "invalidStopped": 0,
+    "fastFormMs": {
+      "n": 1920,
+      "p50": 5.01,
+      "p95": 9.62,
+      "p99": 12.22,
+      "max": 44.41
+    },
+    "dynamicFormMs": {
+      "n": 0
+    },
+    "contextJobMs": {
+      "n": 96,
+      "p50": 1381.66,
+      "p95": 1645.14,
+      "p99": 1651.24,
+      "max": 1651.24
+    },
+    "nodeRssMiB": {
+      "n": 12,
+      "p50": 284.98,
+      "p95": 322.92,
+      "p99": 322.92,
+      "max": 322.92
+    },
+    "processTreeRssMiB": {
+      "n": 3,
+      "p50": 493,
+      "p95": 500,
+      "p99": 500,
+      "max": 500
+    }
+  },
+  {
+    "capacity": 8,
+    "browserCount": 2,
+    "mode": "batch",
+    "workload": "burst",
+    "waves": 12,
+    "repeats": 20,
+    "elapsedMs": 19763,
+    "verifiedJobs": 96,
+    "overflowRejected": 12,
+    "missingRejected": 0,
+    "invalidStopped": 0,
+    "fastFormMs": {
+      "n": 1920,
+      "p50": 6.34,
+      "p95": 12.07,
+      "p99": 17.7,
+      "max": 38.15
+    },
+    "dynamicFormMs": {
+      "n": 0
+    },
+    "contextJobMs": {
+      "n": 96,
+      "p50": 1586.99,
+      "p95": 2222.09,
+      "p99": 2225.76,
+      "max": 2225.76
+    },
+    "nodeRssMiB": {
+      "n": 12,
+      "p50": 237.88,
+      "p95": 329.27,
+      "p99": 329.27,
+      "max": 329.27
+    },
+    "processTreeRssMiB": {
+      "n": 3,
+      "p50": 626,
+      "p95": 720,
+      "p99": 720,
+      "max": 720
+    }
+  },
+  {
+    "capacity": 8,
+    "browserCount": 4,
+    "mode": "batch",
+    "workload": "burst",
+    "waves": 12,
+    "repeats": 20,
+    "elapsedMs": 22179,
+    "verifiedJobs": 96,
+    "overflowRejected": 12,
+    "missingRejected": 0,
+    "invalidStopped": 0,
+    "fastFormMs": {
+      "n": 1920,
+      "p50": 6.76,
+      "p95": 16.63,
+      "p99": 26.43,
+      "max": 47.78
+    },
+    "dynamicFormMs": {
+      "n": 0
+    },
+    "contextJobMs": {
+      "n": 96,
+      "p50": 1592.72,
+      "p95": 2642.3,
+      "p99": 2651.37,
+      "max": 2651.37
+    },
+    "nodeRssMiB": {
+      "n": 12,
+      "p50": 227.91,
+      "p95": 320.66,
+      "p99": 320.66,
+      "max": 320.66
+    },
+    "processTreeRssMiB": {
+      "n": 3,
+      "p50": 921,
+      "p95": 1083,
+      "p99": 1083,
+      "max": 1083
+    }
+  },
+  {
+    "capacity": 8,
+    "browserCount": 8,
+    "mode": "batch",
+    "workload": "burst",
+    "waves": 12,
+    "repeats": 20,
+    "elapsedMs": 28185,
+    "verifiedJobs": 96,
+    "overflowRejected": 12,
+    "missingRejected": 0,
+    "invalidStopped": 0,
+    "fastFormMs": {
+      "n": 1920,
+      "p50": 8.74,
+      "p95": 21.22,
+      "p99": 44.81,
+      "max": 112.25
+    },
+    "dynamicFormMs": {
+      "n": 0
+    },
+    "contextJobMs": {
+      "n": 96,
+      "p50": 2049.8,
+      "p95": 4582.1,
+      "p99": 4586.64,
+      "max": 4586.64
+    },
+    "nodeRssMiB": {
+      "n": 12,
+      "p50": 163.36,
+      "p95": 216.67,
+      "p99": 216.67,
+      "max": 216.67
+    },
+    "processTreeRssMiB": {
+      "n": 3,
+      "p50": 1517,
+      "p95": 1595,
+      "p99": 1595,
+      "max": 1595
+    }
+  }
+]

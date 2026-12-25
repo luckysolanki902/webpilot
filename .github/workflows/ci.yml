@@ -26,7 +26,7 @@ jobs:
           - {check: latency, node: 24}
           - {check: assurance, node: 24}
           - {check: load, node: 22}
-          - {check: container, node: 22}
+          - {check: container, node: 24}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -43,6 +43,7 @@ jobs:
           npm test
           npm run build
           npm run verify:package
+          node bench/report31.mjs
           test "$(node dist/index.js --version)" = "$(node -p "require('./package.json').version")"
       - if: matrix.check == 'contracts' && matrix.node == 24
         run: bash scripts/python-package.sh
@@ -71,8 +72,9 @@ jobs:
         run: |
           WAVES=25 node scripts/load.mjs
           WAVES=12 CONCURRENCY=4 node scripts/load31.mjs
+          SYNC_FORMS=1 BROWSERS=1 WAVES=10 CONCURRENCY=8 node scripts/load31.mjs
           SYNC_FORMS=1 BROWSERS=4 WAVES=10 CONCURRENCY=8 node scripts/load31.mjs
-          BURST=1 REPEATS=5 SYNC_FORMS=1 BROWSERS=4 WAVES=10 CONCURRENCY=8 node scripts/load31.mjs
+          BURST=1 REPEATS=5 SYNC_FORMS=1 BROWSERS=1 WAVES=10 CONCURRENCY=8 node scripts/load31.mjs
       - if: matrix.check == 'container'
         run: |
           docker build -t webpilot:ci .

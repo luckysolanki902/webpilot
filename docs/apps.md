@@ -48,7 +48,7 @@ For immediate edits on a known origin you can opt into a single renderer call. S
 ```js
 const pool = new BrowserPool({
   capacity: 8,
-  browserCount: 4,
+  browserCount: 1,
   synchronousFormOrigins: ["https://orders.example.org"]
 });
 try {

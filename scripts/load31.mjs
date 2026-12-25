@@ -17,6 +17,8 @@ assert.ok(
     (burst || repeats === 1),
 );
 const browserCount = Number(process.env.BROWSERS ?? 1);
+const limit = Number(process.env.MAX_FORM_P95_MS ?? 0);
+assert.ok(Number.isFinite(limit) && limit >= 0);
 const server = createServer((req, res) => {
   const id = req.url.slice(1);
   if (!/^job-\d+$/.test(id)) return res.writeHead(404).end();
@@ -245,3 +247,9 @@ console.log(
     processTreeRssMiB: stats(tree),
   }),
 );
+
+// Opt-in for calibrated hosts. Keep the measurements even when a gate fails.
+if (limit) {
+  const p95 = fast.toSorted((a, b) => a - b)[Math.ceil(fast.length * 0.95) - 1];
+  assert.ok(p95 < limit, "Form p95 must be below " + limit + " ms");
+}

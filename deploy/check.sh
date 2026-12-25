@@ -42,6 +42,9 @@ for(const [value,expected] of [
   assert.ok(child.stderr.includes(expected))
   assert.ok(!child.stderr.includes('private-fixture'))
 }
+for (const tool of ['npm','npx','corepack','yarn']) {
+  assert.equal(spawnSync(tool,['--version']).error?.code,'ENOENT')
+}
 const path='/run/webpilot/connect.sock'
 const file=statSync(path)
 assert.ok(file.isSocket())

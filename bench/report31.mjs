@@ -1,8 +1,8 @@
 // Recompute from attempts without trusting saved summaries or dropping errors.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const { meta, rows } = JSON.parse(
-  readFileSync(process.argv[2] ?? "bench/sdk31.json", "utf8"),
+const { meta, rows, summary } = JSON.parse(
+  readFileSync(process.argv[2] ?? "bench/sdk31-final.json", "utf8"),
 );
 const names = ["Webpilot 3.1", "Webpilot 3.0", "Playwright", "Puppeteer"];
 const tasks = meta.formsOnly
@@ -19,6 +19,11 @@ for (const row of rows) {
   const k = key(row.name, row.task, row.round);
   assert(!byKey.has(k), "duplicate " + k);
   byKey.set(k, row);
+  assert.equal(typeof row.pass, "boolean");
+  assert.equal(
+    row.group,
+    ["HTTPBin", "Selenium"].includes(row.task) ? "forms" : "navigation",
+  );
   if (row.pass) {
     for (const t of [row.actionMs, row.openMs, row.totalMs])
       assert(Number.isFinite(t) && t >= 0);
@@ -44,10 +49,14 @@ for (const task of tasks) {
   for (const [i, name] of names.entries()) {
     const passed = trials[i].filter((r) => r.pass);
     if (form && !i) for (const r of passed) assert.equal(r.path, "cdp");
-    const pairs = passed.flatMap((r) => {
-      const candidate = trials[0][r.round - 1];
-      return candidate.pass ? [r.actionMs - candidate.actionMs] : [];
-    });
+    function wins(field) {
+      if (!i) return "-";
+      const pairs = passed.flatMap((r) => {
+        const candidate = trials[0][r.round - 1];
+        return candidate.pass ? [r[field] - candidate[field]] : [];
+      });
+      return pairs.filter((v) => v > 0).length + "/" + pairs.length;
+    }
     results.push({
       task,
       name,
@@ -55,11 +64,51 @@ for (const task of tasks) {
       actionMedianMs: median(passed.map((r) => r.actionMs)),
       totalMedianMs: median(passed.map((r) => r.totalMs)),
       under25: form ? passed.filter((r) => r.actionMs < 25).length : "-",
-      faster31: i
-        ? pairs.filter((v) => v > 0).length + "/" + pairs.length
-        : "-",
+      faster31Action: wins("actionMs"),
+      faster31Total: wins("totalMs"),
     });
   }
 }
+// Fail on discrepancies between saved and recomputed aggregate figures.
+const aggregates = [];
+for (const name of names) {
+  for (const group of meta.formsOnly ? ["forms"] : ["navigation", "forms"]) {
+    const all = rows.filter((r) => r.name === name && r.group === group);
+    const passed = all.filter((r) => r.pass);
+    const metrics = (field) => {
+      if (!passed.length) return null;
+      const series = passed.map((r) => r[field]).sort((a, b) => a - b);
+      return {
+        p50: median(series),
+        p95: series[Math.ceil(0.95 * series.length) - 1],
+        max: series.at(-1),
+      };
+    };
+    aggregates.push({
+      name,
+      group,
+      attempts: all.length,
+      passed: passed.length,
+      openMs: metrics("openMs"),
+      actionMs: metrics("actionMs"),
+      totalMs: metrics("totalMs"),
+      ...(group === "forms"
+        ? { actionsUnder25ms: passed.filter((r) => r.actionMs < 25).length }
+        : {}),
+    });
+  }
+}
+assert.deepEqual(summary, aggregates);
 console.table(results);
+console.table(
+  aggregates.map((r) => ({
+    name: r.name,
+    group: r.group,
+    passed: r.passed,
+    actionP50: r.actionMs?.p50,
+    actionP95: r.actionMs?.p95,
+    totalP50: r.totalMs?.p50,
+    totalP95: r.totalMs?.p95,
+  })),
+);
 if (rows.some((r) => !r.pass)) process.exitCode = 1;

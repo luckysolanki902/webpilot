@@ -1,6 +1,85 @@
 # Native browser SDK comparison
 
-## 3.1 candidate
+## Webpilot 3.1.0 release measurements
+
+[All 192 attempts](../bench/sdk31-final.json) · [Benchmark](../bench/sdk31.mjs) · [Independent recalculation](../bench/report31.mjs) · [Form API](apps.md#known-forms)
+
+All four clients passed 48 of 48 trials, including the common delayed checks. Each row combines 12 rotations on two form sites and two navigation sites. Values are milliseconds. Form and navigation totals include opening the page. The form action column begins after DOMContentLoaded.
+
+| Client | Form action p50 / p95 | Actions under 25 ms | Form total p50 / p95 | Navigation total p50 / p95 |
+|---|---:|---:|---:|---:|
+| Webpilot 3.1 fast | **7.822 / 18.792** | 24/24 | **227.310 / 297.994** | **863.529** / 2074.402 |
+| Webpilot 3.0 direct | 32.892 / 52.184 | 1/24 | 274.736 / 327.469 | 891.935 / 1958.371 |
+| Playwright | 15.771 / 25.753 | 22/24 | 311.918 / 542.110 | 867.927 / **1919.386** |
+| Puppeteer | 82.890 / 114.125 | 0/24 | 335.694 / 425.806 | 945.907 / 1967.289 |
+
+**Forms.** All public trials used trusted CDP editing on Webpilot 3.1 with immediate verification. Webpilot won 22/24 paired form actions against Playwright and 24/24 against each other client. Every field had to match again 100 ms later. No form was submitted.
+
+**Navigation.** Webpilot's aggregate median was 4.398 ms lower than Playwright's, a difference of 0.51%. It won 9/12 paired Checkboxes trips and 2/12 Login trips. Playwright won 13/24 overall and had a lower p95. The results vary with site and network conditions. There is no consistent winner.
+
+| Task median | Webpilot 3.1 | Webpilot 3.0 | Playwright | Puppeteer |
+|---|---:|---:|---:|---:|
+| Selenium, action | 8.826 | 29.840 | 13.498 | 68.930 |
+| HTTPBin, action | 7.470 | 33.773 | 17.117 | 100.692 |
+| Login, complete trip | 938.868 | 923.819 | 904.163 | 955.186 |
+| Checkboxes, complete trip | 763.663 | 753.515 | 791.000 | 945.907 |
+
+The SDK now attaches a tab's CDP session at page creation and uses one explicit lifecycle wait after a trusted exact-URL click. Startup is excluded from every row. One startup sample per client was 788, 698, 185 and 177 ms respectively in table order, including a blank snapshot for the SDKs. The [preceding measurement](../bench/sdk31-release.json) before the dispatch and tab changes recorded 13.955 ms form p50 and 25.440 ms p95, with a navigation median of 850.575 ms versus Playwright's 839.597 ms. Several clients changed speed between runs, so the timing difference cannot be attributed entirely to the code.
+
+### Eight concurrent workers
+
+Each local job leases a fresh context and verifies cookie and local storage isolation. The timed text workload writes three different values, then independently inspects FormData and input order. The action timer wraps the entire SDK request. Job times also include acquisition, navigation, the verification click and teardown. Each wave tries to acquire one extra slot and checks for BUSY. See [the test](../scripts/load31.mjs).
+
+| Workload | Processes | Jobs | Timed three-field actions | Action p50 / p95 ms |
+|---|---:|---:|---:|---:|
+| [Mixed, trusted CDP](../bench/load31-trusted8.json) | 1 | 256 | 192 | 44.63 / 79.46 |
+| [Mixed, synchronous batch](../bench/load31-sync8.json) | 4 | 640 | 480 | 12.35 / 33.37 |
+| [Eight simultaneous fresh forms](../bench/load31-burst8.json) | 4 | 640 | 640 | 17.14 / 30.62 |
+| [Twenty edits per page, first run](../bench/load31-repeat8.json) | 4 | 96 | 1,920 | 10.80 / 30.69 |
+
+The mixed workload also tests one delayed checkbox workflow and one job with missing and invalid fields per wave. Their timings are separate. In simultaneous runs all eight pages wait for one another before each timed request. Repeated edits reuse only that job's page and include the first edit. Synchronous batch requires a [separate exact-origin grant](apps.md#synchronous-forms-you-own) and synthetic beforeinput. It was disabled on the public sites.
+
+### Varying browser processes at eight workers
+
+The [process comparison](../bench/load31-grid8.json) used the same 12 waves, 96 fresh jobs and 20 distinct edits per job for each configuration. All 7,680 edits passed with independent readback. Every dispatch starts with eight workers ready. Times include the first action on each page. Resident memory is sampled at the end of selected waves and can miss peaks or count shared pages twice.
+
+| Chromium processes | Action p50 / p95 ms | p99 ms | Slowest ms | Sampled tree RSS max |
+|---:|---:|---:|---:|---:|
+| 1 | 5.01 / 9.62 | 12.22 | 44.41 | 500 MiB |
+| 2 | 6.34 / 12.07 | 17.70 | 38.15 | 720 MiB |
+| 4 | 6.76 / 16.63 | 26.43 | 47.78 | 1,083 MiB |
+| 8 | 8.74 / 21.22 | 44.81 | 112.25 | 1,595 MiB |
+
+Start with one process per trust boundary on similar hardware. Process count was swept in ascending order on one host. The same four-process test reached 30.69 ms p95 in the earlier run, so use these numbers as capacity measurements with substantial host variability. The shared CI runner also exceeded 25 ms in one four-process run. CI checks every receipt and operation order. The dedicated latency gate uses a single interactive session.
+
+### One-process follow-up with fresh pages
+
+We reran 80 waves per configuration after the process comparison. Each row used eight workers and verified 640 jobs. The 25 ms p95 target held for synchronous text edits in the mixed workload. It did not hold for a coordinated burst on eight fresh pages or for trusted CDP in the mixed workload. These runs are sequential and machine load varies.
+
+| Workload | Timed forms | Action p50 / p95 ms | Whole job p50 / p95 ms |
+|---|---:|---:|---:|
+| [Mixed, synchronous](../bench/load31-mixed-final.json) | 480 | 10.92 / 20.64 | 339.90 / 611.77 |
+| [Simultaneous fresh forms, synchronous](../bench/load31-burst-final.json) | 640 | 15.18 / 29.58 | 422.07 / 704.75 |
+| [Mixed, trusted CDP](../bench/load31-trusted-final.json) | 480 | 21.30 / 52.02 | 244.93 / 551.56 |
+
+Synchronous edits had a shorter p95 for the action but a longer p95 for the full mixed job. Choose the mode by event semantics first. The delayed path still waited for the application's receipt.
+
+Use the [setup below](#reproduce) and rerun the commands from the repository root. Set `MAX_FORM_P95_MS=25` on a calibrated load runner to fail the test when p95 reaches 25 ms. The offline report checks all trial keys, durations, paths and aggregates. A failed trial makes the report exit unsuccessfully.
+
+```sh
+node bench/report31.mjs
+CONCURRENCY=8 WAVES=32 node scripts/load31.mjs
+CONCURRENCY=8 WAVES=80 node scripts/load31.mjs
+SYNC_FORMS=1 CONCURRENCY=8 WAVES=80 node scripts/load31.mjs
+BURST=1 SYNC_FORMS=1 CONCURRENCY=8 WAVES=80 node scripts/load31.mjs
+SYNC_FORMS=1 BROWSERS=4 CONCURRENCY=8 WAVES=80 node scripts/load31.mjs
+BURST=1 SYNC_FORMS=1 BROWSERS=4 CONCURRENCY=8 WAVES=80 node scripts/load31.mjs
+for b in 1 2 4 8; do
+  BURST=1 REPEATS=20 SYNC_FORMS=1 BROWSERS=$b CONCURRENCY=8 WAVES=12 node scripts/load31.mjs
+done
+```
+
+## Earlier 3.1 candidate
 
 [All attempts and summaries](../bench/sdk31.json) · [Harness](../bench/sdk31.mjs) · [Load measurements](../bench/load31.json) · [Form API](apps.md#known-forms)
 
