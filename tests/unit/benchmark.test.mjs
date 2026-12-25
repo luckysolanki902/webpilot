@@ -79,8 +79,9 @@ it("rejects missing rows and duplicates even if counts match", () => {
   expect(() => report(meta, nav, forms)).toThrow(/duplicate/);
 });
 import { readFileSync } from "node:fs";
-it("rebuilds the checked-in comparison from all 96 trials", () => {
-  const read = (name) => readFileSync("bench/results/2.2.1/" + name, "utf8");
+it.each(["2.2.1", "2.2.1-linux"])("rebuilds %s from all 96 trials", (run) => {
+  const read = (name) =>
+    readFileSync("bench/results/" + run + "/" + name, "utf8");
   const [meta, nav, forms] = ["meta", "navigation", "forms"].map((n) =>
     JSON.parse(read(n + ".json")),
   );

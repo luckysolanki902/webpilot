@@ -2,7 +2,7 @@
 
 Give four clients the same six tasks in Chromium. Keep the failures. Find out whether the answer changes when you count only the controls the client needs to act.
 
-[Maintainer run and raw trials](results/2.2.1) · [Submit an independent run](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml) · [Older development runs](../docs/live.md#live-comparisons)
+[macOS run](results/2.2.1) · [Linux run](results/2.2.1-linux) · [Submit an independent run](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml) · [Older development runs](../docs/live.md#live-comparisons)
 
 [Download the offline explorer](https://github.com/luckysolanki902/webpilot/raw/refs/heads/main/bench/results/2.2.1/explore.html) and open the file in a browser. Switch sites to inspect individual trials.
 
@@ -15,15 +15,17 @@ git clone https://github.com/luckysolanki902/webpilot.git
 cd webpilot
 npm ci --ignore-scripts
 npm ci --prefix bench --ignore-scripts
-npx --no-install playwright install chromium
-npm run bench:compare
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/bench/runs/browsers"
+bench/node_modules/.bin/playwright install chromium --only-shell
+export WP_CHROMIUM="$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell -print -quit)"
+test -x "$WP_CHROMIUM" && npm run bench:compare
 ```
 
-The default uses the same Playwright Chromium binary for all four clients. To match the sample's headless shell, set `WP_CHROMIUM` to the absolute path of the headless shell executable from Playwright build 1259. On Linux, install system dependencies with Playwright's `--with-deps` flag if needed. Compare the browser version in meta.json before comparing machines.
+The commands above install headless shell build 1259 from the benchmark lockfile and use it for all four clients. Use an empty browser directory on the first run. Without `WP_CHROMIUM`, the runner uses the root Playwright installation, a different browser build. On Linux, install system dependencies with Playwright's `--with-deps` flag if needed. Compare the browser version in meta.json before comparing machines.
 
 For a 24-trial smoke check use `ROUNDS=1 npm run bench:compare`. Use the default four rounds for balanced order. The runner logs its output directory under `bench/runs/`. Open explore.html locally for a breakdown by site, or read README.md. The first failed task makes the final exit status nonzero. If setup fails, partial JSON may be all that survives.
 
-**Fork option** — In your fork, enable Actions and manually run **Compare browser clients** from the default branch. Download the browser-comparison artifact, including on failed runs. Hosted runner IPs may be rate-limited. Live sites never gate pull requests.
+**Fork option** — In your fork, enable Actions and manually run **Compare browser clients** from the default branch. Download the browser-comparison artifact, including on failed runs. The workflow uses Ubuntu 22.04 because Playwright MCP could not start its Chromium sandbox on the tested ubuntu-latest runner. Hosted runner IPs may be rate-limited. Live sites never gate pull requests.
 
 ## How to audit a result
 
@@ -31,6 +33,7 @@ Recompute a table or rebuild the interactive view from the three JSON files. Bot
 
 ```sh
 node bench/compare.mjs report bench/results/2.2.1
+node bench/compare.mjs report bench/results/2.2.1-linux
 node bench/explore.mjs bench/results/2.2.1
 ```
 
@@ -53,4 +56,4 @@ Each suite starts one session per client before timing. Sessions persist across 
 
 Use the [replication form](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml). Include the untouched JSON files and generated table, even when another tool wins. Share a public workflow run if possible. Omit credentials, raw page contents, logs containing private data and local paths. Flag affiliation and adapter changes. To propose a faster client configuration, report both configurations on the same machine.
 
-The checked-in sample is a project-run measurement. Independent results belong in separate linked records with the operator, revision and environment disclosed. Never pool runs across machines or silently replace earlier results.
+Both checked-in samples were run by the project. Independent results belong in separate linked records with the operator, revision and environment disclosed. Never pool runs across machines or silently replace earlier results.

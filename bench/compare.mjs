@@ -70,6 +70,15 @@ if (process.argv[2] === "report") {
     });
     if (child.status !== 0) failed = true;
   }
+  for (const suite of ["navigation", "forms"]) {
+    if (!existsSync(dir + "/" + suite + ".json"))
+      throw Error(
+        "No " +
+          suite +
+          " trials recorded. Check client startup errors above. Partial data in " +
+          dir,
+      );
+  }
   const markdown = report(
     meta,
     read(dir + "/navigation.json"),
