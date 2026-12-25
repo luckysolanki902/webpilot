@@ -1,4 +1,6 @@
-# Playwright coverage and outcome accuracy
+# Webpilot 2.0 Playwright coverage and outcome accuracy
+
+Historical inventory. [Webpilot 2.1](multitasking.md) adds partial drag, touch, WebMCP and grouped form support.
 
 Webpilot 2 covers common Chromium interactions. Keep Playwright for network inspection, routing, state management, file upload, tracing, video, arbitrary browser code and multi-engine work.
 

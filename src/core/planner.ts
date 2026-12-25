@@ -63,15 +63,9 @@ async function reads(
           timeout: tick(),
         });
         if (!response?.ok()) throw Error();
-        const snippet = await tab.locator("body").evaluate(
-          (b, q) => {
-            const t = (b as HTMLElement).innerText.replace(/\s+/g, " ");
-            const index = t.indexOf(q);
-            return index < 0 ? null : t.slice(index, index + 1024);
-          },
-          task.contains,
-          { timeout: tick() },
-        );
+        const snippet = await tab
+          .locator("body")
+          .evaluate(findSnippet, task.contains, { timeout: tick() });
         tick();
         if (winner >= 0) return;
         if (snippet === null) row.status = "miss";
@@ -381,10 +375,7 @@ export async function plan(
     if (!inside(s.paths, box)) throw Error("Path outside surface");
     if (
       !(await target.evaluate(
-        (el, points) =>
-          points.every(({ x, y }) =>
-            el.contains(document.elementFromPoint(x, y)),
-          ),
+        hitTest,
         Array.from({ length: 11 }, (_, i) => points(i / 10)).flat(),
         { timeout: tick() },
       ))
@@ -420,14 +411,7 @@ export async function plan(
       const [a] = points(0);
       await p.mouse.move(a.x, a.y);
       await guard();
-      if (
-        !(await target.evaluate(
-          (el, point) =>
-            el.contains(document.elementFromPoint(point.x, point.y)),
-          a,
-          { timeout: tick() },
-        ))
-      )
+      if (!(await target.evaluate(hitTest, [a], { timeout: tick() })))
         throw Error();
       tick();
       attempted++;
@@ -476,4 +460,19 @@ export function interpolate(
     x: box.x + from.x + (to.x - from.x) * fraction,
     y: box.y + from.y + (to.y - from.y) * fraction,
   }));
+}
+
+// Passed by value into the renderer. Do not close over Node state.
+export function findSnippet(body: Element, query: string) {
+  const text = (body as HTMLElement).innerText.replace(/\s+/g, " ");
+  const index = text.indexOf(query);
+  return index < 0 ? null : text.slice(index, index + 1024);
+}
+export function hitTest(surface: Element, points: { x: number; y: number }[]) {
+  return (
+    points.length > 0 &&
+    points.every(({ x, y }) =>
+      surface.contains(surface.ownerDocument.elementFromPoint(x, y)),
+    )
+  );
 }

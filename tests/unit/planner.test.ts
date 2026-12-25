@@ -116,3 +116,28 @@ test("bounds and interpolation preserve separate touch identities", () => {
     { id: 1, x: 20.5, y: 25 },
   ]);
 });
+import { findSnippet, hitTest } from "../../src/core/planner";
+test("hit tests reject gaps and points outside the document", () => {
+  const child = {};
+  const surface = {
+    ownerDocument: { elementFromPoint: (x: number) => (x > 1 ? null : child) },
+    contains: (node: unknown) => node === child,
+  } as unknown as Element;
+  expect(hitTest(surface, [])).toBe(false);
+  expect(hitTest(surface, [{ x: 1, y: 2 }])).toBe(true);
+  expect(
+    hitTest(surface, [
+      { x: 1, y: 2 },
+      { x: 2, y: 2 },
+    ]),
+  ).toBe(false);
+});
+test("match normalized visible text without sending unrelated prefixes", () => {
+  const body = {
+    innerText: "private prefix \n東京\t café " + "z".repeat(2000),
+  } as HTMLElement;
+  const match = findSnippet(body, "東京 café");
+  expect(match?.length).toBe(1024);
+  expect(match?.startsWith("東京 café")).toBe(true);
+  expect(findSnippet(body, "Tokyo")).toBeNull();
+});

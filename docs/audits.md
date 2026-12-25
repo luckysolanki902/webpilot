@@ -1,4 +1,25 @@
-# Webpilot 2 review record
+# Webpilot 2.1 engineering reviews
+
+## 2.1 assessment
+
+**Overall B for trusted Chromium tasks.** Author review of the changed code, CI logs, public comparisons and local regression cases. Grades use the rubric below. This is a review of controls and evidence, without independent certification or an external penetration test.
+
+| Area | Grade | What was checked | Remaining exposure |
+|---|---|---|---|
+| 1. Dependency and build supply chain | A− | No new runtime dependencies. npm audits for full, production and benchmark dependency trees each reported zero known findings. Actions remain commit-pinned with read-only permissions. | Future advisories and release provenance. |
+| 2. Transport and isolation | B+ | HTTP authorization and per-client browser tests retained. Parallel pages use separate contexts with scripts and service workers disabled. Cookie isolation, cancellation, concurrency bounds and first-match cleanup tested. WebMCP defaults off and requires an exact allowed origin. | Browser network access, redirects, effects from GET handlers and tools on approved origins. The global session queue serializes independent plans. |
+| 3. Sensitive data | B | Field reports contain ordered statuses and counts. Failure and history tests check for value leakage. Live rows store metrics only. Search snippets start at the match and enforce per-item budgets. | Untrusted visible text, subsequent snapshot output, WebMCP schemas, screenshots and saved plans may expose private content. |
+| 4. Targeting accuracy | B | Pinned handles, duplicate aliases, different form owners, stale refs, connected record-key changes, relabeled inputs, out-of-bounds gestures and obstructed paths tested. Final fields are read back. | UI movement between checks, invisible business identity and app-specific canvas interpretation. |
+| 5. Reliability and concurrency | B+ | Tested a form whose first validation cannot finish until the second field changes. Also tested prerequisite resets, disappearing state, missing receipts, partial recovery, cancellation, stale drags, multi-touch, pixel checks and WebMCP registration. All 72 scored live tasks passed. | An observed receipt can precede a later rollback. A stopped plan may already have issued irreversible requests. |
+| 6. Latency and resources | B | Three CI timing repetitions on every PR. The first 2.1 CI run recorded 66–67 ms p50 and 68–72 ms p95 for the local heading fixture. Four paired live read rounds gave a 2.60× median ratio. No more than four workers per read plan. | High, varying local host load. Agent Browser and Playwright MCP both had lower form medians. No sustained soak or process-wide memory ceiling. |
+| 7. Token use and information loss | A− | Compact discovery measured 312 o200k_base tokens under the 600 gate. Webpilot medians were 54 response tokens for navigation and 170.5 for forms. Normalization and non-ASCII snippet boundaries tested. | Tool envelopes, schemas, requests and model billing are separate. Cropped results can miss context. |
+| 8. Packaging and compatibility | B+ | Typecheck, formatting, unit and Chromium jobs on Node 22 and 24. Package manifest allowlist now covers 11 files. Assurance packs, installs and invokes both names in isolation. | Linux CI and Chromium only. Experimental APIs and site support vary. No authenticated Canva tenant or other production editor was tested. |
+
+See the [2.1 guide and raw trial links](multitasking.md). CI enforces the earlier thresholds with the planner included. Browser callbacks run outside Node instrumentation. Pure hit-test and text-matching checks also run directly under Vitest.
+
+---
+
+# Historical Webpilot 2.0 review record
 
 25 December 2026 · Base 60c963d · Author review and automated tests
 

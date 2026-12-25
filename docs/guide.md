@@ -1,4 +1,6 @@
-# Webpilot 2.0 reference
+# Webpilot 2.1 reference
+
+See [multitasking](multitasking.md) for fill_form, parallel_read, drag, gesture, site_tools and site_call.
 
 [Quick start](../README.md#quick-start) · [Commands](#controls) · [Expectations](#ask-for-evidence) · [Workflows](#reusable-workflows) · [MCP](#mcp-setup) · [Migration](#upgrading-from-v1)
 
