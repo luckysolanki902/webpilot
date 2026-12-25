@@ -293,3 +293,111 @@ test("canvas pixel transition, readback, and refusal of a repeated gesture", asy
   expect(r.status, r.text).toBe("verified");
   expect((await run("gesture", args)).status).toBe("failed");
 });
+test("overlap async validations that require both edits before either can finish", async () => {
+  await js(
+    `window.unblock=new Promise(resolve=>window.ready=resolve);form.elements[0].oninput=async()=>{await window.unblock;receipt.innerHTML='<span>First</span><span>Second</span>'};city.oninput=()=>window.ready()`,
+  );
+  const reply = await run("fill_form", {
+    groups: [{ fields: [country, city], until: ["First", "Second"] }],
+  });
+  expect(reply.status, reply.text).toBe("verified");
+});
+test("refuse stale drag before dispatch and report missing receipt after dispatch", async () => {
+  const move = {
+    from: id("button Source"),
+    to: id("button Target"),
+    expect: "Unobserved",
+  };
+  expect(
+    (await run("drag", { moves: [{ ...move, from: 999999 }] })).status,
+  ).toBe("failed");
+  const r = await run("drag", { moves: [move], timeout: 1200 });
+  expect(r.status).toBe("unconfirmed");
+  expect(await js("receipt.innerText")).toBe('"Moved"');
+});
+test("form edits never accept an earlier receipt", async () => {
+  await js("receipt.innerText='Cities ready'");
+  expect(
+    (
+      await run("fill_form", {
+        groups: [{ fields: [country], until: ["Cities ready"] }],
+      })
+    ).status,
+  ).toBe("failed");
+  expect(await js("hits")).toBe("0");
+});
+test("disabled WebMCP cannot call tools", async () => {
+  delete process.env.WEBPILOT_WEBMCP;
+  try {
+    expect((await run("site_tools")).status).toBe("failed");
+  } finally {
+    process.env.WEBPILOT_WEBMCP = url;
+  }
+  expect(
+    (
+      await run("site_call", {
+        origin: url,
+        tool: "missing",
+        input: {},
+        expect: "x",
+      })
+    ).status,
+  ).toBe("failed");
+});
+test("read failure cannot poison following search", async () => {
+  expect(
+    (
+      await run("parallel_read", {
+        tasks: [task("/slow", "Slow")],
+        timeout: 25,
+      })
+    ).status,
+  ).toBe("unconfirmed");
+  const r = await run("parallel_read", {
+    tasks: [task("/read", "Public")],
+    budget: 16,
+  });
+  expect(r.status).toBe("verified");
+});
+test("wait for role counts and checked state after changes", async () => {
+  const box = id("checkbox Ready");
+  expect(
+    (await run("check", { elementId: box, expect: { checked: box, is: true } }))
+      .status,
+  ).toBe("verified");
+  expect(
+    (await run("wait", { expect: { role: "button", count: 2 } })).status,
+  ).toBe("verified");
+  expect((await run("hover", { elementId: id("button Source") })).status).toBe(
+    "ok",
+  );
+  expect(
+    (
+      await run("type", {
+        name: "City",
+        role: "textbox",
+        text: "AB",
+        clearFirst: false,
+      })
+    ).status,
+  ).toBe("ok");
+  expect((await run("press", { key: "End" })).status).toBe("ok");
+  expect((await run("scroll", { direction: "top" })).status).toBe("ok");
+});
+test("editor navigation and extraction after a fresh tab", async () => {
+  expect((await run("newtab", { url })).status).toBe("ok");
+  expect((await run("refresh")).status).toBe("ok");
+  expect((await run("closetab")).status).toBe("ok");
+  expect((await run("closetab")).status).toBe("failed");
+  expect((await run("tab", { index: 9 })).status).toBe("failed");
+  expect(
+    (
+      await run("extract", {
+        selector: "form",
+        type: "forms",
+        focus: "input",
+        budget: 22,
+      })
+    ).text,
+  ).toContain("INPUT");
+});

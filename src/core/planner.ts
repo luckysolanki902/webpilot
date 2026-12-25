@@ -377,12 +377,8 @@ export async function plan(
     };
     const box = await target.boundingBox({ timeout: tick() });
     if (!box || (await receipt())) throw Error();
-    const points = (t: number) =>
-      s.paths.map(({ from, to }, id) => ({
-        x: box.x + from.x + (to.x - from.x) * t,
-        y: box.y + from.y + (to.y - from.y) * t,
-        id,
-      }));
+    const points = (t: number) => interpolate(s.paths, box, t);
+    if (!inside(s.paths, box)) throw Error("Path outside surface");
     if (
       !(await target.evaluate(
         (el, points) =>
@@ -460,4 +456,24 @@ export async function plan(
   } finally {
     await Promise.all(handles.map((h) => h.dispose().catch(() => {})));
   }
+}
+
+type Paths = Extract<Operation, { op: "gesture" }>["paths"];
+export function inside(paths: Paths, box: { width: number; height: number }) {
+  return paths.every((path) =>
+    [path.from, path.to].every(
+      ({ x, y }) => x >= 0 && y >= 0 && x < box.width && y < box.height,
+    ),
+  );
+}
+export function interpolate(
+  paths: Paths,
+  box: { x: number; y: number },
+  fraction: number,
+) {
+  return paths.map(({ from, to }, id) => ({
+    id,
+    x: box.x + from.x + (to.x - from.x) * fraction,
+    y: box.y + from.y + (to.y - from.y) * fraction,
+  }));
 }

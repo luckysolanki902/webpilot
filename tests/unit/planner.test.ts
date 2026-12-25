@@ -73,3 +73,46 @@ test.each(["[]", "null", '{"op":"eval"}', "42"])(
   "reject operation injection %s",
   (raw) => expect(() => parse(["gesture", raw])).toThrow(),
 );
+test("cannot skip a later group or exceed plan size across groups", () => {
+  expect(() =>
+    validate({
+      op: "fill_form",
+      groups: [
+        { fields: [field] },
+        { fields: [{ ...field, label: "Y" }], verifyOnly: true },
+      ],
+    }),
+  ).toThrow(/prefix/);
+  expect(() =>
+    validate({
+      op: "fill_form",
+      groups: Array.from({ length: 2 }, (_, i) => ({
+        fields: Array.from({ length: 17 }, (_, j) => ({
+          ...field,
+          label: i + "." + j,
+        })),
+      })),
+    }),
+  ).toThrow(/Invalid/);
+});
+test.each([
+  [-1, 2, 3, 4],
+  [0, 0, 0, 256],
+  [0.1, 0, 0, 0],
+  [0, 0, 0],
+])("reject invalid pixel channels %#", (...rgba) => {
+  expect(() =>
+    validate({ ...gesture, expect: { pixels: [{ x: 1, y: 2, rgba }] } }),
+  ).toThrow();
+});
+import { inside, interpolate } from "../../src/core/planner";
+test("bounds and interpolation preserve separate touch identities", () => {
+  const reverse = { from: path.to, to: path.from };
+  expect(inside([path], { width: 20, height: 40 })).toBe(false);
+  expect(inside([path], { width: 21, height: 20 })).toBe(false);
+  expect(inside([path], { width: 21, height: 21 })).toBe(true);
+  expect(interpolate([path, reverse], { x: 3, y: 5 }, 0.25)).toEqual([
+    { id: 0, x: 15.5, y: 25 },
+    { id: 1, x: 20.5, y: 25 },
+  ]);
+});
