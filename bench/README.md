@@ -1,5 +1,9 @@
 # Can you reproduce the browser comparison?
 
+For the native SDK comparison, see [Webpilot 3.1, npm 3.0.0, Playwright and Puppeteer](../docs/native.md). Recompute the checked-in results offline with `node bench/report31.mjs` from the repository root.
+
+## CLI and MCP clients
+
 Give four clients the same six tasks in Chromium. Keep the failures. Find out whether the answer changes when you count only the controls the client needs to act.
 
 [macOS run](results/2.2.1) · [Linux run](results/2.2.1-linux) · [Submit an independent run](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml) · [Older development runs](../docs/live.md#live-comparisons)

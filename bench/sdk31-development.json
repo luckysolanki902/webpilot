@@ -1,0 +1,2150 @@
+{
+  "meta": {
+    "date": "2026-12-25T18:33:44.625Z",
+    "node": "v22.17.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "browser": "Google Chrome for Testing 161.0.8219.4",
+    "versions": {
+      "candidate": "3.1.0",
+      "baseline": "3.0.0",
+      "baselinePlaywright": "1.66.1",
+      "playwright": "1.66.1",
+      "puppeteer": "26.3.0"
+    },
+    "rounds": 12,
+    "formsOnly": false,
+    "timeout": 15000,
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "postCheckMs": 100
+  },
+  "startup": {
+    "Webpilot 3.1": 961.408,
+    "Webpilot 3.0": 554.107,
+    "Playwright": 162.915,
+    "Puppeteer": 241.783
+  },
+  "rows": [
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 1,
+      "pass": true,
+      "openMs": 1097.634,
+      "actionMs": 1128.948,
+      "totalMs": 2226.582
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 1,
+      "pass": true,
+      "openMs": 856.98,
+      "actionMs": 1058.342,
+      "totalMs": 1915.322
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 1,
+      "pass": true,
+      "openMs": 870.607,
+      "actionMs": 1102.265,
+      "totalMs": 1972.872
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 1,
+      "pass": true,
+      "openMs": 824.856,
+      "actionMs": 1031.834,
+      "totalMs": 1856.69
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 1,
+      "pass": true,
+      "openMs": 1895.683,
+      "actionMs": 291.788,
+      "totalMs": 2187.471
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 1,
+      "pass": true,
+      "openMs": 1866.041,
+      "actionMs": 292.211,
+      "totalMs": 2158.252
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 1,
+      "pass": true,
+      "openMs": 2004.515,
+      "actionMs": 312.867,
+      "totalMs": 2317.382
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 1,
+      "pass": true,
+      "openMs": 1976.726,
+      "actionMs": 446.308,
+      "totalMs": 2423.034
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 1,
+      "pass": true,
+      "openMs": 209.309,
+      "actionMs": 36.394,
+      "totalMs": 245.703
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 1,
+      "pass": true,
+      "openMs": 190.894,
+      "actionMs": 67.494,
+      "totalMs": 258.388
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 1,
+      "pass": true,
+      "openMs": 188.975,
+      "actionMs": 60.863,
+      "totalMs": 249.837
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 1,
+      "pass": true,
+      "openMs": 162.139,
+      "actionMs": 18.086,
+      "totalMs": 180.226,
+      "path": "cdp"
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 1,
+      "pass": true,
+      "openMs": 860.595,
+      "actionMs": 116.981,
+      "totalMs": 977.576
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 1,
+      "pass": true,
+      "openMs": 912.79,
+      "actionMs": 17.63,
+      "totalMs": 930.419,
+      "path": "cdp"
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 1,
+      "pass": true,
+      "openMs": 750.907,
+      "actionMs": 29.289,
+      "totalMs": 780.196
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 1,
+      "pass": true,
+      "openMs": 798.111,
+      "actionMs": 82.371,
+      "totalMs": 880.483
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 2,
+      "pass": true,
+      "openMs": 288.561,
+      "actionMs": 584.092,
+      "totalMs": 872.652
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 2,
+      "pass": true,
+      "openMs": 275.199,
+      "actionMs": 562.291,
+      "totalMs": 837.49
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 2,
+      "pass": true,
+      "openMs": 279.309,
+      "actionMs": 572.114,
+      "totalMs": 851.423
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 2,
+      "pass": true,
+      "openMs": 278.642,
+      "actionMs": 624.717,
+      "totalMs": 903.359
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 2,
+      "pass": true,
+      "openMs": 448.447,
+      "actionMs": 316.588,
+      "totalMs": 765.035
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 2,
+      "pass": true,
+      "openMs": 474.576,
+      "actionMs": 445.787,
+      "totalMs": 920.363
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 2,
+      "pass": true,
+      "openMs": 447.932,
+      "actionMs": 297.866,
+      "totalMs": 745.798
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 2,
+      "pass": true,
+      "openMs": 519.308,
+      "actionMs": 327.024,
+      "totalMs": 846.332
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 2,
+      "pass": true,
+      "openMs": 85.16,
+      "actionMs": 61.643,
+      "totalMs": 146.804
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 2,
+      "pass": true,
+      "openMs": 67.977,
+      "actionMs": 24.192,
+      "totalMs": 92.169,
+      "path": "cdp"
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 2,
+      "pass": true,
+      "openMs": 72.781,
+      "actionMs": 32.694,
+      "totalMs": 105.476
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 2,
+      "pass": true,
+      "openMs": 80.904,
+      "actionMs": 51.034,
+      "totalMs": 131.938
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 2,
+      "pass": true,
+      "openMs": 318.21,
+      "actionMs": 11.767,
+      "totalMs": 329.978,
+      "path": "cdp"
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 2,
+      "pass": true,
+      "openMs": 279.93,
+      "actionMs": 53.95,
+      "totalMs": 333.879
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 2,
+      "pass": true,
+      "openMs": 305.112,
+      "actionMs": 103.96,
+      "totalMs": 409.072
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 2,
+      "pass": true,
+      "openMs": 274.462,
+      "actionMs": 27.586,
+      "totalMs": 302.048
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 3,
+      "pass": true,
+      "openMs": 277.54,
+      "actionMs": 572.174,
+      "totalMs": 849.713
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 3,
+      "pass": true,
+      "openMs": 279.229,
+      "actionMs": 608.924,
+      "totalMs": 888.153
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 3,
+      "pass": true,
+      "openMs": 283.082,
+      "actionMs": 582.464,
+      "totalMs": 865.546
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 3,
+      "pass": true,
+      "openMs": 303.423,
+      "actionMs": 694.401,
+      "totalMs": 997.824
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 3,
+      "pass": true,
+      "openMs": 518.007,
+      "actionMs": 452.682,
+      "totalMs": 970.688
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 3,
+      "pass": true,
+      "openMs": 768.119,
+      "actionMs": 323.772,
+      "totalMs": 1091.891
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 3,
+      "pass": true,
+      "openMs": 440.082,
+      "actionMs": 306.172,
+      "totalMs": 746.254
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 3,
+      "pass": true,
+      "openMs": 446.084,
+      "actionMs": 302.729,
+      "totalMs": 748.813
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 3,
+      "pass": true,
+      "openMs": 86.567,
+      "actionMs": 24.975,
+      "totalMs": 111.542,
+      "path": "cdp"
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 3,
+      "pass": true,
+      "openMs": 79.192,
+      "actionMs": 56.825,
+      "totalMs": 136.017
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 3,
+      "pass": true,
+      "openMs": 78.609,
+      "actionMs": 60.272,
+      "totalMs": 138.881
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 3,
+      "pass": true,
+      "openMs": 68.314,
+      "actionMs": 29.207,
+      "totalMs": 97.52
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 3,
+      "pass": true,
+      "openMs": 287.469,
+      "actionMs": 53.567,
+      "totalMs": 341.036
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 3,
+      "pass": true,
+      "openMs": 282.009,
+      "actionMs": 22.848,
+      "totalMs": 304.857
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 3,
+      "pass": true,
+      "openMs": 315.225,
+      "actionMs": 11.416,
+      "totalMs": 326.64,
+      "path": "cdp"
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 3,
+      "pass": true,
+      "openMs": 311.06,
+      "actionMs": 106.049,
+      "totalMs": 417.109
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 4,
+      "pass": true,
+      "openMs": 308.807,
+      "actionMs": 625.293,
+      "totalMs": 934.1
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 4,
+      "pass": true,
+      "openMs": 279.331,
+      "actionMs": 571.764,
+      "totalMs": 851.095
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 4,
+      "pass": true,
+      "openMs": 287.612,
+      "actionMs": 571.533,
+      "totalMs": 859.145
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 4,
+      "pass": true,
+      "openMs": 282.284,
+      "actionMs": 587.981,
+      "totalMs": 870.265
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 4,
+      "pass": true,
+      "openMs": 481.773,
+      "actionMs": 327.396,
+      "totalMs": 809.169
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 4,
+      "pass": true,
+      "openMs": 450.32,
+      "actionMs": 298.935,
+      "totalMs": 749.255
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 4,
+      "pass": true,
+      "openMs": 527.112,
+      "actionMs": 367.24,
+      "totalMs": 894.351
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 4,
+      "pass": true,
+      "openMs": 445.079,
+      "actionMs": 298.105,
+      "totalMs": 743.184
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 4,
+      "pass": true,
+      "openMs": 74.286,
+      "actionMs": 98.018,
+      "totalMs": 172.304
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 4,
+      "pass": true,
+      "openMs": 85.137,
+      "actionMs": 25.019,
+      "totalMs": 110.157
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 4,
+      "pass": true,
+      "openMs": 85.7,
+      "actionMs": 12.908,
+      "totalMs": 98.608,
+      "path": "cdp"
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 4,
+      "pass": true,
+      "openMs": 83.79,
+      "actionMs": 75.783,
+      "totalMs": 159.573
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 4,
+      "pass": true,
+      "openMs": 288.86,
+      "actionMs": 25.508,
+      "totalMs": 314.369
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 4,
+      "pass": true,
+      "openMs": 303.908,
+      "actionMs": 110.86,
+      "totalMs": 414.768
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 4,
+      "pass": true,
+      "openMs": 284.299,
+      "actionMs": 58.028,
+      "totalMs": 342.328
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 4,
+      "pass": true,
+      "openMs": 310.933,
+      "actionMs": 11.833,
+      "totalMs": 322.765,
+      "path": "cdp"
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 5,
+      "pass": true,
+      "openMs": 278.663,
+      "actionMs": 571.998,
+      "totalMs": 850.661
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 5,
+      "pass": true,
+      "openMs": 283.556,
+      "actionMs": 580.72,
+      "totalMs": 864.276
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 5,
+      "pass": true,
+      "openMs": 278.733,
+      "actionMs": 631.408,
+      "totalMs": 910.14
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 5,
+      "pass": true,
+      "openMs": 279.08,
+      "actionMs": 566.746,
+      "totalMs": 845.826
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 5,
+      "pass": true,
+      "openMs": 454.032,
+      "actionMs": 297.389,
+      "totalMs": 751.422
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 5,
+      "pass": true,
+      "openMs": 496.066,
+      "actionMs": 300.225,
+      "totalMs": 796.292
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 5,
+      "pass": true,
+      "openMs": 494.574,
+      "actionMs": 322.623,
+      "totalMs": 817.197
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 5,
+      "pass": true,
+      "openMs": 545.608,
+      "actionMs": 449.053,
+      "totalMs": 994.661
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 5,
+      "pass": true,
+      "openMs": 86.256,
+      "actionMs": 25.568,
+      "totalMs": 111.824
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 5,
+      "pass": true,
+      "openMs": 83.729,
+      "actionMs": 64.364,
+      "totalMs": 148.093
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 5,
+      "pass": true,
+      "openMs": 88.672,
+      "actionMs": 56.553,
+      "totalMs": 145.225
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 5,
+      "pass": true,
+      "openMs": 87.601,
+      "actionMs": 30.745,
+      "totalMs": 118.346,
+      "path": "cdp"
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 5,
+      "pass": true,
+      "openMs": 304.017,
+      "actionMs": 108.338,
+      "totalMs": 412.355
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 5,
+      "pass": true,
+      "openMs": 319.043,
+      "actionMs": 13.778,
+      "totalMs": 332.821,
+      "path": "cdp"
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 5,
+      "pass": true,
+      "openMs": 273.556,
+      "actionMs": 25.865,
+      "totalMs": 299.422
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 5,
+      "pass": true,
+      "openMs": 283.266,
+      "actionMs": 57.128,
+      "totalMs": 340.394
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 6,
+      "pass": true,
+      "openMs": 281.34,
+      "actionMs": 583.793,
+      "totalMs": 865.133
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 6,
+      "pass": true,
+      "openMs": 275.75,
+      "actionMs": 605.853,
+      "totalMs": 881.603
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 6,
+      "pass": true,
+      "openMs": 279.185,
+      "actionMs": 573.452,
+      "totalMs": 852.637
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 6,
+      "pass": true,
+      "openMs": 277.926,
+      "actionMs": 633.547,
+      "totalMs": 911.473
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 6,
+      "pass": true,
+      "openMs": 496.146,
+      "actionMs": 297.732,
+      "totalMs": 793.878
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 6,
+      "pass": true,
+      "openMs": 477.786,
+      "actionMs": 441.581,
+      "totalMs": 919.368
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 6,
+      "pass": true,
+      "openMs": 501.801,
+      "actionMs": 363.999,
+      "totalMs": 865.801
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 6,
+      "pass": true,
+      "openMs": 483.03,
+      "actionMs": 333.919,
+      "totalMs": 816.949
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 6,
+      "pass": true,
+      "openMs": 90.44,
+      "actionMs": 61.246,
+      "totalMs": 151.686
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 6,
+      "pass": true,
+      "openMs": 70.143,
+      "actionMs": 23.444,
+      "totalMs": 93.587,
+      "path": "cdp"
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 6,
+      "pass": true,
+      "openMs": 71.256,
+      "actionMs": 30.994,
+      "totalMs": 102.25
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 6,
+      "pass": true,
+      "openMs": 82.817,
+      "actionMs": 48.168,
+      "totalMs": 130.985
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 6,
+      "pass": true,
+      "openMs": 312.486,
+      "actionMs": 11.265,
+      "totalMs": 323.751,
+      "path": "cdp"
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 6,
+      "pass": true,
+      "openMs": 291.366,
+      "actionMs": 51.497,
+      "totalMs": 342.864
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 6,
+      "pass": true,
+      "openMs": 311.301,
+      "actionMs": 111.543,
+      "totalMs": 422.844
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 6,
+      "pass": true,
+      "openMs": 312.349,
+      "actionMs": 24.584,
+      "totalMs": 336.933
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 7,
+      "pass": true,
+      "openMs": 282.331,
+      "actionMs": 569.729,
+      "totalMs": 852.06
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 7,
+      "pass": true,
+      "openMs": 284.454,
+      "actionMs": 634.193,
+      "totalMs": 918.647
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 7,
+      "pass": true,
+      "openMs": 292.72,
+      "actionMs": 592.587,
+      "totalMs": 885.307
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 7,
+      "pass": true,
+      "openMs": 281.055,
+      "actionMs": 576.732,
+      "totalMs": 857.788
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 7,
+      "pass": true,
+      "openMs": 479.06,
+      "actionMs": 447.794,
+      "totalMs": 926.854
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 7,
+      "pass": true,
+      "openMs": 539.665,
+      "actionMs": 336.348,
+      "totalMs": 876.012
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 7,
+      "pass": true,
+      "openMs": 445.603,
+      "actionMs": 314.171,
+      "totalMs": 759.773
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 7,
+      "pass": true,
+      "openMs": 455.401,
+      "actionMs": 306.872,
+      "totalMs": 762.273
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 7,
+      "pass": true,
+      "openMs": 82.815,
+      "actionMs": 11.928,
+      "totalMs": 94.743,
+      "path": "cdp"
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 7,
+      "pass": true,
+      "openMs": 86.006,
+      "actionMs": 55.521,
+      "totalMs": 141.526
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 7,
+      "pass": true,
+      "openMs": 91.345,
+      "actionMs": 74.216,
+      "totalMs": 165.561
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 7,
+      "pass": true,
+      "openMs": 71.151,
+      "actionMs": 29.876,
+      "totalMs": 101.027
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 7,
+      "pass": true,
+      "openMs": 282.064,
+      "actionMs": 53.693,
+      "totalMs": 335.757
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 7,
+      "pass": true,
+      "openMs": 270.799,
+      "actionMs": 24.373,
+      "totalMs": 295.172
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 7,
+      "pass": true,
+      "openMs": 310.709,
+      "actionMs": 10.945,
+      "totalMs": 321.654,
+      "path": "cdp"
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 7,
+      "pass": true,
+      "openMs": 309.647,
+      "actionMs": 107.459,
+      "totalMs": 417.106
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 8,
+      "pass": true,
+      "openMs": 277.695,
+      "actionMs": 624.141,
+      "totalMs": 901.836
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 8,
+      "pass": true,
+      "openMs": 280.472,
+      "actionMs": 576.623,
+      "totalMs": 857.096
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 8,
+      "pass": true,
+      "openMs": 275.631,
+      "actionMs": 726.399,
+      "totalMs": 1002.03
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 8,
+      "pass": true,
+      "openMs": 284.915,
+      "actionMs": 581.359,
+      "totalMs": 866.273
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 8,
+      "pass": true,
+      "openMs": 479.258,
+      "actionMs": 326.766,
+      "totalMs": 806.024
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 8,
+      "pass": true,
+      "openMs": 461.998,
+      "actionMs": 319.312,
+      "totalMs": 781.311
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 8,
+      "pass": true,
+      "openMs": 489.822,
+      "actionMs": 481.229,
+      "totalMs": 971.051
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 8,
+      "pass": true,
+      "openMs": 456.794,
+      "actionMs": 303.988,
+      "totalMs": 760.782
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 8,
+      "pass": true,
+      "openMs": 93.773,
+      "actionMs": 53.359,
+      "totalMs": 147.133
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 8,
+      "pass": true,
+      "openMs": 90.525,
+      "actionMs": 31.42,
+      "totalMs": 121.945
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 8,
+      "pass": true,
+      "openMs": 243.358,
+      "actionMs": 34.231,
+      "totalMs": 277.588,
+      "path": "cdp"
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 8,
+      "pass": true,
+      "openMs": 93.142,
+      "actionMs": 82.199,
+      "totalMs": 175.342
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 8,
+      "pass": true,
+      "openMs": 277.978,
+      "actionMs": 26.14,
+      "totalMs": 304.119
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 8,
+      "pass": true,
+      "openMs": 332.947,
+      "actionMs": 111.821,
+      "totalMs": 444.768
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 8,
+      "pass": true,
+      "openMs": 286.96,
+      "actionMs": 48.443,
+      "totalMs": 335.403
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 8,
+      "pass": true,
+      "openMs": 342.202,
+      "actionMs": 10.785,
+      "totalMs": 352.987,
+      "path": "cdp"
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 9,
+      "pass": true,
+      "openMs": 283.625,
+      "actionMs": 579.156,
+      "totalMs": 862.782
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 9,
+      "pass": true,
+      "openMs": 324.512,
+      "actionMs": 587.216,
+      "totalMs": 911.728
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 9,
+      "pass": true,
+      "openMs": 280.186,
+      "actionMs": 640.979,
+      "totalMs": 921.164
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 9,
+      "pass": true,
+      "openMs": 281.024,
+      "actionMs": 560.078,
+      "totalMs": 841.102
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 9,
+      "pass": true,
+      "openMs": 493.282,
+      "actionMs": 303.039,
+      "totalMs": 796.321
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 9,
+      "pass": true,
+      "openMs": 448.845,
+      "actionMs": 296.131,
+      "totalMs": 744.976
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 9,
+      "pass": true,
+      "openMs": 536.587,
+      "actionMs": 323.534,
+      "totalMs": 860.121
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 9,
+      "pass": true,
+      "openMs": 1016.966,
+      "actionMs": 437.957,
+      "totalMs": 1454.923
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 9,
+      "pass": true,
+      "openMs": 97.997,
+      "actionMs": 25.892,
+      "totalMs": 123.889
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 9,
+      "pass": true,
+      "openMs": 81.237,
+      "actionMs": 62.705,
+      "totalMs": 143.942
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 9,
+      "pass": true,
+      "openMs": 69.974,
+      "actionMs": 54.895,
+      "totalMs": 124.868
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 9,
+      "pass": true,
+      "openMs": 70.659,
+      "actionMs": 22.829,
+      "totalMs": 93.488,
+      "path": "cdp"
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 9,
+      "pass": true,
+      "openMs": 307.125,
+      "actionMs": 100.82,
+      "totalMs": 407.945
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 9,
+      "pass": true,
+      "openMs": 311.43,
+      "actionMs": 11.229,
+      "totalMs": 322.659,
+      "path": "cdp"
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 9,
+      "pass": true,
+      "openMs": 271.432,
+      "actionMs": 24.514,
+      "totalMs": 295.946
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 9,
+      "pass": true,
+      "openMs": 286.763,
+      "actionMs": 50.727,
+      "totalMs": 337.491
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 10,
+      "pass": true,
+      "openMs": 309.746,
+      "actionMs": 580.841,
+      "totalMs": 890.587
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 10,
+      "pass": true,
+      "openMs": 290.322,
+      "actionMs": 593.005,
+      "totalMs": 883.327
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 10,
+      "pass": true,
+      "openMs": 279.277,
+      "actionMs": 571.148,
+      "totalMs": 850.426
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 10,
+      "pass": true,
+      "openMs": 288.818,
+      "actionMs": 618.881,
+      "totalMs": 907.699
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 10,
+      "pass": true,
+      "openMs": 474.209,
+      "actionMs": 300.863,
+      "totalMs": 775.071
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 10,
+      "pass": true,
+      "openMs": 481.472,
+      "actionMs": 474.145,
+      "totalMs": 955.617
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 10,
+      "pass": true,
+      "openMs": 447.107,
+      "actionMs": 308.625,
+      "totalMs": 755.731
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 10,
+      "pass": true,
+      "openMs": 475.962,
+      "actionMs": 326.748,
+      "totalMs": 802.71
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 10,
+      "pass": true,
+      "openMs": 93.556,
+      "actionMs": 61.495,
+      "totalMs": 155.052
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 10,
+      "pass": true,
+      "openMs": 69.54,
+      "actionMs": 21.898,
+      "totalMs": 91.439,
+      "path": "cdp"
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 10,
+      "pass": true,
+      "openMs": 73.326,
+      "actionMs": 30.94,
+      "totalMs": 104.266
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 10,
+      "pass": true,
+      "openMs": 80.909,
+      "actionMs": 48.053,
+      "totalMs": 128.963
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 10,
+      "pass": true,
+      "openMs": 312.07,
+      "actionMs": 9.903,
+      "totalMs": 321.973,
+      "path": "cdp"
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 10,
+      "pass": true,
+      "openMs": 287.728,
+      "actionMs": 58.529,
+      "totalMs": 346.257
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 10,
+      "pass": true,
+      "openMs": 300.242,
+      "actionMs": 105.819,
+      "totalMs": 406.061
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 10,
+      "pass": true,
+      "openMs": 270.258,
+      "actionMs": 27.741,
+      "totalMs": 297.998
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 11,
+      "pass": true,
+      "openMs": 286.784,
+      "actionMs": 586.075,
+      "totalMs": 872.859
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 11,
+      "pass": true,
+      "openMs": 289.651,
+      "actionMs": 667.392,
+      "totalMs": 957.043
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 11,
+      "pass": true,
+      "openMs": 285.388,
+      "actionMs": 595.323,
+      "totalMs": 880.711
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 11,
+      "pass": true,
+      "openMs": 280.787,
+      "actionMs": 664.897,
+      "totalMs": 945.684
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 11,
+      "pass": true,
+      "openMs": 483.78,
+      "actionMs": 445.515,
+      "totalMs": 929.295
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 11,
+      "pass": true,
+      "openMs": 481.567,
+      "actionMs": 322.623,
+      "totalMs": 804.19
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 11,
+      "pass": true,
+      "openMs": 513.16,
+      "actionMs": 313.133,
+      "totalMs": 826.293
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 11,
+      "pass": true,
+      "openMs": 446.166,
+      "actionMs": 312.428,
+      "totalMs": 758.594
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 11,
+      "pass": true,
+      "openMs": 68.459,
+      "actionMs": 23.606,
+      "totalMs": 92.065,
+      "path": "cdp"
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 11,
+      "pass": true,
+      "openMs": 68.14,
+      "actionMs": 51.031,
+      "totalMs": 119.171
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 11,
+      "pass": true,
+      "openMs": 83.8,
+      "actionMs": 61.506,
+      "totalMs": 145.306
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 11,
+      "pass": true,
+      "openMs": 68.245,
+      "actionMs": 30.812,
+      "totalMs": 99.057
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 11,
+      "pass": true,
+      "openMs": 295.588,
+      "actionMs": 49.424,
+      "totalMs": 345.012
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 11,
+      "pass": true,
+      "openMs": 284.53,
+      "actionMs": 25.325,
+      "totalMs": 309.855
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 11,
+      "pass": true,
+      "openMs": 309.318,
+      "actionMs": 10.399,
+      "totalMs": 319.716,
+      "path": "cdp"
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 11,
+      "pass": true,
+      "openMs": 313.456,
+      "actionMs": 114.173,
+      "totalMs": 427.629
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "group": "navigation",
+      "round": 12,
+      "pass": true,
+      "openMs": 287.209,
+      "actionMs": 633.065,
+      "totalMs": 920.274
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Login",
+      "group": "navigation",
+      "round": 12,
+      "pass": true,
+      "openMs": 284.762,
+      "actionMs": 579.872,
+      "totalMs": 864.635
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "group": "navigation",
+      "round": 12,
+      "pass": true,
+      "openMs": 283.032,
+      "actionMs": 567.984,
+      "totalMs": 851.016
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Login",
+      "group": "navigation",
+      "round": 12,
+      "pass": true,
+      "openMs": 288.406,
+      "actionMs": 591.574,
+      "totalMs": 879.98
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 12,
+      "pass": true,
+      "openMs": 541.964,
+      "actionMs": 317.307,
+      "totalMs": 859.272
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 12,
+      "pass": true,
+      "openMs": 451.689,
+      "actionMs": 304.056,
+      "totalMs": 755.745
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 12,
+      "pass": true,
+      "openMs": 516.493,
+      "actionMs": 447.613,
+      "totalMs": 964.107
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "group": "navigation",
+      "round": 12,
+      "pass": true,
+      "openMs": 489.938,
+      "actionMs": 305.731,
+      "totalMs": 795.669
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 12,
+      "pass": true,
+      "openMs": 85.558,
+      "actionMs": 83.089,
+      "totalMs": 168.647
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 12,
+      "pass": true,
+      "openMs": 79.854,
+      "actionMs": 25.362,
+      "totalMs": 105.216
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 12,
+      "pass": true,
+      "openMs": 101.183,
+      "actionMs": 16.085,
+      "totalMs": 117.268,
+      "path": "cdp"
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "group": "forms",
+      "round": 12,
+      "pass": true,
+      "openMs": 115.946,
+      "actionMs": 84.375,
+      "totalMs": 200.321
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 12,
+      "pass": true,
+      "openMs": 281.475,
+      "actionMs": 32.399,
+      "totalMs": 313.874
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 12,
+      "pass": true,
+      "openMs": 326.004,
+      "actionMs": 193.93,
+      "totalMs": 519.934
+    },
+    {
+      "name": "Webpilot 3.0",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 12,
+      "pass": true,
+      "openMs": 300.87,
+      "actionMs": 102.178,
+      "totalMs": 403.048
+    },
+    {
+      "name": "Webpilot 3.1",
+      "task": "HTTPBin",
+      "group": "forms",
+      "round": 12,
+      "pass": true,
+      "openMs": 330.628,
+      "actionMs": 15.735,
+      "totalMs": 346.363,
+      "path": "cdp"
+    }
+  ],
+  "summary": [
+    {
+      "name": "Webpilot 3.1",
+      "group": "navigation",
+      "attempts": 24,
+      "passed": 24,
+      "openMs": {
+        "p50": 477.61,
+        "p95": 1097.634,
+        "max": 2004.515
+      },
+      "actionMs": {
+        "p50": 453.748,
+        "p95": 694.401,
+        "max": 1128.948
+      },
+      "totalMs": {
+        "p50": 854.866,
+        "p95": 2226.582,
+        "max": 2317.382
+      }
+    },
+    {
+      "name": "Webpilot 3.1",
+      "group": "forms",
+      "attempts": 24,
+      "passed": 24,
+      "openMs": {
+        "p50": 276.338,
+        "p95": 342.202,
+        "max": 912.79
+      },
+      "actionMs": {
+        "p50": 14.756,
+        "p95": 30.745,
+        "max": 34.231
+      },
+      "totalMs": {
+        "p50": 298.652,
+        "p95": 352.987,
+        "max": 930.419
+      },
+      "actionsUnder25ms": 22
+    },
+    {
+      "name": "Webpilot 3.0",
+      "group": "navigation",
+      "attempts": 24,
+      "passed": 24,
+      "openMs": {
+        "p50": 446.125,
+        "p95": 856.98,
+        "max": 1895.683
+      },
+      "actionMs": {
+        "p50": 472.36,
+        "p95": 595.323,
+        "max": 1058.342
+      },
+      "totalMs": {
+        "p50": 865.34,
+        "p95": 1915.322,
+        "max": 2187.471
+      }
+    },
+    {
+      "name": "Webpilot 3.0",
+      "group": "forms",
+      "attempts": 24,
+      "passed": 24,
+      "openMs": {
+        "p50": 234.452,
+        "p95": 300.87,
+        "max": 798.111
+      },
+      "actionMs": {
+        "p50": 54.422,
+        "p95": 98.018,
+        "max": 102.178
+      },
+      "totalMs": {
+        "p50": 291.858,
+        "p95": 403.048,
+        "max": 880.483
+      },
+      "actionsUnder25ms": 0
+    },
+    {
+      "name": "Playwright",
+      "group": "navigation",
+      "attempts": 24,
+      "passed": 24,
+      "openMs": {
+        "p50": 442.581,
+        "p95": 824.856,
+        "max": 1866.041
+      },
+      "actionMs": {
+        "p50": 438.333,
+        "p95": 726.399,
+        "max": 1031.834
+      },
+      "totalMs": {
+        "p50": 839.296,
+        "p95": 1856.69,
+        "max": 2158.252
+      }
+    },
+    {
+      "name": "Playwright",
+      "group": "forms",
+      "attempts": 24,
+      "passed": 24,
+      "openMs": {
+        "p50": 239.784,
+        "p95": 312.349,
+        "max": 750.907
+      },
+      "actionMs": {
+        "p50": 26.863,
+        "p95": 32.694,
+        "max": 36.394
+      },
+      "totalMs": {
+        "p50": 270.438,
+        "p95": 336.933,
+        "max": 780.196
+      },
+      "actionsUnder25ms": 4
+    },
+    {
+      "name": "Puppeteer",
+      "group": "navigation",
+      "attempts": 24,
+      "passed": 24,
+      "openMs": {
+        "p50": 476.181,
+        "p95": 1016.966,
+        "max": 1976.726
+      },
+      "actionMs": {
+        "p50": 545.077,
+        "p95": 667.392,
+        "max": 1102.265
+      },
+      "totalMs": {
+        "p50": 924.009,
+        "p95": 1972.872,
+        "max": 2423.034
+      }
+    },
+    {
+      "name": "Puppeteer",
+      "group": "forms",
+      "attempts": 24,
+      "passed": 24,
+      "openMs": {
+        "p50": 245.568,
+        "p95": 332.947,
+        "max": 860.595
+      },
+      "actionMs": {
+        "p50": 92.597,
+        "p95": 116.981,
+        "max": 193.93
+      },
+      "totalMs": {
+        "p50": 332.224,
+        "p95": 519.934,
+        "max": 977.576
+      },
+      "actionsUnder25ms": 0
+    }
+  ]
+}

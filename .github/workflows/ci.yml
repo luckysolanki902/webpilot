@@ -54,7 +54,7 @@ jobs:
           npm run build
           npx --no-install playwright install --with-deps chromium --only-shell
       - if: matrix.check == 'browser'
-        run: npx --no-install vitest run tests/e2e/agents.test.mjs tests/e2e/service.test.ts tests/e2e/sdk.test.ts tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts
+        run: npx --no-install vitest run tests/e2e/fast.test.ts tests/e2e/agents.test.mjs tests/e2e/service.test.ts tests/e2e/sdk.test.ts tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts
       - if: matrix.check == 'latency'
         run: |
           for run in 1 2 3; do
@@ -66,7 +66,9 @@ jobs:
           npm run smoke
 
       - if: matrix.check == 'load'
-        run: WAVES=25 node scripts/load.mjs
+        run: |
+          WAVES=25 node scripts/load.mjs
+          WAVES=12 CONCURRENCY=4 node scripts/load31.mjs
       - if: matrix.check == 'container'
         run: |
           docker build -t webpilot:ci .

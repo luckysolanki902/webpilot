@@ -18,6 +18,22 @@ When a click matters, tell Webpilot what success looks like. For example, `click
 
 ![Terminal session showing Webpilot finding the Get started link, verifying the Installation page, and extracting the Playwright install command](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/webpilot.svg)
 
+## Try the 3.1 form driver
+
+If you know the HTML field names, Webpilot can fill a form with native Chromium input and verify the result in one SDK call. It checks target identity and focus before typing, then reads back every value. It never submits the form.
+
+```js
+await browser.open("https://www.selenium.dev/selenium/web/web-form.html", {
+  snapshot: false
+});
+await browser.fillNamed(
+  { "my-text": "Pilot", "my-textarea": "Draft" },
+  { stableMs: 0 }
+);
+```
+
+Use the 3.1 checkout for this example. Run `npm ci --ignore-scripts`, `npm run build` and `node dist/index.js install`. The SDK is also available to local apps through `npm pack --ignore-scripts`. Omit `stableMs` to keep the 100 ms verification window. Zero requests immediate readback on synchronous forms. [Eligibility and fallback rules](https://github.com/luckysolanki902/webpilot/blob/main/docs/multitasking.md#native-text-input-in-31)
+
 ## Build an app with Webpilot 3
 
 Use Node.js 22.13+ or 24. Run `npm install webpilot-cli@3` in your backend project and `npx wpilot install` during provisioning. Keep credentials and browser sessions on your server.
@@ -111,7 +127,7 @@ Use `web_step` to perform an operation and `web_help` to inspect its arguments. 
 }
 ```
 
-**Compact mode uses about 95% fewer tokens for initial tool discovery.** We measured 320 tokens for the two compact definitions and 6,701 for all 31 tools using o200k_base. This comparison covers tool names, descriptions and input schemas. On-demand help adds context, and clients that cache definitions may see smaller savings. Remove `--compact` to expose every typed tool immediately.
+**Compact mode uses about 95% fewer tokens for initial tool discovery.** We measured 320 tokens for the two compact definitions and 6,751 for all 31 tools in 3.1 using o200k_base. This comparison covers tool names, descriptions and input schemas. On-demand help adds context, and clients that cache definitions may see smaller savings. Remove `--compact` to expose every typed tool immediately.
 
 [HTTP setup and session isolation](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#mcp-setup) · [Optional local ranking](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#context-and-privacy)
 
@@ -137,16 +153,18 @@ For scripts that make decisions between steps, use [JSON Lines or a persistent C
 
 ## Benchmarks
 
-**Native Node SDKs** passed 128/128 scripted checks on four public sites. Median times in milliseconds include page opening and verification.
+### Node SDKs on four real sites
 
-| Client | Navigation | Forms |
-|---|---:|---:|
-| Webpilot default | 885.5 | 440 |
-| Webpilot direct | 908.5 | 363 |
-| Playwright | 914 | 291.5 |
-| Puppeteer | 1,124 | 394 |
+**12.33 ms median to fill and verify a form** with Webpilot 3.1 fast mode. That reduced action time by 78% from Webpilot 3.0 direct and 52% from Playwright in this run. Playwright led on navigation. All four clients passed all 48 checks each.
 
-Direct mode skips the snapshot and reads back fields immediately. Default mode checks for delayed changes. Playwright led on forms. Network variability limits the navigation comparison. [All native timings, load tests and raw measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/native.md)
+| Client | Form action median | Form action p95 | Form including open, median | Navigation median |
+|---|---:|---:|---:|---:|
+| Webpilot 3.1 fast | **12.33 ms** | **25.07 ms** | **224.00 ms** | 860.83 ms |
+| Webpilot 3.0 direct | 55.05 ms | 91.17 ms | 272.67 ms | 873.32 ms |
+| Playwright | 25.79 ms | 33.11 ms | 323.96 ms | **857.73 ms** |
+| Puppeteer | 93.69 ms | 117.13 ms | 315.78 ms | 938.47 ms |
+
+Webpilot 3.1 completed 22 of 24 form actions in under 25 ms. The timers cover immediate verification on two known forms with two or three fields. A separate check 100 ms later verified the outcome for every client. The default stability window adds time. Under a separate four-worker local load test, the median native action took 33.13 ms. Site response times vary. [See the methodology, per-site timings and raw trials](https://github.com/luckysolanki902/webpilot/blob/main/docs/native.md).
 
 ### CLI and MCP comparison
 

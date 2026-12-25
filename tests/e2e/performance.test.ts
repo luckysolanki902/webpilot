@@ -81,3 +81,55 @@ test("100-product task verifies every result including updates slower than 500ms
     server.close();
   }
 }, 60000);
+
+test("named three-field actions stay under 25 ms at the median with independent DOM readback", async () => {
+  const { Webpilot } = await import("../../src/sdk");
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch({
+    executablePath: process.env.WP_CHROMIUM,
+  });
+  try {
+    const context = await browser.newContext();
+    const pilot = Webpilot.attach(context, async () => {});
+    await context.route("https://fixture.test/**", (r) =>
+      r.fulfill({
+        contentType: "text/html",
+        body: '<form><input name="first"><input name="mail" type="email"><textarea name="memo"></textarea></form>',
+      }),
+    );
+    await pilot.open("https://fixture.test/", { snapshot: false });
+    const page = context.pages()[0];
+    const times: number[] = [];
+    for (let i = 0; i < 41; i++) {
+      const fields = {
+        first: "Ada-" + i,
+        mail: "name" + i + "@example.org",
+        memo: "Notes " + i,
+      };
+      const start = performance.now();
+      const receipt = await pilot.fillNamed(fields, { stableMs: 0 });
+      times.push(performance.now() - start);
+      expect(JSON.parse(receipt.text).path).toBe("cdp");
+      expect(
+        await page.evaluate(() =>
+          Object.fromEntries(new FormData(document.forms[0])),
+        ),
+      ).toEqual(fields);
+    }
+    const p50 = percentile(times, 0.5),
+      p95 = percentile(times, 0.95);
+    console.log(
+      JSON.stringify({
+        form: "named",
+        samples: times.length,
+        first: times[0],
+        p50,
+        p95,
+      }),
+    );
+    expect(p50).toBeLessThan(25);
+    await pilot.close();
+  } finally {
+    await browser.close();
+  }
+}, 30000);

@@ -140,3 +140,32 @@ it("reclaims a slot and relaunches after browser disconnection", async () => {
     await pool.close();
   }
 });
+it("fills named controls with cancellation, argument and timing guards", async () => {
+  const app = await Webpilot.launch();
+  try {
+    const fields = { "contact.name": "Ada" };
+    await app.open(base, { snapshot: false });
+    await expect(
+      app.fillNamed(fields, {}, AbortSignal.abort()),
+    ).rejects.toMatchObject({ code: "CANCELLED" });
+    for (const invalid of [
+      {},
+      { "bad name": "value" },
+      ["name"],
+      { name: false },
+      null,
+    ]) {
+      await expect(
+        app.fillNamed(invalid as Record<string, string>),
+      ).rejects.toMatchObject({ code: "INVALID" });
+    }
+    const result = await app.fillNamed(fields);
+    expect(result.durationMs).toBeGreaterThanOrEqual(100);
+    expect(JSON.parse(result.text).path).toBe("cdp");
+    expect(
+      (await app.click("Save", { expect: "Ada", stableMs: 0 })).status,
+    ).toBe("verified");
+  } finally {
+    await app.close();
+  }
+});

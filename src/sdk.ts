@@ -129,6 +129,39 @@ export class Webpilot {
       submit: false,
     });
   }
+  /** Exact HTML names. Native text input when eligible, otherwise Playwright.
+   * Keep the default 100 ms stability check unless immediate readback suffices. */
+  fillNamed(
+    fields: Record<string, string>,
+    options: Pick<Arguments<"fill_form">, "stableMs" | "timeout"> = {},
+    signal?: AbortSignal,
+  ) {
+    if (
+      !fields ||
+      typeof fields !== "object" ||
+      Array.isArray(fields) ||
+      Object.values(fields).some((value) => typeof value !== "string")
+    )
+      return Promise.reject(
+        new WebpilotError("INVALID", "Expected named text fields"),
+      );
+    return this.request(
+      {
+        ...options,
+        op: "fill_form",
+        fast: true,
+        groups: [
+          {
+            fields: Object.entries(fields).map(([fieldName, value]) => ({
+              fieldName,
+              value,
+            })),
+          },
+        ],
+      },
+      signal,
+    );
+  }
   click(name: string, options: Omit<Arguments<"click">, "name"> = {}) {
     return this.request({ ...options, name, op: "click" });
   }

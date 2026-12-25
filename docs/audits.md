@@ -1,3 +1,24 @@
+# Webpilot 3.1 engineering review
+
+All 423 local tests passed. Line coverage was 81.71% overall, 91.26% in core and 96.17% in the native form driver. All 984 local load jobs matched their expected outcomes.
+
+The review covers the opt-in Chromium text driver, its Playwright fallback, Node SDK, CLI, MCP tools, load harness and release packaging. It uses code review, tests and measurements from this branch. Grades describe project evidence. They do not certify a deployment or replace an independent security assessment.
+
+| Review | Grade | What we checked | Remaining limits |
+|---|---|---|---|
+| 1. Dependencies and build | A− | No known vulnerabilities reported by npm audit for the project, production dependencies or benchmark lockfile. Added only a benchmark alias for the published 3.0.0 baseline. Reviewed the 37-file tarball allowlist. | Container base tag can change. Package scans do not cover all OS libraries. |
+| 2. Transport and isolation | A− | Checked REST and WebSocket authorization, negative host policies, session separation and the local Compose isolation test in CI. The CDP session is scoped to a single tab and its program is invalidated by main-frame navigation. No remote debugging port is published. | Shared hosts still need firewall policy, operator controls and production isolation testing. |
+| 3. Sensitive data | B+ | Reviewed the driver’s argument passing, isolated execution world, object-group cleanup and receipts that omit field values. SDK, history and stdio tests check for accidental echo. Trace output records method names and times. | The page receives field values. Logging commands, raw browser traffic or page output can disclose them. No independent privacy audit. |
+| 4. Target identity and accuracy | A | Tested record moves, duplicate names, disabled and hidden fields, replacement, focus diversion, invalidation, unexpected input, multiline event parity, delayed reset, prevented insertion and explicit pending validation. The [independent live checks](native.md) verify destinations and field state again after 100 ms. | Small public demo set. A correct DOM value does not establish a committed transaction. Unsignaled changes can happen after the observation period. |
+| 5. Concurrency and reliability | A− | Verified ordered same-tab edits, abort cleanup, deadline watchdog, pool overflow rejection, missing-target and invalid-field failures, cookie and storage checks, and independent event logs in the [mixed load workload](../scripts/load31.mjs). | Single-host, closed-loop load. No durable scheduling or guarantees for hostile pages. A failed command can leave partial edits. |
+| 6. Latency and resources | A− | Measured opening, action and end-to-end times separately with a pinned baseline. CI enforces a sub-25 ms median on 41 three-field edits with independent readback. [Load results](../bench/load31.json) include sampled process-tree RSS. | The target covers warmed, synchronous actions. The four-worker median exceeded 25 ms. RSS samples can count shared pages twice. |
+| 7. Tokens and omissions | B+ | Measured 320 o200k_base tokens for two compact MCP definitions and 6,751 for the full 31. A three-field success receipt grows from 23 to 28 tokens with the explicit path. Checked token budgets, omissions and error receipts. | Text and schema estimates exclude provider framing, model reasoning and billable retries. |
+| 8. Packaging and compatibility | A− | Tested Node ESM, strict TypeScript consumers, both CLI aliases, SDK, stdio MCP, typed helper, React integration and the Python service client. The existing default planner is unchanged for callers omitting fast mode. | Chromium-specific driver. No claim of native Windows, WebKit or Firefox parity. This branch is not a published npm release. |
+
+[Reproduce the benchmarks](native.md) · [Service boundary](../deploy/README.md) · [Security policy](../SECURITY.md)
+
+---
+
 # Webpilot 3.0 release reviews
 
 **Overall B+ for controlled backend applications.** Reviewed on December 25, 2026. These are project engineering checks. A indicates strong repeatable evidence in scope, B indicates useful controls with residual gaps, and C indicates a substantial release blocker. No third-party review or certification is implied.

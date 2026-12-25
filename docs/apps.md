@@ -14,18 +14,30 @@ For hosting, start with [a separate networkless worker per tenant](../deploy/REA
 
 ## Known forms
 
-Skip rendering a semantic snapshot when your application already knows the next control. Use the HTML name attribute for exact field matching. The normal form verification window is 100 ms. Choose zero only for immediate readback on synchronous forms. A delayed validation failure can then arrive after the result.
+In the 3.1 checkout, use `fillNamed` when your app knows the HTML names. The example uses a public test form and never submits it. Use Node.js on the server.
 
 ```js
-await browser.open(url, {snapshot: false});
-await browser.request({
-  op: "fill_form",
-  stableMs: 0,
-  groups: [{fields: [{fieldName: "customer.email", value: "demo@example.org"}]}]
-});
+import { Webpilot } from "webpilot-cli";
+
+const browser = await Webpilot.launch();
+try {
+  await browser.open("https://www.selenium.dev/selenium/web/web-form.html", {
+    snapshot: false
+  });
+  const result = await browser.fillNamed(
+    { "my-text": "Pilot", "my-textarea": "Draft" },
+    { stableMs: 0 }
+  );
+  const { path, completed } = JSON.parse(result.text);
+  console.log(path, completed);
+} finally {
+  await browser.close();
+}
 ```
 
-Use exactly one of fieldName, label or elementId per field. Field names accept 1–128 ASCII letters, digits, underscores, periods, colons or hyphens. Independent lookups overlap. Writes remain sequential and never submit the form.
+The helper uses the same planner as `fill_form` with `fast: true`. The first argument maps exact HTML names to text. Names accept 1–128 ASCII letters, digits, underscores, periods, colons or hyphens. Pass an AbortSignal as the third argument. Property enumeration order determines edit order. Use explicit groups for dependencies or numeric names that require another order.
+
+Omit `stableMs` for the usual 100 ms stability window. Set it to zero only when synchronous readback is sufficient. The native path waits for explicit busy states to clear and checks all values and validity. A page can schedule a later reset without signaling that work is pending. Use an explicit receipt in that case. [Eligibility, failure and retry behavior](multitasking.md#native-text-input-in-31)
 
 The installer uses the bundled Playwright CLI to download its matching headless Chromium. A custom WP_CHROMIUM executable takes precedence at launch. For headed sessions install the full Chromium build. The doctor command checks a basic launch. Test the sandboxed service separately.
 
