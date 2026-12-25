@@ -30,6 +30,7 @@ services:
         condition: service_healthy
     environment:
       HOME: /tmp
+      HOSTS: ${HOSTS:?set HOSTS}
       TENANT: ${TENANT:?set TENANT}
     security_opt:
       - no-new-privileges:true

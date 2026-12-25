@@ -4,9 +4,25 @@ import { networkInterfaces } from "node:os";
 import { gateway, hostSet } from "../dist/egress.js";
 import { serve } from "../dist/service.js";
 const path = "/run/webpilot/connect.sock";
+// JSON.parse failures include excerpts of their input in recent versions of
+// Node. Never log a partial tenant credential on a configuration error.
+function readConfig(name) {
+  const value = process.env[name];
+  delete process.env[name];
+  try {
+    return JSON.parse(value);
+  } catch {
+    throw Error("Invalid " + name + " JSON");
+  }
+}
+const hosts = hostSet(readConfig("HOSTS"));
 if (process.argv[2] === "gateway") {
   process.umask(0o077);
-  await gateway(hostSet(JSON.parse(process.env.HOSTS)), path);
+  if (process.env.TENANT !== undefined)
+    throw Error("The gateway cannot receive credentials");
+  const proxy = await gateway(hosts, path);
+  for (const signal of ["SIGTERM", "SIGINT"])
+    process.once(signal, () => proxy.close());
 } else {
   if (
     Object.values(networkInterfaces())
@@ -14,8 +30,13 @@ if (process.argv[2] === "gateway") {
       .some((i) => !i.internal)
   )
     throw Error("Require --network none");
-  const tenant = JSON.parse(process.env.TENANT);
-  delete process.env.TENANT;
+  const tenant = readConfig("TENANT");
+  const authorized = hostSet(tenant?.hosts);
+  if (
+    hosts.size !== authorized.size ||
+    [...authorized].some((host) => !hosts.has(host))
+  )
+    throw Error("Worker and gateway hosts must match");
   const relay = createServer((client) => {
     const peer = connect(path);
     for (const socket of [peer, client]) {

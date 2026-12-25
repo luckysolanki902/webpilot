@@ -10,13 +10,29 @@
 
 </div>
 
-Webpilot 3 is a **Playwright-powered Node SDK, CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
+Webpilot 3.1 is a **Playwright-powered Node SDK, CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
 
 **54 vs 235 median reply tokens** in the 2.2.1 benchmark for Webpilot and Playwright MCP on the same navigation tasks. [Compare latency and tokens across four clients](#benchmarks).
 
 When a click matters, tell Webpilot what success looks like. For example, `click "Save" --role button --expect "Changes saved"` waits for a new confirmation to stay visible. If it disappears, Webpilot reports `unconfirmed` so your agent can inspect the page before attempting another write.
 
 ![Terminal session showing Webpilot finding the Get started link, verifying the Installation page, and extracting the Playwright install command](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/webpilot.svg)
+
+## Try the 3.1 form driver
+
+If you know the HTML field names, Webpilot can fill a form with native Chromium input and verify the result in one SDK call. It checks target identity and focus before typing, then reads back every value. It never submits the form.
+
+```js
+await browser.open("https://www.selenium.dev/selenium/web/web-form.html", {
+  snapshot: false
+});
+await browser.fillNamed(
+  { "my-text": "Pilot", "my-textarea": "Draft" },
+  { stableMs: 0 }
+);
+```
+
+Use the browser instance from the SDK example below with `webpilot-cli@3.1.0`. Omit `stableMs` to keep the 100 ms verification window. Zero requests immediate readback on synchronous forms. [Eligibility and fallback rules](https://github.com/luckysolanki902/webpilot/blob/main/docs/multitasking.md#native-text-input-in-31)
 
 ## Build an app with Webpilot 3
 
@@ -38,12 +54,14 @@ try {
 
 [Install the SDK and run a private worker](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md) · [OpenAI and Claude tool examples](https://github.com/luckysolanki902/webpilot/blob/main/examples/agents.mjs) · [React, Next.js, Express and Fastify](https://github.com/luckysolanki902/webpilot/tree/main/examples/) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python/) · [Eight audits](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md)
 
+The [Python client](https://github.com/luckysolanki902/webpilot/tree/main/python) runs workflows against a local Webpilot service. It requires Python 3.10+ and the Node.js browser worker. [Release files](https://github.com/luckysolanki902/webpilot/releases) include an installable wheel.
+
 ## Quick start
 
-Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 3.0.0.
+Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 3.1.0.
 
 ```sh
-npm install --global webpilot-cli@3.0.0
+npm install --global webpilot-cli@3.1.0
 wpilot install
 wpilot --timeout 20000
 ```
@@ -111,7 +129,7 @@ Use `web_step` to perform an operation and `web_help` to inspect its arguments. 
 }
 ```
 
-**Compact mode uses about 95% fewer tokens for initial tool discovery.** We measured 320 tokens for the two compact definitions and 6,701 for all 31 tools using o200k_base. This comparison covers tool names, descriptions and input schemas. On-demand help adds context, and clients that cache definitions may see smaller savings. Remove `--compact` to expose every typed tool immediately.
+**Compact mode uses about 95% fewer tokens for initial tool discovery.** We measured 320 tokens for the two compact definitions and 6,751 for all 31 tools in 3.1 using o200k_base. This comparison covers tool names, descriptions and input schemas. On-demand help adds context, and clients that cache definitions may see smaller savings. Remove `--compact` to expose every typed tool immediately.
 
 [HTTP setup and session isolation](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#mcp-setup) · [Optional local ranking](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#context-and-privacy)
 
@@ -137,16 +155,22 @@ For scripts that make decisions between steps, use [JSON Lines or a persistent C
 
 ## Benchmarks
 
-**Native Node SDKs** passed 128/128 scripted checks on four public sites. Median times in milliseconds include page opening and verification.
+### Node SDKs on four real sites
 
-| Client | Navigation | Forms |
-|---|---:|---:|
-| Webpilot default | 885.5 | 440 |
-| Webpilot direct | 908.5 | 363 |
-| Playwright | 914 | 291.5 |
-| Puppeteer | 1,124 | 394 |
+**7.82 ms median to fill and verify a form** on an open page with Webpilot 3.1 fast mode. All 24 form actions finished under 25 ms. Webpilot won 22 of 24 same-site, same-round form comparisons against Playwright. Each client passed 48 of 48 checks.
 
-Direct mode skips the snapshot and reads back fields immediately. Default mode checks for delayed changes. Playwright led on forms. Network variability limits the navigation comparison. [All native timings, load tests and raw measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/native.md)
+| Client | Form action median | Form action p95 | Form including open, median | Navigation median | Navigation p95 |
+|---|---:|---:|---:|---:|---:|
+| Webpilot 3.1 fast | **7.82 ms** | **18.79 ms** | **227.31 ms** | **863.53 ms** | 2,074.40 ms |
+| Webpilot 3.0 direct | 32.89 ms | 52.18 ms | 274.74 ms | 891.94 ms | 1,958.37 ms |
+| Playwright | 15.77 ms | 25.75 ms | 311.92 ms | 867.93 ms | **1,919.39 ms** |
+| Puppeteer | 82.89 ms | 114.13 ms | 335.69 ms | 945.91 ms | 1,967.29 ms |
+
+Each form had two or three fields with known names. We timed immediate readback and verified the values again 100 ms later. The default stability window adds time. On navigation, Webpilot's median lead was just 4.40 ms. Playwright won 13 of 24 paired trips and had a lower p95. Network variation can easily change the order.
+
+**Eight workers on localhost.** For synchronous forms on an explicitly allowed origin, p95 was 9.62 ms for repeated edits and 20.64 ms in a mixed workload. Eight simultaneous first edits on fresh pages reached 29.58 ms. The standard trusted-event path reached 52.02 ms in mixed load. These figures time the action and its checks. The full job also includes browser context setup, navigation and cleanup.
+
+[See eight-worker results, all attempts and reproduction steps](https://github.com/luckysolanki902/webpilot/blob/main/docs/native.md) · [Check the numbers offline](https://github.com/luckysolanki902/webpilot/blob/main/bench/report31.mjs)
 
 ### CLI and MCP comparison
 

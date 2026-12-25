@@ -121,7 +121,8 @@ class RecordKeys {
       Array.from(old.values(), (h) => h.dispose().catch(() => {})),
     );
   }
-  async changed(p: Page) {
+  async changed(p: Page, pinnedOnly = false) {
+    if (pinnedOnly && !this.frames.size) return false;
     const active = p.frames();
     let changed = false;
     for (const [frame, handle] of this.frames) {
@@ -512,7 +513,10 @@ export class Engine {
           .getByRole("heading", { name: x.heading, exact: true })
           .first()
           .isVisible();
-    if ("url" in x) return async () => p.url() === urlFor(x.url);
+    if ("url" in x) {
+      const expected = urlFor(x.url);
+      return async () => p.url() === expected;
+    }
     if ("field" in x) {
       const l = await this.ref(p, x.field);
       return async () => (await l.inputValue({ timeout: 200 })) === x.value;
@@ -590,10 +594,10 @@ export class Engine {
             if (!ref) throw new Problem("Stale reference");
             return p.getByRef(ref);
           },
-          async () => {
+          async (pinnedOnly = false) => {
             if (
               this.tabs.get(p) !== memory ||
-              (await memory!.keys.changed(p))
+              (await memory!.keys.changed(p, pinnedOnly))
             ) {
               memory!.refs.clear();
               memory!.previousRows = [];
@@ -771,6 +775,38 @@ export class Engine {
           await p.goForward({ ...opts, waitUntil: "domcontentloaded" });
           break;
         case "click":
+          // A URL receipt needs the main frame's lifecycle, not the document
+          // mutation observer. Preserve explicit stability windows below.
+          if (x && typeof x === "object" && "url" in x && !s.stableMs) {
+            const expected = new URL(urlFor(x.url));
+            // Dispatch once. The explicit lifecycle wait below owns the
+            // navigation deadline, including slow and same-document routes.
+            await target!.click({ ...opts, noWaitAfter: true });
+            const remaining = deadline - performance.now();
+            if (remaining > 0 && !signal.aborted) {
+              try {
+                // A string matcher would interpret literal * as a glob.
+                await p.waitForURL((url) => url.href === expected.href, {
+                  waitUntil: "domcontentloaded",
+                  timeout: remaining,
+                  signal,
+                });
+                if (
+                  !signal.aborted &&
+                  !p.isClosed() &&
+                  p.url() === expected.href &&
+                  performance.now() <= deadline
+                )
+                  return verified(expected.origin + expected.pathname);
+              } catch {
+                // A dispatched click must never be retried after interruption.
+              }
+            }
+            return {
+              status: "unconfirmed",
+              text: "Destination not confirmed. Inspect before retrying.",
+            };
+          }
           await target!.click(opts);
           break;
         case "type":

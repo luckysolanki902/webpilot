@@ -33,6 +33,7 @@ try {
     import { serve } from "webpilot-cli/service";
     async function read(browser: Webpilot) {
       await browser.open("https://example.com");
+      await browser.fillNamed({ first: "Demo" }, { stableMs: 0 });
       return browser.extract({ format: "text" });
     }
     browserTool({ docs: async () => "ok" });

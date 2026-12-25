@@ -14,20 +14,58 @@ For hosting, start with [a separate networkless worker per tenant](../deploy/REA
 
 ## Known forms
 
-Skip rendering a semantic snapshot when your application already knows the next control. Use the HTML name attribute for exact field matching. The normal form verification window is 100 ms. Choose zero only for immediate readback on synchronous forms. A delayed validation failure can then arrive after the result.
+In 3.1, use `fillNamed` when your app knows the HTML names. The example uses a public test form and never submits it. Use Node.js on the server.
 
 ```js
-await browser.open(url, {snapshot: false});
-await browser.request({
-  op: "fill_form",
-  stableMs: 0,
-  groups: [{fields: [{fieldName: "customer.email", value: "demo@example.org"}]}]
-});
+import { Webpilot } from "webpilot-cli";
+
+const browser = await Webpilot.launch();
+try {
+  await browser.open("https://www.selenium.dev/selenium/web/web-form.html", {
+    snapshot: false
+  });
+  const result = await browser.fillNamed(
+    { "my-text": "Pilot", "my-textarea": "Draft" },
+    { stableMs: 0 }
+  );
+  const { path, completed } = JSON.parse(result.text);
+  console.log(path, completed);
+} finally {
+  await browser.close();
+}
 ```
 
-Use exactly one of fieldName, label or elementId per field. Field names accept 1–128 ASCII letters, digits, underscores, periods, colons or hyphens. Independent lookups overlap. Writes remain sequential and never submit the form.
+The helper uses the same planner as `fill_form` with `fast: true`. The first argument maps exact HTML names to text. Names accept 1–128 ASCII letters, digits, underscores, periods, colons or hyphens. Pass an AbortSignal as the third argument. Property enumeration order determines edit order. Use explicit groups for dependencies or numeric names that require another order.
+
+Omit `stableMs` for the usual 100 ms stability window. Set it to zero only when synchronous readback is sufficient. The native path waits for explicit busy states to clear and checks all values and validity. A page can schedule a later reset without signaling that work is pending. Use an explicit receipt in that case. [Eligibility, failure and retry behavior](multitasking.md#native-text-input-in-31)
 
 The installer uses the bundled Playwright CLI to download its matching headless Chromium. A custom WP_CHROMIUM executable takes precedence at launch. For headed sessions install the full Chromium build. The doctor command checks a basic launch. Test the sandboxed service separately.
+
+### Synchronous forms you own
+
+For immediate edits on a known origin you can opt into a single renderer call. Set `synchronousFormOrigins` on `Webpilot.launch` or `BrowserPool`. This option is unavailable to CLI, MCP and service requests.
+
+```js
+const pool = new BrowserPool({
+  capacity: 8,
+  browserCount: 1,
+  synchronousFormOrigins: ["https://orders.example.org"]
+});
+try {
+  await pool.use(async browser => {
+    await browser.open("https://orders.example.org/draft", { snapshot: false });
+    const result = await browser.fillNamed({ first: "Ada", memo: "Draft" }, { stableMs: 0 });
+    console.log(JSON.parse(result.text).path);
+  });
+} finally {
+  await pool.close();
+}
+```
+
+- Grant only exact, canonical HTTP(S) origins without a trailing slash. All pages on a granted origin qualify. Keep the default for third-party sites, asynchronous validation, trusted `beforeinput` handlers or code that needs event-loop turns between fields.
+- A `batch` receipt means the driver dispatched a cancelable **synthetic** `beforeinput` (`isTrusted === false`) followed by Chromium editing through [execCommand](https://developer.mozilla.org/en-US/docs/Web/API/Document/execCommand). The command is deprecated. Webpilot checks trusted input delivery, identity and validity. Test application behavior on every browser upgrade. Cancellation cannot interrupt a synchronous browser call already in flight.
+- Unsupported shapes can use the `cdp` or `playwright` paths before typing. A failed write can leave a partially updated form. Inspect the page before retrying. Immediate success covers the sampled values only.
+- `browserCount` defaults to one. Increase it up to eight within capacity to spread leases over Chromium processes. This costs memory and startup time. Keep tenants isolated independently. [Eight-worker measurements](native.md)
 
 ## A trusted Node worker
 
@@ -75,7 +113,7 @@ const tool = browserTool({
 });
 ```
 
-Use tool.openai in the tools array and pass each function call to tool.openaiResult. Append the output items and result to the next input. For Claude use tool.anthropic, preserve assistant content and place tool.anthropicResult in the next user message. The example permits three sequential calls. The handler checks the tool name, arguments and registered page key. It caps returned text at 8,000 UTF-16 code units. Only register authorized read operations. Page data can contain prompt injection or private information and will be sent to the provider. Review and filter it before returning it. Use stdio MCP for local MCP-aware hosts. A remote model cannot reach a loopback server directly.
+Use tool.openai in the tools array and pass each function call to tool.openaiResult. Append the output items and result to the next input. For Claude use tool.anthropic, preserve assistant content and place tool.anthropicResult in the next user message. The example permits three sequential calls. The handler checks the tool name, arguments and registered page key. Pass `{ maxTokens: 512 }` as the second argument to `browserTool` to bound the serialized result. The default is 2,048 with a range of 32–8,192. The estimate uses o200k_base and conservative byte limits for long runs, excluding provider framing. An additional 8,000 UTF-16 code unit limit applies to job text. Check `truncated` and `omittedCodeUnits` before assuming a complete result. Control characters are sanitized. Provider billing can differ. Only register authorized read operations. Page data can contain prompt injection or private information and will be sent to the provider. Review and filter it before returning it. Use stdio MCP for local MCP-aware hosts. A remote model cannot reach a loopback server directly.
 
 ## Private service
 

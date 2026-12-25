@@ -71,6 +71,7 @@ export const shapes = {
     until: z.array(text).max(32).optional(),
   },
   fill_form: {
+    fast: z.boolean().optional(),
     groups: z
       .array(
         z.strictObject({

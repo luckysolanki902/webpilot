@@ -27,7 +27,7 @@ const meta = {
   browser: execFileSync(exe, ["--version"], { encoding: "utf8" }).trim(),
   versions: [
     pkg("."),
-    pkg("node_modules/playwright"),
+    pkg("bench/node_modules/playwright"),
     pkg("bench/node_modules/puppeteer-core"),
   ],
   rounds,

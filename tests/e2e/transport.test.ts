@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { test, expect } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -157,5 +158,53 @@ test("compact tool discovery stays under budget with the same validation", async
     expect((await invoke("stats", { op: "eval" })).isError).toBe(false);
   } finally {
     await c.close();
+  }
+}, 20000);
+
+test("stdio exposes the native form path without returning the field contents", async () => {
+  const server = createServer((_, r) => {
+    r.setHeader("content-type", "text/html");
+    r.end(
+      '<form><input name="text"><output></output></form><script>document.oninput=e=>document.querySelector("output").textContent=e.isTrusted && e.target.value==="hello-test"?"accepted":"failed"</script>',
+    );
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw Error();
+  const c = client();
+  try {
+    await c.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ["dist/index.js", "--mcp"],
+        env: process.env as Record<string, string>,
+      }),
+    );
+    const opened = await c.callTool({
+      name: "web_navigate",
+      arguments: { url: "http://127.0.0.1:" + address.port, snapshot: false },
+    });
+    expect(opened.isError).toBeFalsy();
+    const reply = await c.callTool({
+      name: "web_fill_form",
+      arguments: {
+        fast: true,
+        stableMs: 0,
+        groups: [{ fields: [{ fieldName: "text", value: "hello-test" }] }],
+      },
+    });
+    expect(reply.isError).toBeFalsy();
+    const text = (reply.content as { text: string }[])[0].text;
+    expect(text).toContain('"path":"cdp"');
+    expect(text).not.toContain("hello-test");
+    const out = await c.callTool({
+      name: "web_extract",
+      arguments: { selector: "output" },
+    });
+    expect(JSON.stringify(out.content)).toContain("accepted");
+  } finally {
+    await c.close();
+    server.close();
   }
 }, 20000);

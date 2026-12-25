@@ -1,3 +1,24 @@
+# Webpilot 3.1.0 engineering review
+
+The [release-branch CI run](https://github.com/luckysolanki902/webpilot/actions/runs/51835712123) passed all ten checks. Its full suite ran 494 tests, including 340 unit tests. The installed Python wheel passed five additional tests. Line coverage was 82.79% overall, 91.81% in core and 97.22% in the form driver. The [public benchmark](native.md) passed all 192 attempts.
+
+These are maintainer grades. A+ means the checks below passed with reproducible results and no known material gap for that specific contract. A indicates strong evidence with an important limit. B indicates a gap that affects deployment or the performance target. The grades cover this release on the configurations tested. A hosted service still needs review on its actual infrastructure.
+
+| Review | Grade | Evidence and remaining risks |
+|---|---|---|
+| 1. Dependencies and build | B+ | Zero findings from npm audit in production, development and benchmark dependency trees. Verified 169 registry signatures and 50 attestations. CI checks the locked npm origins, SHA-512 integrity, install hooks, entry points and 37-file tarball. The initial runtime scan flagged bundled npm tools and Debian libraries. The new runtime removes package managers and uses a pinned Node 24 Debian 13 base. OS and browser updates remain a deployment gate. See [scan instructions](../deploy/README.md). |
+| 2. Transport and isolation | A | The live [Compose check](../deploy/check.sh) verified non-root execution, read-only mounts, a networkless worker, sandboxed Chromium, denied hosts and ports, no credential in the gateway, matching host policy and fail-closed behavior on gateway loss. REST and WebSocket tests exercise authentication, job limits and cancellation. Host egress rules, VM boundaries and production failover remain operator responsibilities. |
+| 3. Sensitive data | A | Tests verify that the driver keeps field values out of receipts, command history and metrics. Configuration parse errors omit credentials. Model tools sanitize control characters and withhold exceptions. The destination receives entered text and extracted page content may contain secrets. No independent privacy assessment. |
+| 4. Target identity and accuracy | A+ | Exact locators, ambiguous names, frame and shadow fallbacks, record moves, focus diversion, hidden and disabled controls, cancelable edits, busy states, delayed resets and native validity have regression tests. A separate in-page check after 100 ms verified field values and navigation destinations for all four clients. This covers the sampled DOM state. Confirm business transactions independently. |
+| 5. Concurrency and reliability | A | A disconnected browser can be replaced without invalidating leases on other processes. Load tests verify isolation, overload rejection, event order, invalid partial writes, timeouts and cleanup. The process comparison verified 7,680 edits. Tests use one host with closed-loop jobs. There is no cross-host recovery or transaction rollback. |
+| 6. Latency and resources | A | The public form action p95 was 18.792 ms. With eight workers, synchronous p95 was 9.62 ms for repeated edits and 20.64 ms in mixed load. Eight simultaneous first edits reached 29.58 ms. Trusted mixed load reached 52.02 ms. The four-process mixed test exceeded 25 ms and Playwright had a lower navigation p95. The 4.398 ms median navigation lead is within observed variation. Reported tree RSS can miss peaks. No service-level guarantee. |
+| 7. Tokens and omissions | A+ | Tested serialized OpenAI and Claude tool result budgets, escape sequences, Unicode, truncated output, long input bounds and invalid correlation IDs. Compact MCP discovery measured 320 o200k_base tokens versus 6,751 for all 31 definitions. These are text bounds and estimates. Provider framing, image tokens and reasoning cost are outside the measurement. |
+| 8. Packaging and compatibility | A+ | Tested Node 22 and 24 on Linux, macOS arm64, TypeScript consumers, both CLI names, SDK exports, stdio MCP, React, the installed Python client, strict archive metadata and live REST and WebSocket integration. Chromium is required. The Python package depends on the local service. No native Windows or alternative engine claim. |
+
+[Reproduce benchmarks](native.md) · [Worker boundary](../deploy/README.md) · [Security policy](../SECURITY.md) · [Application guide](apps.md)
+
+---
+
 # Webpilot 3.0 release reviews
 
 **Overall B+ for controlled backend applications.** Reviewed on December 25, 2026. These are project engineering checks. A indicates strong repeatable evidence in scope, B indicates useful controls with residual gaps, and C indicates a substantial release blocker. No third-party review or certification is implied.

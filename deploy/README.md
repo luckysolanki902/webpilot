@@ -17,3 +17,16 @@ Set HOSTS to a JSON array of approved exact DNS names and TENANT to one JSON obj
 Chromium connects through a loopback relay to a read-only mount containing a single Unix socket. The separate gateway accepts CONNECT to allowed names on port 443, checks all resolved addresses and dials a vetted numeric address. It sees destinations, not encrypted request bodies. The worker has no default route. A gateway outage fails closed. The gateway needs DNS and outbound HTTPS. Apply host egress policy there too, including denial of management, internal, metadata and organization-owned public ranges. Use dedicated trusted origins. Shared hosting and allowed services can forward data.
 
 Before serving unrelated customers, isolate hosts or VMs according to your threat model, restrict operator access, enforce per-user rates and billing quotas upstream, configure secret rotation and retention, and test failover and sandbox support on the actual infrastructure. No orchestrator, internet-facing ingress or external security assessment is included.
+
+The image pins a multi-architecture Node 24 Debian 13 base digest for both stages. The runtime removes npm, npx, Corepack and Yarn after provisioning Chromium. Review the official image index and update the pin with security releases. Debian browser dependencies still resolve from live package repositories. The verification script checks non-root execution, read-only roots, disabled port publishing, memory and PID limits, socket permissions, and absence of tenant configuration in the gateway. It performs a native form edit on a local fixture in the Chromium sandbox, rejects unapproved destinations and ports, then stops the gateway and verifies a permitted navigation fails closed. The worker refuses configuration when the gateway and worker host lists differ.
+
+### Check the runtime before deployment
+
+Scan the image for the target architecture and inspect the affected package paths and available fixes. Keep the vulnerability database current. A clean npm audit covers the JavaScript lockfile only. A container scan can miss bundled browser code.
+
+```sh
+trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL "$IMAGE"
+trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+```
+
+The second command fails on flagged packages with a published fix. Review the full first report separately. Track unresolved findings and refresh the base image before deployment.

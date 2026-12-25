@@ -1,3 +1,4 @@
+import { warm } from "./core/fast.js";
 import {
   chromium,
   type Browser,
@@ -36,6 +37,9 @@ export type Options = {
   viewport?: { width: number; height: number };
   executablePath?: string;
   sandbox?: boolean;
+  /** Opt in owned, synchronous HTML forms by exact origin. Uses a cancelable
+   * synthetic beforeinput followed by native insertText. See docs/apps.md. */
+  synchronousFormOrigins?: readonly string[];
 };
 function check(options: Options) {
   if (
@@ -129,6 +133,39 @@ export class Webpilot {
       submit: false,
     });
   }
+  /** Exact HTML names. Native text input when eligible, otherwise Playwright.
+   * Keep the default 100 ms stability check unless immediate readback suffices. */
+  fillNamed(
+    fields: Record<string, string>,
+    options: Pick<Arguments<"fill_form">, "stableMs" | "timeout"> = {},
+    signal?: AbortSignal,
+  ) {
+    if (
+      !fields ||
+      typeof fields !== "object" ||
+      Array.isArray(fields) ||
+      Object.values(fields).some((value) => typeof value !== "string")
+    )
+      return Promise.reject(
+        new WebpilotError("INVALID", "Expected named text fields"),
+      );
+    return this.request(
+      {
+        ...options,
+        op: "fill_form",
+        fast: true,
+        groups: [
+          {
+            fields: Object.entries(fields).map(([fieldName, value]) => ({
+              fieldName,
+              value,
+            })),
+          },
+        ],
+      },
+      signal,
+    );
+  }
   click(name: string, options: Omit<Arguments<"click">, "name"> = {}) {
     return this.request({ ...options, name, op: "click" });
   }
@@ -151,9 +188,12 @@ export class Webpilot {
     return this.closing;
   }
 }
-export type PoolOptions = Options & { capacity?: number };
+export type PoolOptions = Options & {
+  capacity?: number;
+  browserCount?: number;
+};
 export class BrowserPool {
-  private browser?: Promise<Browser>;
+  private browsers: { launch?: Promise<Browser>; active: number }[];
   private sessions = new Set<Webpilot>();
   private count = 0;
   private closing?: Promise<void>;
@@ -168,7 +208,28 @@ export class BrowserPool {
     } = {},
   ) {
     check(options);
-    this.opts = { ...options };
+    if (
+      options.synchronousFormOrigins !== undefined &&
+      (!Array.isArray(options.synchronousFormOrigins) ||
+        options.synchronousFormOrigins.length > 64 ||
+        options.synchronousFormOrigins.some((value) => {
+          try {
+            return (
+              typeof value !== "string" ||
+              !/^https?:/.test(value) ||
+              value.includes("*") ||
+              new URL(value).origin !== value
+            );
+          } catch {
+            return true;
+          }
+        }))
+    )
+      throw new WebpilotError("INVALID", "Expected exact HTTP(S) origins");
+    this.opts = {
+      ...options,
+      synchronousFormOrigins: options.synchronousFormOrigins?.slice(),
+    };
     this.capacity = options.capacity ?? 4;
     if (
       !Number.isInteger(this.capacity) ||
@@ -176,6 +237,13 @@ export class BrowserPool {
       this.capacity > 32
     )
       throw new WebpilotError("INVALID", "Capacity must be 1–32");
+    const n = options.browserCount ?? 1;
+    if (!Number.isInteger(n) || n < 1 || n > Math.min(8, this.capacity))
+      throw new WebpilotError(
+        "INVALID",
+        "Expected 1–8 browsers within pool capacity",
+      );
+    this.browsers = Array.from({ length: n }, () => ({ active: 0 }));
   }
   get active() {
     return this.count;
@@ -185,22 +253,26 @@ export class BrowserPool {
     if (this.count >= this.capacity)
       throw new WebpilotError("BUSY", "Pool full");
     this.count++;
+    const slot = this.browsers.reduce((best, next) =>
+      best.active <= next.active ? best : next,
+    );
+    slot.active++;
     let ctx: BrowserContext | undefined;
     try {
-      if (!this.browser) {
+      if (!slot.launch) {
         const launch = chromium.launch({
           headless: !this.opts.headed,
           chromiumSandbox: this.opts.sandbox,
           executablePath: this.opts.executablePath ?? process.env.WP_CHROMIUM,
           ...this.config.launch,
         });
-        this.browser = launch;
+        slot.launch = launch;
         const reset = () => {
-          if (this.browser === launch) this.browser = undefined;
+          if (slot.launch === launch) slot.launch = undefined;
         };
         launch.then((b) => b.once("disconnected", reset), reset);
       }
-      const b = await this.browser;
+      const b = await slot.launch;
       ctx = await b.newContext({
         viewport: this.opts.viewport ?? { width: 1440, height: 900 },
         ...(this.config.prepare
@@ -208,12 +280,15 @@ export class BrowserPool {
           : {}),
       });
       await this.config.prepare?.(ctx);
+      const origins = this.opts.synchronousFormOrigins;
+      ctx.on("page", (page) => warm(page, origins, this.capacity > 1));
       if (this.closing || !b.isConnected()) throw Error();
       const session = Webpilot.attach(
         ctx,
         async () => {
           this.sessions.delete(session);
           this.count--;
+          slot.active--;
           if (this.config.single) await this.close();
         },
         this.opts.timeout,
@@ -222,6 +297,7 @@ export class BrowserPool {
       return session;
     } catch {
       this.count--;
+      slot.active--;
       await ctx?.close().catch(() => {});
       throw new WebpilotError(
         "FAILED",
@@ -242,9 +318,8 @@ export class BrowserPool {
   }
   private async shutdown() {
     await Promise.allSettled([...this.sessions].map((s) => s.close()));
-    await this.browser?.then(
-      (b) => b.close(),
-      () => {},
+    await Promise.allSettled(
+      this.browsers.map(async (slot) => (await slot.launch)?.close()),
     );
   }
 }

@@ -1,3 +1,4 @@
+import { fastForm } from "./fast.js";
 import type { Page, Locator, ElementHandle } from "playwright";
 import { revision, wake } from "./live.js";
 import { urlFor, type Step } from "./commands.js";
@@ -106,7 +107,7 @@ export async function plan(
   s: Operation,
   signal: AbortSignal,
   resolve: Resolve,
-  guard: () => Promise<void>,
+  guard: (pinnedOnly?: boolean) => Promise<void>,
   fallback: number,
 ): Promise<Reply> {
   const end = performance.now() + (("timeout" in s && s.timeout) || fallback);
@@ -149,12 +150,14 @@ export async function plan(
   const handles: ElementHandle[] = [];
   let attempted = 0,
     done = 0;
+  let path: "batch" | "cdp" | "playwright" = "playwright";
   const report = () =>
     JSON.stringify({
       completed: done,
       attempted,
       ...(s.op === "fill_form"
         ? {
+            ...(s.fast ? { path } : {}),
             fields: s.groups
               .flatMap((g) => g.fields)
               .map((_, i) =>
@@ -176,6 +179,25 @@ export async function plan(
   try {
     if (s.op === "fill_form") {
       const fields = s.groups.flatMap((g) => g.fields);
+      if (
+        s.fast &&
+        (await fastForm(
+          p,
+          s,
+          tick,
+          guard,
+          wait,
+          (batchCount) => {
+            path = batchCount === undefined ? "cdp" : "batch";
+            attempted = batchCount ?? attempted + 1;
+          },
+          signal,
+        ))
+      ) {
+        done = attempted;
+        return success(report());
+      }
+      path = "playwright";
       const locators: Locator[] = [];
       for (const f of fields) {
         const loc = f.elementId
@@ -296,6 +318,24 @@ export async function plan(
             !(await check(attempted))
           )
             throw Error();
+          if (
+            s.fast &&
+            typeof f.value === "string" &&
+            (!f.kind || f.kind === "text")
+          ) {
+            // Complex forms can redirect focus too. Never let the fallback
+            // send text after a focus handler switches targets or records.
+            tick();
+            await el.focus();
+            await guard();
+            if (
+              !(await el.evaluate(
+                (node) => node instanceof Element && node.matches(":focus"),
+              )) ||
+              !(await check(attempted))
+            )
+              throw Error();
+          }
           const opts = { timeout: tick(), signal };
           attempted++;
           if (typeof f.value === "boolean") await el.setChecked(f.value, opts);

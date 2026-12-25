@@ -1,4 +1,4 @@
-# Webpilot 2.1 | Multitasking in Chromium
+# Webpilot | Multitasking in Chromium
 
 A page still has one keyboard focus and a shared selection. Webpilot keeps pointer and keyboard work ordered. A group of independent edits can have several validations in flight at once. Reads can use fresh browser contexts in parallel. The caller supplies dependencies and evidence of success. Webpilot does not infer a site's business rules.
 
@@ -10,11 +10,28 @@ Pass the example as one JSON line to `webpilot --agent`. For CLI arguments save 
 {"op":"fill_form","groups":[{"fields":[{"label":"Country","kind":"select","value":"India"}],"until":["Cities ready"]},{"fields":[{"label":"City","value":"Pune"},{"label":"Contact","value":"Example"},{"label":"Ready","kind":"checkbox","value":true}]}],"stableMs":300,"timeout":8000}
 ```
 
-Use exactly one label or numeric elementId per field. Use option labels for single selects and booleans for checkboxes. Up to 32 fields must already exist and be visible in the main document. The planner pins nodes and checks for collisions and different form owners before editing. Unsupported controls, cross-frame forms, radio groups, dynamic replacement and rich text need separate steps. When a selector creates new fields, split the workflow and take a fresh snapshot.
+Use exactly one label, HTML fieldName or numeric elementId per field. Use option labels for single selects and booleans for checkboxes. Up to 32 fields must already exist and be visible in the main document. The planner pins nodes and checks for collisions and different form owners before editing. Unsupported controls, cross-frame forms, radio groups, dynamic replacement and rich text need separate steps. When a selector creates new fields, split the workflow and take a fresh snapshot.
 
 Group independent fields only. Ordered groups wait for earlier values and any new exact visible receipts in until. Receipts must remain visible through the final check. Field verification checks DOM values, native validity and aria-invalid. The final group requires stability across polls for 100 ms by default. Prefer an explicit durable receipt for asynchronous validation. No submission is issued. Some pages autosave on every edit.
 
 Results identify the checked prefix, unconfirmed attempts and skipped suffix by input order. These are checkpoints, not durable saves. Inspect the page after uncertainty. To resume, construct a new plan with the confirmed fields in the first group marked `"verifyOnly":true`. Webpilot checks this prefix and any specified receipts without redispatching those edits. A mismatch stops the plan. Put only remaining authorized edits in later groups. Never blindly replay a write. Keep values out of version control, logs and command histories.
+
+## Native text input in 3.1
+
+If you already know the HTML names, start with a navigation using `snapshot: false`. This example is a JSON Lines session for the Selenium demo.
+
+```jsonl
+{"op":"navigate","url":"https://www.selenium.dev/selenium/web/web-form.html","snapshot":false}
+{"op":"fill_form","fast":true,"stableMs":0,"groups":[{"fields":[{"fieldName":"my-text","value":"Pilot"},{"fieldName":"my-textarea","value":"Draft"}]}]}
+```
+
+The Node SDK also provides [fillNamed](apps.md#known-forms). Existing calls without `fast` retain the normal planner. Requesting fast mode adds a path to the receipt.
+
+- **cdp** uses an isolated Chromium execution world to pin one group of unique named text, email, URL, search or telephone inputs and textareas. It checks visibility, identity, focus, form ownership and keyed records. Chromium inserts the text in order. An input event must reach the expected field. Each subsequent write checks prior values. Final verification reads every field back. An explicit aria-busy state on the control or an ancestor delays progress.
+- **batch** is an [SDK-only opt-in](apps.md#synchronous-forms-you-own) for immediate verification on exact origins. Its cancelable beforeinput event is synthetic. Keep CDP for sites that need trusted beforeinput events.
+- **playwright** handles unsupported shapes such as empty strings, checkboxes, selectors by label or reference, multi-group workflows, explicit receipts, selects, passwords and pages with frames or open shadow roots. The fallback keeps the existing locator and actionability rules. Choosing it happens before any native edit. Missing, ambiguous or changed targets can stop the operation.
+
+Keep the default 100 ms verification window when validation may be delayed. The benchmark uses `stableMs: 0` for immediate checks. Both modes can miss later changes outside the observation period. Fast mode never retries an uncertain write. If a native browser command outlives the deadline or cancellation by 250 ms, Webpilot requests tab closure. Inspect application state before resuming. Never log form payloads or sensitive page output.
 
 ## Search independent pages
 

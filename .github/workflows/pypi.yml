@@ -1,0 +1,48 @@
+name: Publish Python client
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'luckysolanki902/webpilot' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify corresponding npm release
+        run: |
+          python3 - <<'PY'
+          import json, tomllib, urllib.request
+          pkg = json.load(open('package.json'))
+          client = tomllib.load(open('python/pyproject.toml','rb'))['project']
+          assert client['name'] == 'webpilot-cli-client'
+          assert pkg['version'] == client['version']
+          with urllib.request.urlopen('https://registry.npmjs.org/webpilot-cli/' + pkg['version'], timeout=15) as response:
+              published = json.load(response)
+          assert published['version'] == pkg['version'] and published['mcpName'] == pkg['mcpName']
+          PY
+      - name: Build and test the public distributions
+        run: bash scripts/python-package.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: python-client
+          path: python/dist/*
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: pypi
+      url: https://pypi.org/project/webpilot-cli-client/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: python-client
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
