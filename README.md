@@ -1,229 +1,139 @@
+<div align="center">
+
 # Webpilot
 
-**The web, through the eyes of a machine.**
+**Browser automation for AI agents, with a token budget and a way to check the result.**
 
-[![npm version](https://img.shields.io/npm/v/webpilot-cli.svg)](https://www.npmjs.com/package/webpilot-cli)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[Quick start](#quick-start) · [MCP setup](#connect-an-ai-agent) · [Workflows](#run-a-workflow) · [Benchmarks](#benchmarks) · [Command reference](docs/guide.md)
 
-A semantic terminal browser that renders web pages as structured, numbered, interactive text. Built for **LLM agents** (via [MCP](https://modelcontextprotocol.io)), **CLI-native developers**, and **automation pipelines**.
+</div>
 
-> **Key insight:** LLMs don't need to *see* a website — they need to *understand* it. Webpilot uses the accessibility tree (the same structure screen readers use) to represent any website as numbered elements that both humans and machines can interact with.
+![Terminal session showing Webpilot finding the Get started link, verifying the Installation page, and extracting the Playwright install command](assets/webpilot.svg)
 
-```
-$ wpilot https://github.com
+Webpilot runs Chromium through Playwright and turns the page into numbered controls and readable text. Ask for the part you need, set a token limit, and specify what should happen after a click. Use it in your terminal, a script, or an MCP client. **No model API key required.**
 
-┌──────────────────────────────────────────────────────────────┐
-  GitHub: Let's build from here
-  https://github.com
-└──────────────────────────────────────────────────────────────┘
+> [!IMPORTANT]
+> This guide covers the [2.0 preview](https://github.com/luckysolanki902/webpilot/pull/1). The [npm package](https://www.npmjs.com/package/webpilot-cli) currently ships 1.x. Build the preview from source to follow along.
 
-  [1] › link         Sign in
-  [2] › link         Sign up
-  [3] ⌕ searchbox    Search GitHub
-  [4] # h1           Build and ship software on a single platform
-  [5] _ textbox      Enter your email address
-  [6] ◆ button       ⟦ Sign up for GitHub ⟧
+## Quick start
 
-~ › click 1
+Use Node.js 22.13+ or 24 LTS and Git. These commands install headless Chromium and start an interactive session.
 
-  Navigated: github.com -> github.com/login
-
-  [1] # h1           Sign in to GitHub
-  [2] _ textbox      Username or email address
-  [3] _ textbox      Password
-  [4] ◆ button       ⟦ Sign in ⟧
-  [5] › link         Forgot password?
-  [6] › link         Create an account
-
-~ › type 2 octocat@github.com
-~ › type 3 ••••••••
-
-~ › ss github-login.png
-
-  Screenshot saved to github-login.png
+```sh
+git clone --branch feat/webpilot-2 https://github.com/luckysolanki902/webpilot.git
+cd webpilot
+npm ci
+npx playwright install chromium --only-shell
+npm run build
+node dist/index.js --timeout 20000
 ```
 
-The screenshot webpilot saves:
+At the `wp ›` prompt, try finding the Playwright installation command.
 
-<img src="assets/github-example.png" alt="Webpilot screenshot of GitHub login with filled credentials" width="700" />
-
-## Why Webpilot?
-
-| | Browsh | Lynx | Carbonyl | **Webpilot** |
-|---|---|---|---|---|
-| JavaScript support | Yes | No | Yes | **Yes** |
-| SPAs (React, Next.js, Vue) | Yes | No | Yes | **Yes** |
-| LLM-parseable output | No | No | No | **Yes** |
-| MCP server for AI agents | No | No | No | **Yes** |
-| Element interaction by ID | No | No | No | **Yes** |
-| State diffs | No | No | No | **Yes** |
-| Semantic (a11y tree) | No | Partial | No | **Yes** |
-| No pixels, no rendering | No | Yes | No | **Yes** |
-| Zero cost (runs locally) | Yes | Yes | Yes | **Yes** |
-
-## Install
-
-```bash
-npm install -g webpilot-cli
-npx playwright install chromium   # one-time browser setup
+```text
+open https://playwright.dev --focus "Get started" --budget 65
+click "Get started" --role link --expect "Installation"
+extract --selector main --text --focus "npm init" --limit 1
 ```
 
-## Quick Start
+The first command limits the page view to 65 estimated tokens. The second waits for the word **Installation** to appear. The third returns one matching line from the main content.
 
-```bash
-# Interactive REPL
-wpilot https://google.com
-
-# JSON output for LLM agents
-wpilot --agent https://google.com
-
-# Pipe mode for scripting
-echo 'goto https://example.com
-extract --links' | wpilot --pipe
-
-# Shorthand URLs
-wpilot :3000              # → http://localhost:3000
-wpilot google.com         # → https://google.com
+```text
+npm init playwright@latest
 ```
 
-## MCP Server (for Claude, ChatGPT, etc.)
+Type `stats` to inspect latency and token estimates, then `quit` to close the browser. To use `wpilot` or `webpilot` from any directory, run `npm link` in the checkout.
 
-Webpilot ships as an **MCP server** — any LLM agent that supports the [Model Context Protocol](https://modelcontextprotocol.io) can browse the web through it.
+## What changes for your agent
 
-### Setup with Claude Desktop
+| When you need to… | Try this | What you get |
+|---|---|---|
+| Find one field on a busy page | `snapshot --focus "Order number" --budget 120` | Matching controls, nearby context and an omitted count |
+| Check whether a save finished | `click @7 --expect "Changes saved"` | Confirmation when the message appears, or an explicit uncertain result on timeout |
+| See what changed | `snapshot --diff` | Added and removed lines since the previous view |
+| Read a large table | `extract --tables --focus "Overdue" --limit 5` | Up to five matching rows filtered locally |
+| Inspect a run | `history` and `stats` | Recent actions, estimated tokens, errors and latency percentiles |
 
-Add to your `claude_desktop_config.json`:
+Use the `@ref` from your own snapshot. If a page replaces a control, Webpilot rejects its stale reference by default. When an action returns `unconfirmed`, inspect the page before retrying. A write may already have reached the server.
+
+## Connect an AI agent
+
+After `npm link`, add Webpilot to your MCP client. The compact interface exposes two tools and loads detailed argument schemas on demand.
 
 ```json
 {
   "mcpServers": {
     "webpilot": {
-      "command": "npx",
-      "args": ["-y", "webpilot-cli", "--mcp"]
+      "command": "wpilot",
+      "args": ["--mcp", "--compact"]
     }
   }
 }
 ```
 
-### Setup with VS Code / Copilot
-
-Add to your `.vscode/mcp.json`:
+Use `web_step` to perform an operation and `web_help` to inspect its arguments. For example, pass this to `web_step`.
 
 ```json
 {
-  "servers": {
-    "webpilot": {
-      "command": "npx",
-      "args": ["-y", "webpilot-cli", "--mcp"]
-    }
-  }
+  "op": "navigate",
+  "args": { "url": "https://playwright.dev", "focus": "Get started", "budget": 100 }
 }
 ```
 
-### Available MCP Tools
+**280 vs. 4,878 estimated tokens** for the compact and standard tool definitions in our [schema measurement](docs/benchmarks.md#tool-discovery). Clients that cache or defer tool discovery may see smaller savings. Remove `--compact` to expose all 23 typed tools.
 
-| Tool | Description |
-|------|-------------|
-| `web_navigate` | Open a URL and get page state |
-| `web_snapshot` | Get current page as numbered elements |
-| `web_click` | Click element by `[n]` ID |
-| `web_type` | Type into input/textarea by `[n]` ID |
-| `web_select` | Select dropdown option |
-| `web_scroll` | Scroll up/down/top/bottom |
-| `web_back` | Go back in history |
-| `web_extract` | Extract text, links, tables, forms, or metadata |
-| `web_eval` | Execute JavaScript in page context |
-| `web_screenshot` | Capture page as PNG image |
-| `web_tabs` | List open tabs |
-| `web_newtab` | Open new tab |
-| `web_close` | Close browser session |
+[HTTP setup and session isolation](docs/guide.md#mcp-setup) · [Optional local ranking](docs/guide.md#context-and-privacy)
 
-### Example Agent Interaction
+## Run a workflow
 
-```
-Agent: web_navigate("https://news.ycombinator.com")
-→ 280 elements: [1] link "Hacker News", [2] link "new", [3] link "past" ...
+For a sequence you already know, send the steps together. Webpilot validates the batch before starting and stops at the first failed or uncertain step. It does not undo earlier actions.
 
-Agent: web_click(5)
-→ Navigated to article page, 42 elements
+Save this as `docs-check.json`.
 
-Agent: web_extract({ type: "text" })
-→ Full article text extracted
-
-Agent: web_back()
-→ Back to Hacker News front page
+```json
+[
+  { "op": "navigate", "url": "https://playwright.dev/", "focus": "Get started" },
+  { "op": "click", "name": "Get started", "role": "link", "expect": "Installation" },
+  { "op": "extract", "selector": "main", "focus": "npm init", "limit": 1 }
+]
 ```
 
-## Commands Reference
-
-| Command | Description |
-|---------|-------------|
-| `goto <url>` | Navigate to URL |
-| `click [n]` | Click element by ID |
-| `type [n] "text"` | Type into form field |
-| `select [n] "option"` | Select dropdown option |
-| `check [n]` / `hover [n]` | Toggle checkbox / hover |
-| `press <key>` | Press keyboard key (Enter, Tab, etc.) |
-| `back` / `forward` | Browser history |
-| `refresh` | Reload current page |
-| `scroll down\|up\|top\|bottom` | Scroll the page |
-| `find "text"` | Search for text in elements |
-| `show` | Re-display current page state |
-| `extract --text\|--links\|--tables\|--forms\|--meta` | Extract structured content |
-| `eval "js"` | Execute JavaScript |
-| `screenshot [path]` | Save screenshot |
-| `source` | View page HTML |
-| `tabs` / `tab [n]` / `newtab` / `closetab` | Tab management |
-| `help` | Show all commands |
-
-## Three Output Modes
-
-- **Human** (default) — Colored, formatted for terminal reading
-- **Agent** (`--agent`) — JSON structured output for LLM consumption
-- **Pipe** (auto-detected) — Plain text for `grep`, `awk`, scripting
-
-## How It Works
-
-```
-Website → Playwright (headless Chromium) → CDP Accessibility Tree → Numbered Elements → You
+```sh
+node dist/index.js --pipe --timeout 20000 run --file docs-check.json < /dev/null
 ```
 
-1. **Playwright** launches headless Chromium — full JS, cookies, SPAs, everything works
-2. The **accessibility tree** is extracted via Chrome DevTools Protocol — semantic structure, not pixels
-3. Elements get **numbered IDs** — `[1]`, `[2]`, `[3]`... for easy targeting
-4. After each action, a **state diff** shows what changed, not the entire page
-5. You interact with simple commands: `click [3]`, `type [5] "hello"`
+For scripts that make decisions between steps, use [JSON Lines or a persistent CLI session](docs/guide.md#choose-the-interface). Named sessions keep tabs and cookies in memory across shell commands on Unix.
 
-## Works With Everything
+## Benchmarks
 
-- `localhost:3000` — your dev server
-- Public websites — Google, GitHub, HN, anything
-- React / Next.js / Vue / Angular / Svelte — full JS execution
-- SPAs with client-side routing
-- Sites behind login — cookies persist in session
-- Dynamic content — JS runs before each snapshot
-- Forms, dropdowns, checkboxes — full interaction
-- Multi-tab browsing
+We asked each tool to find a named link, follow it and verify the destination URL on four public websites. Every tool reached the correct destination in all 20 attempts.
 
-## Use Cases
+| Tool | Median task time | p95 task time | Median reply tokens |
+|---|---:|---:|---:|
+| **Webpilot 2 MCP** | **826 ms** | **4,635 ms** | **54** |
+| Playwright MCP | 1,468 ms | 4,813 ms | 235 |
+| Playwright CLI | 2,053 ms | 10,352 ms | 233 |
+| Vercel Agent Browser | 965 ms | 6,818 ms | 1,896 |
 
-- **LLM agents browsing the web** — Claude/ChatGPT navigate, fill forms, extract data via MCP
-- **E2E testing in CI** — pipe commands, assert output, no flaky selectors
-- **Web scraping** — extract links, tables, text from any JS-rendered page
-- **Accessibility auditing** — see exactly what the a11y tree exposes
-- **SSH/headless environments** — browse from any terminal, no GUI needed
+Webpilot had the lowest median in this test and the **slowest single run at 23.3 seconds**. These measurements cover four navigation tasks across two development builds. They exclude model inference and startup. How the caller filters snapshots matters. In a repeat with local filtering, median reply size fell to 20 tokens for Webpilot and 42.5 for Agent Browser.
 
-## Development
+[Method and limitations](docs/benchmarks.md) · [Raw trials](bench/live.json) · [Repeat trials](bench/repeat.json) · [Reproduce the comparison](docs/benchmarks.md#reproduce-an-opt-in-comparison)
 
-```bash
-git clone https://github.com/luckysolanki902/webpilot.git
-cd webpilot
-npm install
-npx playwright install chromium
-npm run build    # → dist/index.js
-npm run dev      # Watch mode
+## Development and safety
+
+Run the local checks after completing the installation above.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run e2e
+npm run perf
+npm run verify:package
 ```
 
-## License
+[GitHub Actions](https://github.com/luckysolanki902/webpilot/actions) tests Node 22 and 24, audits dependencies, checks packaging and repeats the latency test three times. Public-site comparisons are opt-in.
 
-MIT
+Webpilot has access to your machine’s network. Connect only trusted clients. Page text, screenshots and extracted data can contain private information. Review the [eight security and reliability checks](docs/audits.md) before handling sensitive workflows.
+
+[Upgrading from 1.x](docs/guide.md#upgrading-from-v1) · [Report an issue](https://github.com/luckysolanki902/webpilot/issues) · [MIT license](LICENSE)

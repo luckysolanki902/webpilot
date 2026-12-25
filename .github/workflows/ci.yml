@@ -1,0 +1,58 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: ${{ matrix.check }} / Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {check: contracts, node: 22}
+          - {check: contracts, node: 24}
+          - {check: dependencies, node: 24}
+          - {check: browser, node: 22}
+          - {check: browser, node: 24}
+          - {check: latency, node: 24}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - if: matrix.check == 'contracts'
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+          npm run verify:package
+          test "$(node dist/index.js --version)" = "$(node -p "require('./package.json').version")"
+      - if: matrix.check == 'dependencies'
+        run: |
+          npm audit --audit-level=high
+          npm audit --omit=dev --audit-level=moderate
+      - if: matrix.check == 'browser' || matrix.check == 'latency'
+        run: |
+          npm run build
+          npx --no-install playwright install --with-deps chromium --only-shell
+      - if: matrix.check == 'browser'
+        run: npx --no-install vitest run tests/e2e/browser.test.ts tests/e2e/transport.test.ts
+      - if: matrix.check == 'latency'
+        run: |
+          for run in 1 2 3; do
+            npm run perf
+          done
