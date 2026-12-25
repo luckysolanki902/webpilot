@@ -1,3 +1,4 @@
+import { plan } from "./planner.js";
 import {
   chromium,
   type Browser,
@@ -213,6 +214,7 @@ export class Engine {
     if (!this.browser?.isConnected()) {
       this.browser = await chromium.launch({
         headless: !this.options.headed,
+        args: process.env.WEBPILOT_WEBMCP ? ["--enable-features=WebMCP"] : [],
         executablePath: process.env.WP_CHROMIUM,
       });
       const ctx = await this.browser.newContext({
@@ -457,6 +459,31 @@ export class Engine {
     signal.throwIfAborted();
     const pages = p.context().pages();
     switch (s.op) {
+      case "fill_form":
+      case "parallel_read":
+      case "gesture":
+      case "drag":
+      case "site_call":
+      case "site_tools": {
+        const memory = this.tabs.get(p);
+        return plan(
+          p,
+          s,
+          signal,
+          async (id) => this.ref(p, id),
+          async () => {
+            if (
+              this.tabs.get(p) !== memory ||
+              (await memory!.keys.changed(p))
+            ) {
+              memory!.refs.clear();
+              memory!.previousRows = [];
+              throw Error("Page changed");
+            }
+          },
+          this.options.timeout ?? 5000,
+        );
+      }
       case "snapshot":
         return this.snapshot(p, s);
       case "tabs":

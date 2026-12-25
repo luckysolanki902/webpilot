@@ -30,7 +30,86 @@ const target = {
   role: text.optional(),
 };
 const action = { ...target, ...check };
+const duration = z.number().int().positive().max(60000).optional();
+const pos = z.strictObject({
+  x: z.number().min(0).max(16384),
+  y: z.number().min(0).max(16384),
+});
+const field = z.strictObject({
+  elementId: ref.optional(),
+  label: text.optional(),
+  value: z.union([z.string().max(4096), z.boolean()]),
+  kind: z.enum(["text", "select", "checkbox"]).optional(),
+});
 export const shapes = {
+  fill_form: {
+    groups: z
+      .array(
+        z.strictObject({
+          verifyOnly: z.boolean().optional(),
+          fields: z.array(field).min(1).max(32),
+          until: z.array(text).max(32).optional(),
+        }),
+      )
+      .min(1)
+      .max(32),
+    timeout: duration,
+    stableMs: z.number().int().min(0).max(3000).optional(),
+  },
+  parallel_read: {
+    tasks: z
+      .array(z.strictObject({ url: text, contains: text }))
+      .min(1)
+      .max(12),
+    concurrency: z.number().int().min(1).max(4).optional(),
+    timeout: duration,
+    budget: z.number().int().min(16).max(500).optional(),
+    firstMatch: z.boolean().optional(),
+  },
+  gesture: {
+    surface: text,
+    paths: z
+      .array(z.strictObject({ from: pos, to: pos }))
+      .min(1)
+      .max(5),
+    device: z.enum(["mouse", "touch"]).optional(),
+    expect: z.union([
+      text,
+      z.strictObject({
+        pixels: z
+          .array(
+            z.strictObject({
+              x: z.number().int().nonnegative(),
+              y: z.number().int().nonnegative(),
+              rgba: z.tuple([
+                z.number().int().min(0).max(255),
+                z.number().int().min(0).max(255),
+                z.number().int().min(0).max(255),
+                z.number().int().min(0).max(255),
+              ]),
+            }),
+          )
+          .min(1)
+          .max(32),
+      }),
+    ]),
+    timeout: duration,
+  },
+  drag: {
+    moves: z
+      .array(z.strictObject({ from: ref, to: ref, expect: text }))
+      .min(1)
+      .max(12),
+    timeout: duration,
+  },
+  site_tools: {},
+  site_call: {
+    origin: text,
+    tool: text,
+    input: z.record(z.string(), z.unknown()),
+    expect: text,
+    timeout: duration,
+  },
   navigate: { url: text, ...view, ...check },
   snapshot: view,
   click: action,
@@ -90,7 +169,7 @@ export function validate(raw: unknown): Step {
     throw Error("Role needs a name");
   if ("recover" in step && step.recover && (!step.elementId || !step.expect))
     throw Error("Recovery needs a ref and an expectation");
-  if ("budget" in step && step.budget && step.full)
+  if ("budget" in step && step.budget && "full" in step && step.full)
     throw Error("Choose full or a budget");
   if ("rank" in step && step.rank && (!step.focus || op === "extract"))
     throw Error("Rank needs a focused view");
@@ -102,11 +181,40 @@ export function validate(raw: unknown): Step {
   )
     urlFor(step.expect.url);
   if (
+    step.op !== "fill_form" &&
     "stableMs" in step &&
     step.stableMs !== undefined &&
     (!step.expect || step.stableMs >= (step.timeout ?? 60000))
   )
     throw Error("Stability requires a condition and time before the deadline");
+  if (step.op === "fill_form") {
+    if (step.groups.some((g, i) => g.verifyOnly && i !== 0))
+      throw Error("Only a verified prefix can be skipped");
+    const fields = step.groups.flatMap((g) => g.fields);
+    const keys = fields.map((f) => f.elementId ?? f.label);
+    if (
+      fields.length > 32 ||
+      new Set(keys).size !== fields.length ||
+      fields.some(
+        (f) =>
+          Boolean(f.label) === Boolean(f.elementId) ||
+          (f.kind === "checkbox") !== (typeof f.value === "boolean"),
+      )
+    )
+      throw Error("Invalid or duplicate field");
+    if ((step.stableMs ?? 100) >= (step.timeout ?? 60000))
+      throw Error("Insufficient validation time");
+  }
+  if (step.op === "parallel_read") for (const t of step.tasks) urlFor(t.url);
+  if (step.op === "gesture" && step.paths.length > 1 && step.device !== "touch")
+    throw Error("Choose touch for multiple pointers");
+  if (step.op === "drag" && step.moves.some((m) => m.from === m.to))
+    throw Error("Conflicting drag");
+  if (
+    step.op === "site_call" &&
+    new URL(urlFor(step.origin)).origin !== step.origin
+  )
+    throw Error("Exact origin required");
   return step;
 }
 export function urlFor(raw: string) {

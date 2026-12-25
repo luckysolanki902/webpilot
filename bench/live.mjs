@@ -8,16 +8,19 @@ import { join, resolve } from "node:path";
 import { getEncoding } from "js-tiktoken";
 const enc = getEncoding("o200k_base"),
   tok = (t) => enc.encode(t, [], []).length;
-const tasks = [
-  ["https://quotes.toscrape.com/", "Login", "login"],
-  [
-    "https://books.toscrape.com/",
-    "Travel",
-    "catalogue/category/books/travel_2/index.html",
-  ],
-  ["https://the-internet.herokuapp.com/", "Checkboxes", "checkboxes"],
-  ["https://playwright.dev/", "Get started", "docs/intro"],
-];
+import { forms, formTrial } from "./forms.mjs";
+const tasks = process.env.FORMS
+  ? forms
+  : [
+      ["https://quotes.toscrape.com/", "Login", "login"],
+      [
+        "https://books.toscrape.com/",
+        "Travel",
+        "catalogue/category/books/travel_2/index.html",
+      ],
+      ["https://the-internet.herokuapp.com/", "Checkboxes", "checkboxes"],
+      ["https://playwright.dev/", "Get started", "docs/intro"],
+    ];
 const exe = process.env.WP_CHROMIUM;
 if (!exe) throw Error("Set WP_CHROMIUM to the shared Chromium executable");
 const dir = mkdtempSync(join(tmpdir(), "wpbench-")),
@@ -57,6 +60,19 @@ async function connect(name, command, args) {
   return c;
 }
 async function trial(name, [url, label, path], round) {
+  if (process.env.FORMS) {
+    const row = await formTrial(name, [url, label, path], round, {
+      clients,
+      cli,
+      agent,
+      tok,
+      dir,
+    });
+    results.push(row);
+    console.log(JSON.stringify(row));
+    writeFileSync(out, JSON.stringify(results, null, 2) + "\n");
+    return;
+  }
   const expected = url + path;
   const t = performance.now();
   let calls = 0,

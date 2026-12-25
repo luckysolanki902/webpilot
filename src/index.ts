@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { parse, split } from "./cli/parser.js";
 import type { Reply } from "./core/engine.js";
 const help = `Webpilot 2 • webpilot --session NAME open URL [--focus words] [--budget 300]
-Commands: open, snapshot, click, type, select, check, hover, press, wait, run,
+Commands: fill_form, parallel_read, drag, gesture, site_call (JSON or --file), site_tools, open, snapshot, click, type, select, check, hover, press, wait, run,
 extract, stats, history, cancel, tabs, tab, newtab, closetab, back, forward,
 refresh, scroll, screenshot, close. Use @id or "name" --role button.
 click @2 --expect "Saved"   |   run --file workflow.json
@@ -25,7 +25,7 @@ async function main() {
     args.splice(i, 2);
     return value;
   };
-  if (on("version") || args[0] === "-V") return console.log("2.0.0");
+  if (on("version") || args[0] === "-V") return console.log("2.1.0");
   if (on("help") || args[0] === "help") return console.log(help);
   const session = take("session"),
     serve = take("serve"),

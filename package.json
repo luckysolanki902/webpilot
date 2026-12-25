@@ -1,6 +1,6 @@
 {
   "name": "webpilot-cli",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Browse with AI agents from the terminal or MCP. Limit page context by token count, verify actions, and run reusable Playwright workflows.",
   "main": "dist/index.js",
   "bin": {
