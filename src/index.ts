@@ -4,11 +4,11 @@ import { writeFile } from "node:fs/promises";
 import { parse, split } from "./cli/parser.js";
 import type { Reply } from "./core/engine.js";
 const help = `Webpilot 2 • webpilot --session NAME open URL [--focus words] [--budget 300]
-Commands: open, snapshot, click, type, select, check, hover, press, wait, run,
+Commands: observe, execute, fill_form, parallel_read, drag, gesture, site_call (JSON or --file), site_tools, open, snapshot, click, type, select, check, hover, press, wait, run,
 extract, stats, history, cancel, tabs, tab, newtab, closetab, back, forward,
 refresh, scroll, screenshot, close. Use @id or "name" --role button.
 click @2 --expect "Saved"   |   run --file workflow.json
---mcp [--compact] (stdio) | --mcp-port PORT | --agent (JSONL) | --pipe | --headed`;
+--mcp [--compact] (stdio) | --mcp-port PORT | --stream (multiplexed JSONL) | --agent (JSONL) | --pipe | --headed`;
 async function main() {
   const args = process.argv.slice(2);
   const on = (key: string) => {
@@ -25,11 +25,12 @@ async function main() {
     args.splice(i, 2);
     return value;
   };
-  if (on("version") || args[0] === "-V") return console.log("2.0.0");
+  if (on("version") || args[0] === "-V") return console.log("2.2.0");
   if (on("help") || args[0] === "help") return console.log(help);
   const session = take("session"),
     serve = take("serve"),
     headed = on("headed"),
+    live = on("stream"),
     json = on("agent"),
     pipe = on("pipe"),
     port = take("mcp-port"),
@@ -86,6 +87,8 @@ async function main() {
       cmd.timeout = Number(timeout);
     await print(await request(cmd), file);
   }
+  if (live && (session || mcp || port || serve || json || pipe || args.length))
+    throw Error("Use --stream alone with browser options");
   if (session) {
     const { send } = await import("./cli/session.js");
     return command(args, (cmd) =>
@@ -110,6 +113,31 @@ async function main() {
   }
   const request = (cmd: Record<string, unknown>) => engine.request(cmd);
   try {
+    if (live) {
+      const { stream } = await import("./core/stream.js");
+      const input = createInterface({ input: process.stdin, terminal: false });
+      const stop = () => {
+        engine.cancel();
+        input.close();
+      };
+      process.once("SIGINT", stop);
+      try {
+        await stream(
+          engine,
+          input,
+          (line) =>
+            new Promise((resolve, reject) =>
+              process.stdout.write(line + "\n", (error) =>
+                error ? reject(error) : resolve(),
+              ),
+            ),
+        );
+      } finally {
+        process.off("SIGINT", stop);
+        input.close();
+      }
+      return;
+    }
     if (args.length) await command(args, request);
     if (args.length && !pipe && !json && !process.stdin.isTTY) return;
     const terminal = Boolean(process.stdin.isTTY && !json && !pipe);

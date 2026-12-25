@@ -76,6 +76,31 @@ export function parse(argv: string[]): Record<string, unknown> {
     op = "navigate";
   }
   const s: Record<string, unknown> = { op };
+  if (
+    [
+      "observe",
+      "execute",
+      "fill_form",
+      "parallel_read",
+      "gesture",
+      "drag",
+      "site_call",
+    ].includes(op)
+  ) {
+    const file = args[0] === "--file" ? take("file") : undefined;
+    if (file && args.length) throw Error("Unexpected arguments");
+    const input = JSON.parse(
+      file ? readFileSync(file, "utf8") : args.join(" "),
+    );
+    if (
+      !input ||
+      typeof input !== "object" ||
+      Array.isArray(input) ||
+      "op" in input
+    )
+      throw Error("Expected operation arguments");
+    return { ...input, op };
+  }
   if (op === "run") {
     const file = args[0] === "--file" ? take("file") : undefined;
     if (file) s.steps = JSON.parse(readFileSync(file, "utf8"));

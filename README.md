@@ -13,14 +13,14 @@
 Webpilot runs Chromium through Playwright and turns the page into numbered controls and readable text. Ask for the part you need, set a token limit, and specify what should happen after a click. Use it in your terminal, a script, or an MCP client. **No model API key required.**
 
 > [!IMPORTANT]
-> This guide covers the [2.0 preview](https://github.com/luckysolanki902/webpilot/pull/1). The [npm package](https://www.npmjs.com/package/webpilot-cli) currently ships 1.x. Build the preview from source to follow along.
+> Build the 2.2 preview from source. [Live session guide and measurements](docs/live.md)
 
 ## Quick start
 
 Use Node.js 22.13+ or 24 LTS and Git. These commands install headless Chromium and start an interactive session.
 
 ```sh
-git clone --branch feat/webpilot-2 https://github.com/luckysolanki902/webpilot.git
+git clone --branch feat/webpilot-2.2 https://github.com/luckysolanki902/webpilot.git
 cd webpilot
 npm ci
 npx playwright install chromium --only-shell
@@ -43,6 +43,18 @@ npm init playwright@latest
 ```
 
 Type `stats` to inspect latency and token estimates, then `quit` to close the browser. To use `wpilot` or `webpilot` from any directory, run `npm link` in the checkout.
+
+## New in 2.2
+
+Watch a tab while the agent works. Start `wpilot --stream` for progress events, targeted cancellation and concurrent observation. Request text changes or PNG patches from a specific region. Use `web_execute` to fill and verify labeled fields in one MCP call.
+
+[Live sessions](docs/live.md) · [Real-site comparison](docs/live.md#live-comparisons)
+
+## Multitasking
+
+Fill a form in one call, check earlier fields before resuming, or race independent public reads. Editors can use verified drag sequences, coordinated touch and pixel checks. Experimental WebMCP access requires an explicit origin allowlist.
+
+[Try the six operations](docs/multitasking.md) · [Review the eight audits](docs/audits.md)
 
 ## What changes for your agent
 
@@ -80,7 +92,7 @@ Use `web_step` to perform an operation and `web_help` to inspect its arguments. 
 }
 ```
 
-**280 vs. 5,054 estimated tokens** for the compact and standard tool definitions in our [schema measurement](docs/benchmarks.md#tool-discovery). Clients that cache or defer tool discovery may see smaller savings. Remove `--compact` to expose all 23 typed tools.
+**320 estimated tokens** for the two compact tool definitions in the 2.2 measurement. Clients that cache or defer tool discovery may see smaller savings. Remove `--compact` to expose all 31 typed tools.
 
 [HTTP setup and session isolation](docs/guide.md#mcp-setup) · [Optional local ranking](docs/guide.md#context-and-privacy)
 
@@ -105,6 +117,14 @@ node dist/index.js --pipe --timeout 20000 run --file docs-check.json < /dev/null
 For scripts that make decisions between steps, use [JSON Lines or a persistent CLI session](docs/guide.md#choose-the-interface). Named sessions keep tabs and cookies in memory across shell commands on Unix.
 
 ## Benchmarks
+
+In the [2.2 comparison](docs/live.md#live-comparisons), all five tested clients completed 30/30 tasks each. Webpilot 2.1 had slightly lower navigation and form medians. The 2.2 live observer cut the median cost of an unchanged Selenium read from 3.43 ms to 0.58 ms. Reads after edits took about 3.7 ms on either version.
+
+### Earlier 2.1 measurements
+
+In the [2.1 live comparison](docs/multitasking.md#live-benchmarks), each tool completed 18/18 tasks. Webpilot had the lowest navigation median and Agent Browser had the lowest form median. Three concurrent Webpilot lookups took 1.58 seconds versus 4.09 seconds sequentially. Host load was high. See the linked report for sample sizes and limits.
+
+### Earlier 2.0 measurements
 
 We asked each tool to find a named link, follow it and verify the destination URL on four public websites. Every tool reached the correct destination in all 20 attempts.
 

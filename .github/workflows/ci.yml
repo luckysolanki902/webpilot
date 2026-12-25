@@ -52,7 +52,7 @@ jobs:
           npm run build
           npx --no-install playwright install --with-deps chromium --only-shell
       - if: matrix.check == 'browser'
-        run: npx --no-install vitest run tests/e2e/browser.test.ts tests/e2e/transport.test.ts
+        run: npx --no-install vitest run tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts
       - if: matrix.check == 'latency'
         run: |
           for run in 1 2 3; do

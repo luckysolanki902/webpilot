@@ -1,4 +1,8 @@
-# Webpilot 2.0 reference
+# Webpilot 2.2 reference
+
+See [live sessions](live.md) for --stream, observe, execute and the 2.2 comparison.
+
+See [multitasking](multitasking.md) for fill_form, parallel_read, drag, gesture, site_tools and site_call.
 
 [Quick start](../README.md#quick-start) · [Commands](#controls) · [Expectations](#ask-for-evidence) · [Workflows](#reusable-workflows) · [MCP](#mcp-setup) · [Migration](#upgrading-from-v1)
 
