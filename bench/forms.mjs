@@ -25,7 +25,7 @@ export async function formTrial(
   round,
   { clients, cli, agent, tok, dir },
 ) {
-  const wp = name === "Webpilot",
+  const wp = name.startsWith("Webpilot"),
     ab = name === "Agent Browser",
     call = clients[name];
   const start = performance.now();

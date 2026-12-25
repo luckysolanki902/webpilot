@@ -42,6 +42,30 @@ const field = z.strictObject({
   kind: z.enum(["text", "select", "checkbox"]).optional(),
 });
 export const shapes = {
+  observe: {
+    after: ref.optional(),
+    focus: text.optional(),
+    budget: view.budget,
+    waitMs: z.number().int().min(0).max(30000).optional(),
+    visual: z.boolean().optional(),
+    surface: text.optional(),
+  },
+  execute: {
+    goal: text,
+    fields: z
+      .record(
+        text,
+        z.union([
+          z.string().max(4096),
+          z.boolean(),
+          z.strictObject({ select: text }),
+        ]),
+      )
+      .refine((v) => Object.keys(v).length > 0 && Object.keys(v).length <= 32),
+    submit: z.literal(false).optional(),
+    timeout: duration,
+    until: z.array(text).max(32).optional(),
+  },
   fill_form: {
     groups: z
       .array(
@@ -187,6 +211,12 @@ export function validate(raw: unknown): Step {
     (!step.expect || step.stableMs >= (step.timeout ?? 60000))
   )
     throw Error("Stability requires a condition and time before the deadline");
+  if (
+    step.op === "execute" &&
+    step.timeout !== undefined &&
+    step.timeout <= 100
+  )
+    throw Error("Insufficient validation time");
   if (step.op === "fill_form") {
     if (step.groups.some((g, i) => g.verifyOnly && i !== 0))
       throw Error("Only a verified prefix can be skipped");
@@ -215,6 +245,13 @@ export function validate(raw: unknown): Step {
     new URL(urlFor(step.origin)).origin !== step.origin
   )
     throw Error("Exact origin required");
+  if (
+    step.op === "observe" &&
+    ((step.surface && !step.visual) ||
+      (step.visual && step.focus) ||
+      (!step.after && step.waitMs))
+  )
+    throw Error("Invalid observation mode");
   return step;
 }
 export function urlFor(raw: string) {
@@ -235,7 +272,7 @@ export function urlFor(raw: string) {
 export function batch(input: unknown) {
   const steps = z.array(z.unknown()).min(1).max(32).parse(input).map(validate);
   for (const s of steps) {
-    if (["close", "eval", "screenshot"].includes(s.op))
+    if (["close", "eval", "screenshot", "observe"].includes(s.op))
       throw Error("Unsupported batch operation");
     if (s.op === "navigate" || (s.op === "newtab" && s.url)) urlFor(s.url!);
     if (["click", "press"].includes(s.op) && !("expect" in s && s.expect))

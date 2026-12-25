@@ -77,7 +77,15 @@ export function parse(argv: string[]): Record<string, unknown> {
   }
   const s: Record<string, unknown> = { op };
   if (
-    ["fill_form", "parallel_read", "gesture", "drag", "site_call"].includes(op)
+    [
+      "observe",
+      "execute",
+      "fill_form",
+      "parallel_read",
+      "gesture",
+      "drag",
+      "site_call",
+    ].includes(op)
   ) {
     const file = args[0] === "--file" ? take("file") : undefined;
     if (file && args.length) throw Error("Unexpected arguments");

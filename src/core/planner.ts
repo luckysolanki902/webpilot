@@ -1,5 +1,5 @@
 import type { Page, Locator, ElementHandle } from "playwright";
-import { setTimeout as sleep } from "node:timers/promises";
+import { revision, wake } from "./live.js";
 import { urlFor, type Step } from "./commands.js";
 import type { Reply } from "./engine.js";
 import { clip, clean } from "./view.js";
@@ -126,12 +126,23 @@ export async function plan(
     let first: number | undefined;
     while (true) {
       tick();
+      const rev = await revision(p);
       if (await check()) {
         first ??= performance.now();
         tick();
         if (performance.now() - first >= stable) return;
       } else if (first !== undefined) throw Error("Reverted");
-      await sleep(15, undefined, { signal });
+      await wake(
+        p,
+        rev,
+        Math.min(
+          tick(),
+          first === undefined
+            ? 60
+            : Math.min(20, stable - performance.now() + first),
+        ),
+        signal,
+      );
     }
   };
   if (s.op === "parallel_read") return reads(p, s, signal, tick);

@@ -10,7 +10,7 @@ const files = pack.files.map((f) => f.path);
 for (const file of files) {
   assert.match(
     file,
-    /^(?:README\.md|LICENSE|package\.json|dist\/(?:index|cli\/(?:parser|session)|core\/(?:commands|engine|view|planner)|mcp\/server)\.js)$/,
+    /^(?:README\.md|LICENSE|package\.json|dist\/(?:index|cli\/(?:parser|session)|core\/(?:commands|engine|view|planner|live|stream)|mcp\/server)\.js)$/,
   );
   if (file.endsWith(".js"))
     assert.doesNotMatch(
@@ -18,7 +18,7 @@ for (const file of files) {
       /\/Users\/|\/home\/runner\/|BEGIN PRIVATE KEY/,
     );
 }
-assert.equal(files.length, 11);
+assert.equal(files.length, 13);
 assert.ok(
   readFileSync("dist/index.js", "utf8").startsWith("#!/usr/bin/env node"),
 );

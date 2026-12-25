@@ -1,3 +1,4 @@
+import { LiveView, revision, wake, type Observe } from "./live.js";
 import { plan } from "./planner.js";
 import {
   chromium,
@@ -20,7 +21,7 @@ import {
   clip,
   type Row,
 } from "./view.js";
-import { setTimeout as delay } from "node:timers/promises";
+
 import { z } from "zod";
 type View = {
   focus?: string;
@@ -186,6 +187,58 @@ export class Engine {
   private current?: Page;
   private tabs = new WeakMap<Page, Memory>();
   private next = 0;
+  private cursors = 0;
+  private watches = new WeakMap<Page, LiveView>();
+  private observers = new Set<AbortController>();
+  private reader?: AbortController;
+  private async readOutsideQueue(raw: unknown, signal?: AbortSignal) {
+    const controller = (this.reader = new AbortController());
+    try {
+      const task = validate(raw);
+      if (task.op !== "parallel_read") return failed("Invalid read");
+      return await this.record(
+        task,
+        signal
+          ? AbortSignal.any([signal, controller.signal])
+          : controller.signal,
+      );
+    } catch {
+      return failed("Invalid read");
+    } finally {
+      this.reader = undefined;
+    }
+  }
+  async observe(s: Observe, signal: AbortSignal): Promise<Reply> {
+    const p = this.current;
+    if (!p || p.isClosed()) return failed("Open a page before observing");
+    const mem = this.tabs.get(p);
+    let view = this.watches.get(p);
+    if (!view) {
+      view = new LiveView(() => ++this.cursors);
+      this.watches.set(p, view);
+    }
+    const abort = new AbortController();
+    this.observers.add(abort);
+    try {
+      return await view.sample(
+        p,
+        s,
+        AbortSignal.any([signal, abort.signal]),
+        async () => {
+          const tree = (await p.ariaSnapshotJSON({ mode: "ai" })) as Node[];
+          return lines(
+            flatten(tree, (key) => mem?.refs.get(key) ?? 0),
+            s.focus,
+          );
+        },
+        () => this.current === p && this.tabs.get(p) === mem,
+      );
+    } catch {
+      return failed("Observation interrupted. Start a fresh observation.");
+    } finally {
+      this.observers.delete(abort);
+    }
+  }
   private tail = Promise.resolve();
   private history: {
     op: string;
@@ -225,6 +278,7 @@ export class Engine {
         this.tabs.set(p, new Memory());
         p.on("framenavigated", (f) => {
           if (f === p.mainFrame()) {
+            this.watches.delete(p);
             void this.tabs.get(p)?.keys.reset();
             this.tabs.set(p, new Memory());
           }
@@ -239,15 +293,41 @@ export class Engine {
     return this.current;
   }
   async close() {
+    this.reader?.abort();
+    for (const c of this.observers) c.abort();
     await this.browser?.close();
     this.current = undefined;
     this.browser = undefined;
   }
   cancel() {
+    for (const c of this.observers) c.abort();
+    this.reader?.abort();
     this.generation++;
     this.active?.abort();
   }
-  request(raw: unknown, signal?: AbortSignal): Promise<Reply> {
+  request(
+    raw: unknown,
+    signal?: AbortSignal,
+    progress?: (index: number, op: string, status: string) => void,
+  ): Promise<Reply> {
+    if ((raw as { op?: unknown })?.op === "observe") {
+      try {
+        const s = validate(raw);
+        if (s.op === "observe")
+          return this.observe(s, signal ?? new AbortController().signal);
+      } catch {
+        return Promise.resolve(failed("Invalid observation"));
+      }
+    }
+    // Only isolated GET workers may bypass a busy input queue.
+    if (
+      (raw as { op?: unknown })?.op === "parallel_read" &&
+      this.current &&
+      !this.current.isClosed() &&
+      !this.reader &&
+      !signal?.aborted
+    )
+      return this.readOutsideQueue(raw, signal);
     const generation = this.generation;
     const run = async () => {
       if (generation !== this.generation || signal?.aborted)
@@ -266,6 +346,7 @@ export class Engine {
                 text: "Cancelled. Inspect state before retrying.",
               };
             const r = await this.record(step, abort.signal);
+            progress?.(log.length + 1, step.op, r.status);
             log.push(
               log.length + 1 + " " + step.op + " " + r.status + " " + r.text,
             );
@@ -459,6 +540,31 @@ export class Engine {
     signal.throwIfAborted();
     const pages = p.context().pages();
     switch (s.op) {
+      case "observe":
+        return this.observe(s, signal);
+      case "execute":
+        return this.execute(
+          {
+            op: "fill_form",
+            groups: [
+              {
+                fields: Object.entries(s.fields).map(([label, value]) => ({
+                  label,
+                  value: typeof value === "object" ? value.select : value,
+                  kind:
+                    typeof value === "object"
+                      ? ("select" as const)
+                      : typeof value === "boolean"
+                        ? ("checkbox" as const)
+                        : ("text" as const),
+                })),
+                until: s.until,
+              },
+            ],
+            timeout: s.timeout,
+          },
+          signal,
+        );
       case "fill_form":
       case "parallel_read":
       case "gesture":
@@ -466,11 +572,18 @@ export class Engine {
       case "site_call":
       case "site_tools": {
         const memory = this.tabs.get(p);
+        let pinned: Row[] | undefined;
         return plan(
           p,
           s,
           signal,
-          async (id) => this.ref(p, id),
+          async (id) => {
+            if (s.op !== "fill_form") return this.ref(p, id);
+            pinned ??= await this.read(p);
+            const ref = pinned.find((row) => row.id === id)?.ref;
+            if (!ref) throw new Problem("Stale reference");
+            return p.getByRef(ref);
+          },
           async () => {
             if (
               this.tabs.get(p) !== memory ||
@@ -679,6 +792,7 @@ export class Engine {
         let since: number | undefined;
         do {
           signal.throwIfAborted();
+          const rev = await revision(p).catch(() => -1);
           const matched = download ? downloaded : await check();
           const now = performance.now();
           if (matched) since ??= now;
@@ -697,7 +811,15 @@ export class Engine {
                     ? new URL(p.url()).origin + new URL(p.url()).pathname
                     : "Condition met",
             );
-          await delay(20, undefined, { signal });
+          await wake(
+            p,
+            rev,
+            Math.min(
+              end - now,
+              since === undefined ? 65 : Math.min(20, stableMs - now + since),
+            ),
+            signal,
+          );
         } while (performance.now() < end);
         return {
           status: "unconfirmed",
