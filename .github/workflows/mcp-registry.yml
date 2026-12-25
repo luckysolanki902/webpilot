@@ -1,0 +1,33 @@
+name: Publish MCP manifest
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'luckysolanki902/webpilot' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check published npm ownership and version
+        run: |
+          curl -fsSL https://registry.npmjs.org/webpilot-cli/latest -o "$RUNNER_TEMP/npm.json"
+          jq -e --slurpfile pkg "$RUNNER_TEMP/npm.json" '
+            .name == "io.github.luckysolanki902/webpilot" and
+            .name == $pkg[0].mcpName and .version == $pkg[0].version and
+            .packages[0].identifier == $pkg[0].name and .packages[0].version == .version
+          ' server.json
+      - name: Verify publisher and publish server.json
+        run: |
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.42/mcp-publisher_linux_amd64.tar.gz -o publisher.tgz
+          echo 'f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694  publisher.tgz' | sha256sum --check
+          tar -xzf publisher.tgz mcp-publisher
+          ./mcp-publisher validate server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
