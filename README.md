@@ -137,7 +137,16 @@ For scripts that make decisions between steps, use [JSON Lines or a persistent C
 
 ## Benchmarks
 
-**Native Node SDKs** completed 72/72 scripted trials. Puppeteer had the lowest median navigation time (1,010 ms) and Playwright led on forms (337 ms). Webpilot measured 1,083.5 ms and 471 ms, including its additional snapshot and verification work. [All native timings, load tests and raw measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/native.md)
+**Native Node SDKs** passed 128/128 scripted checks on four public sites. Median times in milliseconds include page opening and verification.
+
+| Client | Navigation | Forms |
+|---|---:|---:|
+| Webpilot default | 885.5 | 440 |
+| Webpilot direct | 908.5 | 363 |
+| Playwright | 914 | 291.5 |
+| Puppeteer | 1,124 | 394 |
+
+Direct mode skips the snapshot and reads back fields immediately. Default mode checks for delayed changes. Playwright led on forms. Network variability limits the navigation comparison. [All native timings, load tests and raw measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/native.md)
 
 ### CLI and MCP comparison
 
