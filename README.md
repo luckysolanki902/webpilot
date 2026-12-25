@@ -6,13 +6,13 @@
 
 [![CI](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/webpilot-cli)](https://www.npmjs.com/package/webpilot-cli) [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/luckysolanki902/webpilot/blob/main/LICENSE)
 
-[Quick start](#quick-start) · [MCP setup](#connect-an-ai-agent) · [Workflows](#run-a-workflow) · [Benchmarks](#benchmarks) · [Command reference](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md) · [Contributing](https://github.com/luckysolanki902/webpilot/blob/main/CONTRIBUTING.md) · [Security](https://github.com/luckysolanki902/webpilot/blob/main/SECURITY.md)
+[Quick start](#quick-start) · [MCP setup](#connect-an-ai-agent) · [Workflows](#run-a-workflow) · [Benchmarks](#benchmarks) · [Downloads](#npm-downloads) · [Command reference](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md) · [Contributing](https://github.com/luckysolanki902/webpilot/blob/main/CONTRIBUTING.md) · [Security](https://github.com/luckysolanki902/webpilot/blob/main/SECURITY.md)
 
 </div>
 
 Webpilot is a **Playwright-powered CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
 
-[Compare Webpilot with Playwright MCP, Playwright CLI and Agent Browser](#benchmarks) across six public sites.
+**54 vs 235 median reply tokens** for Webpilot and Playwright MCP on the same navigation tasks. [Compare latency and tokens across four clients](#benchmarks).
 
 When a click matters, tell Webpilot what success looks like. For example, `click "Save" --role button --expect "Changes saved"` waits for a new confirmation to stay visible. If it disappears, Webpilot reports `unconfirmed` so your agent can inspect the page before attempting another write.
 
@@ -20,10 +20,10 @@ When a click matters, tell Webpilot what success looks like. For example, `click
 
 ## Quick start
 
-Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 2.2.1.
+Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 2.2.2.
 
 ```sh
-npm install --global webpilot-cli@2.2.1
+npm install --global webpilot-cli@2.2.2
 npx playwright@1.66.1 install chromium --only-shell
 wpilot --timeout 20000
 ```
@@ -117,26 +117,45 @@ For scripts that make decisions between steps, use [JSON Lines or a persistent C
 
 ## Benchmarks
 
-**How much text does an agent need to find one link?** In our Webpilot 2.2.1 run, the median navigation reply contained 54 tokens. Keeping only the matched link reduced it to 5. Try the same filter on every client below.
+We ran the same six tasks on macOS and Linux with Webpilot 2.2.1, Playwright MCP 0.0.88, Playwright CLI 0.1.27 and Agent Browser 0.45.1. Each client passed all 16 navigation checks and eight form trials on each machine. That’s **192 successful scripted trials** across both runs.
+
+### Median latency in milliseconds
+
+| Client | Navigation · macOS | Navigation · Linux | Forms · macOS | Forms · Linux |
+|---|---:|---:|---:|---:|
+| Webpilot | **804** | **193.5** | 473 | 255.5 |
+| Playwright MCP | 1,333.5 | 753.5 | 796.5 | 623 |
+| Playwright CLI | 1,975 | 1,328 | 2,079.5 | 1,919 |
+| Agent Browser | 849.5 | 204.5 | **457** | **207.5** |
+
+Webpilot finished navigation fastest on both machines. Agent Browser led on forms. Timings include network delays and verification in warm browser sessions. The navigation ranking reversed in an [earlier run](https://github.com/luckysolanki902/webpilot/blob/main/docs/live.md#live-comparisons).
+
+### Median tokens per task
+
+Both machines returned the same medians. The last two columns show how much text remains when each client keeps only the matching controls.
+
+| Client | Navigation reply | Form reply | Link only | Fields only |
+|---|---:|---:|---:|---:|
+| Webpilot | **54** | **170.5** | **5** | **14.5** |
+| Playwright MCP | 235 | 265 | 17.5 | 32 |
+| Playwright CLI | 233 | 282.5 | 17.5 | 32 |
+| Agent Browser | 1,896 | 279.5 | 11 | 27 |
+
+Reply counts depend on adapter settings and include selected lines from file-backed snapshots. Control-only counts omit verification. Neither measure includes requests, images or model inference. These project runs measure scripted tasks on six sites. The sample is too small to establish long-term reliability.
 
 [Reproduce the comparison](https://github.com/luckysolanki902/webpilot/tree/main/bench) · [macOS trials](https://github.com/luckysolanki902/webpilot/tree/main/bench/results/2.2.1) · [Linux trials](https://github.com/luckysolanki902/webpilot/tree/main/bench/results/2.2.1-linux) · [Share an independent run](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml)
-
-| Client | Passed | Navigation reply tokens | Matched link tokens | Navigation ms | Form ms |
-|---|---:|---:|---:|---:|---:|
-| Webpilot 2.2.1 | 24/24 | 54 | 5 | 804 | 473 |
-| Playwright MCP | 24/24 | 235 | 17.5 | 1,333.5 | 796.5 |
-| Playwright CLI | 24/24 | 233 | 17.5 | 1,975 | 2,079.5 |
-| Agent Browser | 24/24 | 1,896 | 11 | 849.5 | 457 |
-
-All four clients passed 16 URL checks and eight form trials across six public sites. Webpilot had the lowest median navigation time in this run. Agent Browser filled forms 16 ms faster at the median. Their navigation order reversed in the [earlier run](https://github.com/luckysolanki902/webpilot/blob/main/docs/live.md#live-comparisons).
-
-The table shows medians from scripted warm sessions on one Mac. A [second project run on Linux](https://github.com/luckysolanki902/webpilot/actions/runs/51815247933) reproduced all 96 passes and the same median token counts. Times changed substantially. Webpilot navigated in 193.5 ms versus Agent Browser’s 204.5 ms. Agent Browser filled forms in 207.5 ms versus Webpilot’s 255.5 ms.
-
-Reply counts depend on adapter settings and include selected lines from file-backed snapshots. Matched link counts omit verification. Neither measure includes requests, images or model inference. The sample is too small to establish long-term reliability.
 
 **Repeated observation** was measured separately against 2.1. On an unchanged Selenium form, a read took 0.58 ms at the median, down from 3.43 ms in 2.1. After a checkbox changed, both versions took about 3.7 ms. Version 2.1 had slightly lower end-to-end navigation and form medians.
 
 [Earlier 2.1 and 2.2 development measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/live.md#live-comparisons)
+
+## npm downloads
+
+**577 total downloads** as of December 25, 2026 · **15.4 per week** since launch · **11.4 per week** over the last eight complete weeks.
+
+![Weekly npm downloads for Webpilot for the eight weeks ending December 24, 2026, in order from oldest to newest, 4, 7, 11, 11, 8, 13, 28 and 9](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/npm-downloads-2026-12-25.png)
+
+[Daily npm counts](https://api.npmjs.org/downloads/range/2026-04-06:2026-12-24/webpilot-cli) cover all versions and include repeat downloads. The lifetime average uses the 263 complete days from April 6 through December 24. December 25 was still in progress when we took this snapshot.
 
 ## Contributing
 
