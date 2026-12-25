@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!scripts/
+!scripts/build.mjs
+!src/
+!src/**
+
+!deploy/
+!deploy/isolated.mjs

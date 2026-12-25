@@ -3,7 +3,7 @@
   "name": "io.github.luckysolanki902/webpilot",
   "title": "Webpilot",
   "description": "Control local Chromium, fill forms, verify actions and stream page changes under a token budget.",
-  "version": "2.2.2",
+  "version": "3.0.0",
   "repository": {
     "url": "https://github.com/luckysolanki902/webpilot",
     "source": "github"
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "webpilot-cli",
-      "version": "2.2.2",
+      "version": "3.0.0",
       "transport": { "type": "stdio" },
       "packageArguments": [
         { "type": "positional", "value": "--mcp" },

@@ -3,14 +3,18 @@ import { createInterface } from "node:readline";
 import { writeFile } from "node:fs/promises";
 import { parse, split } from "./cli/parser.js";
 import type { Reply } from "./core/engine.js";
-const help = `Webpilot 2 • webpilot --session NAME open URL [--focus words] [--budget 300]
-Commands: observe, execute, fill_form, parallel_read, drag, gesture, site_call (JSON or --file), site_tools, open, snapshot, click, type, select, check, hover, press, wait, run,
+const help = `Webpilot 3 • webpilot --session NAME open URL [--focus words] [--budget 300]
+Commands: install, doctor, service, observe, execute, fill_form, parallel_read, drag, gesture, site_call (JSON or --file), site_tools, open, snapshot, click, type, select, check, hover, press, wait, run,
 extract, stats, history, cancel, tabs, tab, newtab, closetab, back, forward,
 refresh, scroll, screenshot, close. Use @id or "name" --role button.
 click @2 --expect "Saved"   |   run --file workflow.json
 --mcp [--compact] (stdio) | --mcp-port PORT | --stream (multiplexed JSONL) | --agent (JSONL) | --pipe | --headed`;
 async function main() {
   const args = process.argv.slice(2);
+  if (args.length === 1 && ["install", "doctor"].includes(args[0]))
+    return (await import("./setup.js")).setup(args[0] === "install");
+  if (args.length === 1 && args[0] === "service")
+    return (await import("./service.js")).startService();
   const on = (key: string) => {
     const i = args.indexOf("--" + key);
     if (i < 0) return false;
@@ -25,7 +29,7 @@ async function main() {
     args.splice(i, 2);
     return value;
   };
-  if (on("version") || args[0] === "-V") return console.log("2.2.2");
+  if (on("version") || args[0] === "-V") return console.log("3.0.0");
   if (on("help") || args[0] === "help") return console.log(help);
   const session = take("session"),
     serve = take("serve"),
@@ -148,7 +152,7 @@ async function main() {
       prompt: "wp › ",
     });
     if (terminal) {
-      console.log("Webpilot 2 • type help or exit");
+      console.log("Webpilot 3 • type help or exit");
       rl.prompt();
     }
     rl.on("SIGINT", () => {

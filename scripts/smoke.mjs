@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -26,6 +26,49 @@ try {
     ],
     { cwd: dir },
   );
+  writeFileSync(
+    join(dir, "app.mts"),
+    `
+    import { Webpilot, browserTool } from "webpilot-cli";
+    import { serve } from "webpilot-cli/service";
+    async function read(browser: Webpilot) {
+      await browser.open("https://example.com");
+      return browser.extract({ format: "text" });
+    }
+    browserTool({ docs: async () => "ok" });
+    void serve;
+  `,
+  );
+  execFileSync(
+    process.execPath,
+    [
+      join(process.cwd(), "node_modules/typescript/bin/tsc"),
+      "--strict",
+      "--module",
+      "nodenext",
+      "--target",
+      "es2022",
+      "--noEmit",
+      "app.mts",
+    ],
+    { cwd: dir, stdio: "inherit", timeout: 60000 },
+  );
+  const app = execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+     import {Webpilot,BrowserPool,WebpilotError} from "webpilot-cli";
+     import {serve} from "webpilot-cli/service";
+     if([Webpilot,BrowserPool,WebpilotError,serve].some(x=>typeof x!=="function"))throw Error();
+     const pilot=await Webpilot.launch();
+     try { console.log((await pilot.snapshot()).status) } finally { await pilot.close() }
+  `,
+    ],
+    { cwd: dir, encoding: "utf8", timeout: 30000 },
+  );
+  assert.equal(app.trim(), "ok");
   for (const name of ["webpilot", "wpilot"]) {
     const bin = join(dir, "node_modules", ".bin", name);
     assert.equal(

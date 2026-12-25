@@ -10,21 +10,41 @@
 
 </div>
 
-Webpilot is a **Playwright-powered CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
+Webpilot 3 is a **Playwright-powered Node SDK, CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
 
-**54 vs 235 median reply tokens** for Webpilot and Playwright MCP on the same navigation tasks. [Compare latency and tokens across four clients](#benchmarks).
+**54 vs 235 median reply tokens** in the 2.2.1 benchmark for Webpilot and Playwright MCP on the same navigation tasks. [Compare latency and tokens across four clients](#benchmarks).
 
 When a click matters, tell Webpilot what success looks like. For example, `click "Save" --role button --expect "Changes saved"` waits for a new confirmation to stay visible. If it disappears, Webpilot reports `unconfirmed` so your agent can inspect the page before attempting another write.
 
 ![Terminal session showing Webpilot finding the Get started link, verifying the Installation page, and extracting the Playwright install command](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/webpilot.svg)
 
+## Build an app with Webpilot 3
+
+Use Node.js 22.13+ or 24. Run `npm install webpilot-cli@3` in your backend project and `npx wpilot install` during provisioning. Keep credentials and browser sessions on your server.
+
+```js
+import { Webpilot } from "webpilot-cli";
+
+const browser = await Webpilot.launch({ timeout: 15000 });
+try {
+  await browser.open("https://playwright.dev/");
+  await browser.click("Get started", { role: "link", expect: "Installation" });
+  const result = await browser.extract({ selector: "h1", format: "text" });
+  console.log(result.text);
+} finally {
+  await browser.close();
+}
+```
+
+[Install the SDK and run a private worker](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md) · [OpenAI and Claude tool examples](https://github.com/luckysolanki902/webpilot/blob/main/examples/agents.mjs) · [React, Next.js, Express and Fastify](https://github.com/luckysolanki902/webpilot/tree/main/examples/) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python/) · [Eight audits](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md)
+
 ## Quick start
 
-Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 2.2.2.
+Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 3.0.0.
 
 ```sh
-npm install --global webpilot-cli@2.2.2
-npx playwright@1.66.1 install chromium --only-shell
+npm install --global webpilot-cli@3.0.0
+wpilot install
 wpilot --timeout 20000
 ```
 
@@ -116,6 +136,19 @@ wpilot --pipe --timeout 20000 run --file docs-check.json < /dev/null
 For scripts that make decisions between steps, use [JSON Lines or a persistent CLI session](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#choose-the-interface). Named sessions keep tabs and cookies in memory across shell commands on Unix.
 
 ## Benchmarks
+
+**Native Node SDKs** passed 128/128 scripted checks on four public sites. Median times in milliseconds include page opening and verification.
+
+| Client | Navigation | Forms |
+|---|---:|---:|
+| Webpilot default | 885.5 | 440 |
+| Webpilot direct | 908.5 | 363 |
+| Playwright | 914 | 291.5 |
+| Puppeteer | 1,124 | 394 |
+
+Direct mode skips the snapshot and reads back fields immediately. Default mode checks for delayed changes. Playwright led on forms. Network variability limits the navigation comparison. [All native timings, load tests and raw measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/native.md)
+
+### CLI and MCP comparison
 
 We ran the same six tasks on macOS and Linux with Webpilot 2.2.1, Playwright MCP 0.0.88, Playwright CLI 0.1.27 and Agent Browser 0.45.1. Each client passed all 16 navigation checks and eight form trials on each machine. That’s **192 successful scripted trials** across both runs.
 

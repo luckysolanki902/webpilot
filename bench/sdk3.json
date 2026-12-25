@@ -1,0 +1,526 @@
+{
+  "meta": {
+    "date": "2026-12-25T17:44:52.349Z",
+    "node": "v22.17.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "browser": "Google Chrome for Testing 161.0.8219.4",
+    "versions": [
+      "3.0.0",
+      "1.66.1",
+      "26.3.0"
+    ],
+    "rounds": 6
+  },
+  "startup": {
+    "Webpilot": 2108,
+    "Playwright": 295,
+    "Puppeteer": 406
+  },
+  "rows": [
+    {
+      "name": "Webpilot",
+      "task": "Login",
+      "round": 1,
+      "pass": true,
+      "ms": 2048
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "round": 1,
+      "pass": true,
+      "ms": 2187
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "round": 1,
+      "pass": true,
+      "ms": 2141
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "round": 1,
+      "pass": true,
+      "ms": 2835
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "round": 1,
+      "pass": true,
+      "ms": 3108
+    },
+    {
+      "name": "Webpilot",
+      "task": "Checkboxes",
+      "round": 1,
+      "pass": true,
+      "ms": 2963
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "round": 1,
+      "pass": true,
+      "ms": 560
+    },
+    {
+      "name": "Webpilot",
+      "task": "Selenium",
+      "round": 1,
+      "pass": true,
+      "ms": 465
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "round": 1,
+      "pass": true,
+      "ms": 371
+    },
+    {
+      "name": "Webpilot",
+      "task": "HTTPBin",
+      "round": 1,
+      "pass": true,
+      "ms": 1144
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "round": 1,
+      "pass": true,
+      "ms": 1069
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "round": 1,
+      "pass": true,
+      "ms": 1136
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "round": 2,
+      "pass": true,
+      "ms": 993
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "round": 2,
+      "pass": true,
+      "ms": 950
+    },
+    {
+      "name": "Webpilot",
+      "task": "Login",
+      "round": 2,
+      "pass": true,
+      "ms": 858
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "round": 2,
+      "pass": true,
+      "ms": 888
+    },
+    {
+      "name": "Webpilot",
+      "task": "Checkboxes",
+      "round": 2,
+      "pass": true,
+      "ms": 812
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "round": 2,
+      "pass": true,
+      "ms": 1002
+    },
+    {
+      "name": "Webpilot",
+      "task": "Selenium",
+      "round": 2,
+      "pass": true,
+      "ms": 263
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "round": 2,
+      "pass": true,
+      "ms": 110
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "round": 2,
+      "pass": true,
+      "ms": 196
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "round": 2,
+      "pass": true,
+      "ms": 329
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "round": 2,
+      "pass": true,
+      "ms": 454
+    },
+    {
+      "name": "Webpilot",
+      "task": "HTTPBin",
+      "round": 2,
+      "pass": true,
+      "ms": 480
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "round": 3,
+      "pass": true,
+      "ms": 932
+    },
+    {
+      "name": "Webpilot",
+      "task": "Login",
+      "round": 3,
+      "pass": true,
+      "ms": 943
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "round": 3,
+      "pass": true,
+      "ms": 895
+    },
+    {
+      "name": "Webpilot",
+      "task": "Checkboxes",
+      "round": 3,
+      "pass": true,
+      "ms": 1401
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "round": 3,
+      "pass": true,
+      "ms": 827
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "round": 3,
+      "pass": true,
+      "ms": 926
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "round": 3,
+      "pass": true,
+      "ms": 191
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "round": 3,
+      "pass": true,
+      "ms": 273
+    },
+    {
+      "name": "Webpilot",
+      "task": "Selenium",
+      "round": 3,
+      "pass": true,
+      "ms": 357
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "round": 3,
+      "pass": true,
+      "ms": 470
+    },
+    {
+      "name": "Webpilot",
+      "task": "HTTPBin",
+      "round": 3,
+      "pass": true,
+      "ms": 529
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "round": 3,
+      "pass": true,
+      "ms": 408
+    },
+    {
+      "name": "Webpilot",
+      "task": "Login",
+      "round": 4,
+      "pass": true,
+      "ms": 885
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "round": 4,
+      "pass": true,
+      "ms": 884
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "round": 4,
+      "pass": true,
+      "ms": 924
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "round": 4,
+      "pass": true,
+      "ms": 790
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "round": 4,
+      "pass": true,
+      "ms": 983
+    },
+    {
+      "name": "Webpilot",
+      "task": "Checkboxes",
+      "round": 4,
+      "pass": true,
+      "ms": 803
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "round": 4,
+      "pass": true,
+      "ms": 163
+    },
+    {
+      "name": "Webpilot",
+      "task": "Selenium",
+      "round": 4,
+      "pass": true,
+      "ms": 243
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "round": 4,
+      "pass": true,
+      "ms": 106
+    },
+    {
+      "name": "Webpilot",
+      "task": "HTTPBin",
+      "round": 4,
+      "pass": true,
+      "ms": 477
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "round": 4,
+      "pass": true,
+      "ms": 345
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "round": 4,
+      "pass": true,
+      "ms": 430
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "round": 5,
+      "pass": true,
+      "ms": 1145
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "round": 5,
+      "pass": true,
+      "ms": 1274
+    },
+    {
+      "name": "Webpilot",
+      "task": "Login",
+      "round": 5,
+      "pass": true,
+      "ms": 1212
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "round": 5,
+      "pass": true,
+      "ms": 1369
+    },
+    {
+      "name": "Webpilot",
+      "task": "Checkboxes",
+      "round": 5,
+      "pass": true,
+      "ms": 1129
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "round": 5,
+      "pass": true,
+      "ms": 1255
+    },
+    {
+      "name": "Webpilot",
+      "task": "Selenium",
+      "round": 5,
+      "pass": true,
+      "ms": 358
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "round": 5,
+      "pass": true,
+      "ms": 113
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "round": 5,
+      "pass": true,
+      "ms": 145
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "round": 5,
+      "pass": true,
+      "ms": 421
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "round": 5,
+      "pass": true,
+      "ms": 579
+    },
+    {
+      "name": "Webpilot",
+      "task": "HTTPBin",
+      "round": 5,
+      "pass": true,
+      "ms": 623
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Login",
+      "round": 6,
+      "pass": true,
+      "ms": 1037
+    },
+    {
+      "name": "Webpilot",
+      "task": "Login",
+      "round": 6,
+      "pass": true,
+      "ms": 1192
+    },
+    {
+      "name": "Playwright",
+      "task": "Login",
+      "round": 6,
+      "pass": true,
+      "ms": 1282
+    },
+    {
+      "name": "Webpilot",
+      "task": "Checkboxes",
+      "round": 6,
+      "pass": true,
+      "ms": 1038
+    },
+    {
+      "name": "Playwright",
+      "task": "Checkboxes",
+      "round": 6,
+      "pass": true,
+      "ms": 1133
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Checkboxes",
+      "round": 6,
+      "pass": true,
+      "ms": 1153
+    },
+    {
+      "name": "Playwright",
+      "task": "Selenium",
+      "round": 6,
+      "pass": true,
+      "ms": 118
+    },
+    {
+      "name": "Puppeteer",
+      "task": "Selenium",
+      "round": 6,
+      "pass": true,
+      "ms": 148
+    },
+    {
+      "name": "Webpilot",
+      "task": "Selenium",
+      "round": 6,
+      "pass": true,
+      "ms": 262
+    },
+    {
+      "name": "Puppeteer",
+      "task": "HTTPBin",
+      "round": 6,
+      "pass": true,
+      "ms": 540
+    },
+    {
+      "name": "Webpilot",
+      "task": "HTTPBin",
+      "round": 6,
+      "pass": true,
+      "ms": 552
+    },
+    {
+      "name": "Playwright",
+      "task": "HTTPBin",
+      "round": 6,
+      "pass": true,
+      "ms": 345
+    }
+  ]
+}

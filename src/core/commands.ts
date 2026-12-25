@@ -38,6 +38,10 @@ const pos = z.strictObject({
 const field = z.strictObject({
   elementId: ref.optional(),
   label: text.optional(),
+  fieldName: z
+    .string()
+    .regex(/^[a-zA-Z0-9_.:-]{1,128}$/)
+    .optional(),
   value: z.union([z.string().max(4096), z.boolean()]),
   kind: z.enum(["text", "select", "checkbox"]).optional(),
 });
@@ -134,7 +138,7 @@ export const shapes = {
     expect: text,
     timeout: duration,
   },
-  navigate: { url: text, ...view, ...check },
+  navigate: { url: text, snapshot: z.boolean().optional(), ...view, ...check },
   snapshot: view,
   click: action,
   hover: action,
@@ -173,7 +177,9 @@ export const shapes = {
 };
 export type Op = keyof typeof shapes;
 type Commands = {
-  [K in Op]: { op: K } & z.infer<z.ZodObject<(typeof shapes)[K]>>;
+  [K in Op]: keyof (typeof shapes)[K] extends never
+    ? { op: K }
+    : { op: K } & z.infer<z.ZodObject<(typeof shapes)[K]>>;
 };
 export type Step = Commands[Op];
 export function validate(raw: unknown): Step {
@@ -221,13 +227,16 @@ export function validate(raw: unknown): Step {
     if (step.groups.some((g, i) => g.verifyOnly && i !== 0))
       throw Error("Only a verified prefix can be skipped");
     const fields = step.groups.flatMap((g) => g.fields);
-    const keys = fields.map((f) => f.elementId ?? f.label);
+    const keys = fields.map(
+      (f) =>
+        f.elementId ?? (f.label ? "label:" + f.label : "name:" + f.fieldName),
+    );
     if (
       fields.length > 32 ||
       new Set(keys).size !== fields.length ||
       fields.some(
         (f) =>
-          Boolean(f.label) === Boolean(f.elementId) ||
+          [f.label, f.elementId, f.fieldName].filter(Boolean).length !== 1 ||
           (f.kind === "checkbox") !== (typeof f.value === "boolean"),
       )
     )

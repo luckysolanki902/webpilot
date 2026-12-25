@@ -1,3 +1,24 @@
+# Webpilot 3.0 release reviews
+
+**Overall B+ for controlled backend applications.** Reviewed on December 25, 2026. These are project engineering checks. A indicates strong repeatable evidence in scope, B indicates useful controls with residual gaps, and C indicates a substantial release blocker. No third-party review or certification is implied.
+
+| Review | Grade | Evidence | Residual risk |
+|---|---|---|---|
+| 1. Dependencies and build | A− | npm audit on full, runtime-only and benchmark lockfiles returned zero known vulnerabilities. Fixed package paths and 35-file tarball check. | Docker base tag can change. Image CVEs and provenance need a release gate. |
+| 2. Transport and isolation | A− | Reviewed per-tenant browser allocation, fresh contexts, loopback authentication, HTTPS host policy, DNS classification and numeric connections. REST/WS negative cases, manual HTTPS success and sandboxed container smoke passed. | The [isolated stack](../deploy/README.md) passed the permitted live read, denied direct networking, rejected a foreign token and denied an unlisted tunnel. Shared kernel, gateway and host firewall remain in scope for deployment review. |
+| 3. Sensitive data | B | Tool handlers reject unknown keys and mask errors. Service error codes omit page text. Browser child environment is restricted in service mode. SDK telemetry records operation, outcome and duration. | Authorized outputs, screenshots and model inputs may expose data. Caller must sanitize, redact and protect credentials. |
+| 4. Target identity | A− | Existing stale-reference, replacement, duplicate and ambiguous-target tests plus explicit field and expected-state checks in the SDK and workload. | UI confirmation cannot guarantee a business transaction. |
+| 5. Concurrency and reliability | A− | 2,900 verified jobs across candidate builds, 675 overflow refusals, relaunch after disconnection, cleanup on exceptions, aborted work, queue bounds and local storage isolation. Reviewed deadline cancellation and response limits. | Short load duration. No cross-host scheduling, durable jobs, rollback or process-failure recovery guarantees. |
+| 6. Latency and resources | B+ | Recorded per-stage times and both default and direct workflows. Endurance p95 was 1,699 ms under concurrent load. | No process-tree memory soak, capacity SLO or reliable cold-start distribution. |
+| 7. Token use and omissions | B | Audited bounded tool output, stale response handling, budget/omission regressions and both model SDK loops with simulated replies. | No paid model calls, end-to-end token billing or model accuracy claims. Character caps differ from token limits. |
+| 8. Packaging and compatibility | A− | Local suite passed 337 tests with 80.18% line coverage, 95.65% SDK and 81.11% service. Tested packed ESM import, both CLI names, typed SDK consumers, React hook, Python HTTP client and Docker. | No PyPI release, native Windows validation or full consumer framework matrix. |
+
+[Native and load results](native.md) · [Service deployment](apps.md) · [Security policy](../SECURITY.md)
+
+Before handling mutually untrusted users, run a longer soak with Chromium RSS and crash recovery, validate production firewall rules, enforce customer quotas and secret rotation, exercise the authorized model configuration and commission independent security review.
+
+---
+
 # Webpilot 2.2 engineering reviews
 
 **Overall B for trusted Chromium workflows.** These are author assessments based on code inspection, automated tests, and recorded public runs. A means strong repeatable controls within scope. B indicates useful controls with material gaps. C signals a major unresolved gap. Plus and minus reflect the strength of evidence. No external certification is implied.
