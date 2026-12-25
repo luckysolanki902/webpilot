@@ -6,7 +6,7 @@ See [multitasking](multitasking.md) for fill_form, parallel_read, drag, gesture,
 
 [Quick start](../README.md#quick-start) · [Commands](#controls) · [Expectations](#ask-for-evidence) · [Workflows](#reusable-workflows) · [MCP](#mcp-setup) · [Migration](#upgrading-from-v1)
 
-The examples below use `wpilot` after `npm link`. You can substitute `node dist/index.js` from the checkout. Install full Chromium with `npx playwright install chromium` if you plan to use `--headed`.
+The examples below use `wpilot` after installing the CLI. You can substitute `node dist/index.js` from the checkout. Install full Chromium with `npx playwright@1.66.1 install chromium` if you plan to use `--headed`.
 
 ## Choose the interface
 

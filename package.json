@@ -1,7 +1,7 @@
 {
   "name": "webpilot-cli",
   "version": "2.2.0",
-  "description": "Browse with AI agents from the terminal or MCP. Limit page context by token count, verify actions, and run reusable Playwright workflows.",
+  "description": "Give AI agents a browser through the CLI or MCP. Find controls by name, stream page changes and verify actions in Chromium with Playwright.",
   "main": "dist/index.js",
   "bin": {
     "webpilot": "dist/index.js",
@@ -28,24 +28,10 @@
   "keywords": [
     "browser-automation",
     "ai-agents",
-    "mcp-server",
-    "model-context-protocol",
     "playwright",
-    "terminal-browser",
-    "browser-agent",
-    "web-automation",
-    "headless-browser",
-    "accessibility-tree",
+    "mcp-server",
     "cli",
-    "typescript",
-    "chromium",
-    "web-scraping",
-    "token-efficiency",
-    "mcp",
-    "browser-use",
-    "web-testing",
-    "jsonl",
-    "agent-tools"
+    "chromium"
   ],
   "author": "luckysolanki902",
   "license": "MIT",
@@ -65,7 +51,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "js-tiktoken": "^1.0.21",
-    "playwright": "^1.66.1",
+    "playwright": "1.66.1",
     "pngjs": "7.0.0",
     "zod": "^4.6.7"
   },

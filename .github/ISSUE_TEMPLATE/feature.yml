@@ -1,0 +1,22 @@
+name: Feature request
+description: Propose a workflow or improvement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to accomplish?
+      description: Describe your current workflow and where it falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should Webpilot do?
+      description: Show an example command or result and how you would check it.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Alternatives and tradeoffs
+      description: Consider privacy, accidental writes, latency and compatibility.

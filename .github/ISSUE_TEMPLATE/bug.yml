@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a reproducible problem with Webpilot
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For sensitive issues, [report privately](https://github.com/luckysolanki902/webpilot/security/advisories/new). Use synthetic data and remove secrets.
+  - type: input
+    id: environment
+    attributes:
+      label: Webpilot, Node, OS and browser versions
+      description: Include wpilot --version and node --version.
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Affected interface
+      multiple: true
+      options:
+        - CLI or named session
+        - JSONL or stream
+        - MCP stdio
+        - MCP HTTP
+        - Installation or documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: Include commands and a small local fixture if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual behavior
+      description: Include how often this happens and whether the page changed.
+    validations:
+      required: true

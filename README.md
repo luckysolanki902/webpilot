@@ -2,31 +2,31 @@
 
 # Webpilot
 
-**Browser automation for AI agents, with a token budget and a way to check the result.**
+**Give your AI agent a browser that reports what changed.**
 
-[Quick start](#quick-start) · [MCP setup](#connect-an-ai-agent) · [Workflows](#run-a-workflow) · [Benchmarks](#benchmarks) · [Command reference](docs/guide.md)
+[![CI](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/webpilot-cli)](https://www.npmjs.com/package/webpilot-cli) [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/luckysolanki902/webpilot/blob/main/LICENSE)
+
+[Quick start](#quick-start) · [MCP setup](#connect-an-ai-agent) · [Workflows](#run-a-workflow) · [Benchmarks](#benchmarks) · [Command reference](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md) · [Contributing](https://github.com/luckysolanki902/webpilot/blob/main/CONTRIBUTING.md) · [Security](https://github.com/luckysolanki902/webpilot/blob/main/SECURITY.md)
 
 </div>
 
-![Terminal session showing Webpilot finding the Get started link, verifying the Installation page, and extracting the Playwright install command](assets/webpilot.svg)
+Webpilot is a **Playwright-powered CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
 
-Webpilot runs Chromium through Playwright and turns the page into numbered controls and readable text. Ask for the part you need, set a token limit, and specify what should happen after a click. Use it in your terminal, a script, or an MCP client. **No model API key required.**
+When a click matters, tell Webpilot what success looks like. For example, `click "Save" --role button --expect "Changes saved"` waits for a new confirmation to stay visible. If it disappears, Webpilot reports `unconfirmed` so your agent can inspect the page before attempting another write.
 
-> [!IMPORTANT]
-> Build the 2.2 preview from source. [Live session guide and measurements](docs/live.md)
+![Terminal session showing Webpilot finding the Get started link, verifying the Installation page, and extracting the Playwright install command](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/webpilot.svg)
 
 ## Quick start
 
-Use Node.js 22.13+ or 24 LTS and Git. These commands install headless Chromium and start an interactive session.
+Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 2.2.0.
 
 ```sh
-git clone --branch feat/webpilot-2.2 https://github.com/luckysolanki902/webpilot.git
-cd webpilot
-npm ci
-npx playwright install chromium --only-shell
-npm run build
-node dist/index.js --timeout 20000
+npm install --global webpilot-cli@2.2.0
+npx playwright@1.66.1 install chromium --only-shell
+wpilot --timeout 20000
 ```
+
+Both `webpilot` and `wpilot` run the same CLI. For a visible window, install Chromium without the `--only-shell` flag and start `wpilot --headed`. To build from source, follow the [contributor guide](https://github.com/luckysolanki902/webpilot/blob/main/CONTRIBUTING.md).
 
 At the `wp ›` prompt, try finding the Playwright installation command.
 
@@ -42,21 +42,16 @@ The first command limits the page view to 65 estimated tokens. The second waits 
 npm init playwright@latest
 ```
 
-Type `stats` to inspect latency and token estimates, then `quit` to close the browser. To use `wpilot` or `webpilot` from any directory, run `npm link` in the checkout.
+Type `stats` to inspect latency and token estimates, then `quit` to close the browser.
 
-## New in 2.2
+## What your agent can do
 
-Watch a tab while the agent works. Start `wpilot --stream` for progress events, targeted cancellation and concurrent observation. Request text changes or PNG patches from a specific region. Use `web_execute` to fill and verify labeled fields in one MCP call.
+- **Keep context small.** Give a snapshot a focus and a token budget. Webpilot returns numbered controls and shows how much it left out.
+- **Fill a form in one call.** Use `web_execute` for independent fields or `web_fill_form` when a country selection must finish updating the city list. Check the final values before moving on.
+- **Watch the page while you work.** With `wpilot --stream`, follow text changes or get a PNG of just the region that changed. Cancel one request without stopping the session.
+- **Read independent pages in parallel.** Search up to four pages at once in isolated browser contexts. Stop on the first match or collect every result.
 
-[Live sessions](docs/live.md) · [Real-site comparison](docs/live.md#live-comparisons)
-
-## Multitasking
-
-Fill a form in one call, check earlier fields before resuming, or race independent public reads. Editors can use verified drag sequences, coordinated touch and pixel checks. Experimental WebMCP access requires an explicit origin allowlist.
-
-[Try the six operations](docs/multitasking.md) · [Review the eight audits](docs/audits.md)
-
-## What changes for your agent
+[Live sessions and visual updates](https://github.com/luckysolanki902/webpilot/blob/main/docs/live.md) · [Forms, parallel reads and editor gestures](https://github.com/luckysolanki902/webpilot/blob/main/docs/multitasking.md)
 
 | When you need to… | Try this | What you get |
 |---|---|---|
@@ -70,7 +65,7 @@ Use the `@ref` from your own snapshot. If a page replaces a control, Webpilot re
 
 ## Connect an AI agent
 
-After `npm link`, add Webpilot to your MCP client. The compact interface exposes two tools and loads detailed argument schemas on demand.
+After installation, add Webpilot to your MCP client. The compact interface exposes two tools and loads detailed argument schemas on demand.
 
 ```json
 {
@@ -92,9 +87,9 @@ Use `web_step` to perform an operation and `web_help` to inspect its arguments. 
 }
 ```
 
-**320 estimated tokens** for the two compact tool definitions in the 2.2 measurement. Clients that cache or defer tool discovery may see smaller savings. Remove `--compact` to expose all 31 typed tools.
+**Compact mode uses about 95% fewer tokens for initial tool discovery.** We measured 320 tokens for the two compact definitions and 6,701 for all 31 tools using o200k_base. This comparison covers tool names, descriptions and input schemas. On-demand help adds context, and clients that cache definitions may see smaller savings. Remove `--compact` to expose every typed tool immediately.
 
-[HTTP setup and session isolation](docs/guide.md#mcp-setup) · [Optional local ranking](docs/guide.md#context-and-privacy)
+[HTTP setup and session isolation](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#mcp-setup) · [Optional local ranking](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#context-and-privacy)
 
 ## Run a workflow
 
@@ -111,51 +106,37 @@ Save this as `docs-check.json`.
 ```
 
 ```sh
-node dist/index.js --pipe --timeout 20000 run --file docs-check.json < /dev/null
+wpilot --pipe --timeout 20000 run --file docs-check.json < /dev/null
 ```
 
-For scripts that make decisions between steps, use [JSON Lines or a persistent CLI session](docs/guide.md#choose-the-interface). Named sessions keep tabs and cookies in memory across shell commands on Unix.
+For scripts that make decisions between steps, use [JSON Lines or a persistent CLI session](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#choose-the-interface). Named sessions keep tabs and cookies in memory across shell commands on Unix.
 
 ## Benchmarks
 
-In the [2.2 comparison](docs/live.md#live-comparisons), all five tested clients completed 30/30 tasks each. Webpilot 2.1 had slightly lower navigation and form medians. The 2.2 live observer cut the median cost of an unchanged Selenium read from 3.43 ms to 0.58 ms. Reads after edits took about 3.7 ms on either version.
+Webpilot 2.2 completed **30 of 30 scripted tasks** across six public sites. All four comparison clients also completed every task. Here is how much text each interface returned to the benchmark client.
 
-### Earlier 2.1 measurements
+| Client | Navigation, median reply tokens | Form fill, median reply tokens |
+|---|---:|---:|
+| Webpilot 2.2 | 54 | 170.5 |
+| Webpilot 2.1 | 54 | 170.5 |
+| Playwright CLI | 233 | 282.5 |
+| Playwright MCP | 235 | 265 |
+| Agent Browser | 1,896 | 279.5 |
 
-In the [2.1 live comparison](docs/multitasking.md#live-benchmarks), each tool completed 18/18 tasks. Webpilot had the lowest navigation median and Agent Browser had the lowest form median. Three concurrent Webpilot lookups took 1.58 seconds versus 4.09 seconds sequentially. Host load was high. See the linked report for sample sizes and limits.
+These figures depend on how the client filters results. Selecting just the matching navigation line locally brought Webpilot to 20 median tokens and Agent Browser to 43. Model inference, requests and images are excluded.
 
-### Earlier 2.0 measurements
+**Where 2.2 saves time** is repeated observation. On an unchanged Selenium form, a read took 0.58 ms at the median, down from 3.43 ms in 2.1. After a checkbox changed, both versions took about 3.7 ms. Version 2.1 had slightly lower end-to-end navigation and form medians.
 
-We asked each tool to find a named link, follow it and verify the destination URL on four public websites. Every tool reached the correct destination in all 20 attempts.
+[See all timings, raw results and reproduction steps](https://github.com/luckysolanki902/webpilot/blob/main/docs/live.md#live-comparisons)
 
-| Tool | Median task time | p95 task time | Median reply tokens |
-|---|---:|---:|---:|
-| **Webpilot 2 MCP** | **826 ms** | **4,635 ms** | **54** |
-| Playwright MCP | 1,468 ms | 4,813 ms | 235 |
-| Playwright CLI | 2,053 ms | 10,352 ms | 233 |
-| Vercel Agent Browser | 965 ms | 6,818 ms | 1,896 |
+## Contributing
 
-Webpilot had the lowest median in this test and the **slowest single run at 23.3 seconds**. These measurements cover four navigation tasks across two development builds. They exclude model inference and startup. How the caller filters snapshots matters. In a repeat with local filtering, median reply size fell to 20 tokens for Webpilot and 42.5 for Agent Browser.
+Start with the [development setup and test map](https://github.com/luckysolanki902/webpilot/blob/main/CONTRIBUTING.md). Small reproductions, tests and documentation fixes are welcome. Please follow the [community guidelines](https://github.com/luckysolanki902/webpilot/blob/main/CODE_OF_CONDUCT.md).
 
-[Playwright feature matrix and accuracy results](docs/parity.md) · [Graded audits](docs/audits.md)
+[Report a bug](https://github.com/luckysolanki902/webpilot/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/luckysolanki902/webpilot/issues/new?template=feature.yml)
 
-[Method and limitations](docs/benchmarks.md) · [Raw trials](bench/live.json) · [Repeat trials](bench/repeat.json) · [Reproduce the comparison](docs/benchmarks.md#reproduce-an-opt-in-comparison)
+## Security
 
-## Development and safety
+Webpilot can reach resources available to the host. Connect only trusted clients. Screenshots, extracted text and logs can expose sensitive data. Read the [security policy](https://github.com/luckysolanki902/webpilot/blob/main/SECURITY.md) and [eight engineering reviews](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md) before using private accounts.
 
-Run the local checks after completing the installation above.
-
-```sh
-npm run lint
-npm run typecheck
-npm test
-npm run e2e
-npm run perf
-npm run verify:package
-```
-
-[GitHub Actions](https://github.com/luckysolanki902/webpilot/actions) tests Node 22 and 24, audits dependencies, enforces coverage thresholds, installs a packed copy, checks both executables and repeats the latency test three times. Public-site comparisons are opt-in.
-
-Webpilot has access to your machine’s network. Connect only trusted clients. Page text, screenshots and extracted data can contain private information. Review the [eight security and reliability checks](docs/audits.md) before handling sensitive workflows.
-
-[Upgrading from 1.x](docs/guide.md#upgrading-from-v1) · [Report an issue](https://github.com/luckysolanki902/webpilot/issues) · [MIT license](LICENSE)
+[Report a vulnerability privately](https://github.com/luckysolanki902/webpilot/security/advisories/new) · [Upgrading from 1.x](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#upgrading-from-v1) · [MIT license](https://github.com/luckysolanki902/webpilot/blob/main/LICENSE)
