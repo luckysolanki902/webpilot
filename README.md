@@ -65,6 +65,8 @@ Use the `@ref` from your own snapshot. If a page replaces a control, Webpilot re
 
 ## Connect an AI agent
 
+[View Webpilot on Glama](https://glama.ai/mcp/servers/luckysolanki902/webpilot) for the MCP directory listing.
+
 After installation, add Webpilot to your MCP client. The compact interface exposes two tools and loads detailed argument schemas on demand.
 
 ```json
