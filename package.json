@@ -23,7 +23,8 @@
     "verify:package": "node scripts/package.mjs",
     "prepack": "npm run build",
     "bench:live": "node bench/live.mjs",
-    "bench:report": "node bench/report.mjs"
+    "bench:report": "node bench/report.mjs",
+    "bench:compare": "npm run build && node bench/compare.mjs"
   },
   "keywords": [
     "browser-automation",

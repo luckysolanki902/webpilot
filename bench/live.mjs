@@ -173,6 +173,7 @@ async function trial(name, [url, label, path], round) {
   );
   const row = {
     filteredTokens,
+    controlTokens: focusLine ? tok(focusLine.trim()) : undefined,
     name,
     round,
     label,
