@@ -208,3 +208,61 @@ test("rapid queued actions are serialized and failure cannot poison next command
   for (const [i, result] of (await Promise.all(requests)).entries())
     expect(result.status).toBe(i % 2 ? "ok" : "failed");
 });
+test.each(["data-key", "data-row-key", "data-id", "data-row-id"])(
+  "blocks a recycled record scoped by %s",
+  async (attribute) => {
+    await call("eval", {
+      expression: `document.querySelector("tbody tr").setAttribute("${attribute}","private-key-A")`,
+    });
+    const view = (await call("snapshot", { full: true })).text;
+    expect(view).not.toContain("private-key-A");
+    const id = ref(view, "button Edit · Alpha");
+    await call("eval", {
+      expression: `document.querySelector("tbody tr").setAttribute("${attribute}","private-key-B")`,
+    });
+    expect(
+      (
+        await call("click", {
+          elementId: id,
+          expect: "Complete",
+          recover: true,
+        })
+      ).text,
+    ).toContain("Stale");
+    expect((await call("eval", { expression: "document.title" })).text).toBe(
+      '"Workbench"',
+    );
+    const fresh = ref(
+      (await call("snapshot", { full: true })).text,
+      "button Edit · Alpha",
+    );
+    expect(fresh).not.toBe(id);
+    await call("eval", {
+      expression:
+        "window.hits=0;document.querySelector('tbody button').addEventListener('click',()=>window.hits++)",
+    });
+    await call("click", { elementId: fresh });
+    expect((await call("eval", { expression: "window.hits" })).text).toBe("1");
+  },
+);
+test("optimistic confirmation that disappears stops the workflow before a second action", async () => {
+  await call("eval", {
+    expression: `document.querySelector('button').onclick=()=>{message.textContent='Saved';setTimeout(()=>message.textContent='Rejected',250)}`,
+  });
+  const result = await call("run", {
+    steps: [
+      { op: "click", name: "Save", expect: "Saved", timeout: 1200 },
+      { op: "click", name: "Count", expect: "Done" },
+    ],
+  });
+  expect(result.status).toBe("unconfirmed");
+  expect((await call("eval", { expression: "window.runs||0" })).text).toBe("0");
+});
+test("stable repeated signal succeeds and respects a user-specified interval", async () => {
+  const t = performance.now();
+  expect(
+    (await call("wait", { expect: { heading: "Orders" }, stableMs: 90 }))
+      .status,
+  ).toBe("verified");
+  expect(performance.now() - t).toBeGreaterThanOrEqual(90);
+});

@@ -1,7 +1,7 @@
 {
   "name": "webpilot-cli",
-  "version": "2.0.0",
-  "description": "Browse with AI agents from the terminal or MCP. Limit page context by token count, verify actions, and run reusable Playwright workflows.",
+  "version": "2.2.0",
+  "description": "Give AI agents a browser through the CLI or MCP. Find controls by name, stream page changes and verify actions in Chromium with Playwright.",
   "main": "dist/index.js",
   "bin": {
     "webpilot": "dist/index.js",
@@ -13,6 +13,8 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run tests/unit",
+    "coverage": "vitest run --coverage --disableConsoleIntercept",
+    "smoke": "node scripts/smoke.mjs",
     "test:watch": "vitest",
     "e2e": "vitest run tests/e2e --disableConsoleIntercept",
     "format": "prettier --write src tests scripts bench/*.mjs *.ts",
@@ -26,24 +28,10 @@
   "keywords": [
     "browser-automation",
     "ai-agents",
-    "mcp-server",
-    "model-context-protocol",
     "playwright",
-    "terminal-browser",
-    "browser-agent",
-    "web-automation",
-    "headless-browser",
-    "accessibility-tree",
+    "mcp-server",
     "cli",
-    "typescript",
-    "chromium",
-    "web-scraping",
-    "token-efficiency",
-    "mcp",
-    "browser-use",
-    "web-testing",
-    "jsonl",
-    "agent-tools"
+    "chromium"
   ],
   "author": "luckysolanki902",
   "license": "MIT",
@@ -63,11 +51,14 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "js-tiktoken": "^1.0.21",
-    "playwright": "^1.66.1",
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@types/pngjs": "6.0.5",
+    "@vitest/coverage-v8": "5.1.2",
     "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"

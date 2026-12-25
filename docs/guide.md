@@ -1,8 +1,12 @@
-# Webpilot 2.0 reference
+# Webpilot 2.2 reference
+
+See [live sessions](live.md) for --stream, observe, execute and the 2.2 comparison.
+
+See [multitasking](multitasking.md) for fill_form, parallel_read, drag, gesture, site_tools and site_call.
 
 [Quick start](../README.md#quick-start) · [Commands](#controls) · [Expectations](#ask-for-evidence) · [Workflows](#reusable-workflows) · [MCP](#mcp-setup) · [Migration](#upgrading-from-v1)
 
-The examples below use `wpilot` after `npm link`. You can substitute `node dist/index.js` from the checkout. Install full Chromium with `npx playwright install chromium` if you plan to use `--headed`.
+The examples below use `wpilot` after installing the CLI. You can substitute `node dist/index.js` from the checkout. Install full Chromium with `npx playwright@1.66.1 install chromium` if you plan to use `--headed`.
 
 ## Choose the interface
 
@@ -47,6 +51,8 @@ Other forms are `{"url":"https://example.org/complete"}`, `{"field":3,"value":"B
 - **verified** means the requested condition was observed. Actions reject an already-satisfied condition before dispatch. Navigation and explicit waits check the destination state.
 - **ok** acknowledges a read or dispatch. Without a condition, an async change can still be pending.
 - **failed** indicates a validation, target or execution error. **unconfirmed** means the outcome is uncertain. Inspect the current page before retrying a write. The engine never automatically replays a submitted action.
+- If a connected element changes or loses a previously observed data-key, data-id, data-row-key or data-row-id, the next read invalidates references across the page. Take a fresh snapshot and recheck the target. This guard scans light DOM in each frame. It cannot establish identity for unmarked records or guarantee atomic dispatch.
+- Plain text expectations on click, press, type, check, select and hover must persist across polls for 300 ms by default. A disappearing result returns unconfirmed. Set `--stable-ms 500` or `"stableMs":500` with an expectation to customize the interval within the timeout. Zero accepts the first observation. Structured conditions, navigation and waits default to zero. A later server rollback is still possible.
 - Stale refs fail by default. For reversible actions only, `--recover` with an expectation allows a unique equivalent control from the last view in the same document, matching role, label, context and state. Links are excluded. Use this only when equivalent labels imply the same action.
 
 ### Reusable workflows

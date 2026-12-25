@@ -1,8 +1,72 @@
-# Webpilot 2 review record
+# Webpilot 2.2 engineering reviews
+
+**Overall B for trusted Chromium workflows.** These are author assessments based on code inspection, automated tests, and recorded public runs. A means strong repeatable controls within scope. B indicates useful controls with material gaps. C signals a major unresolved gap. Plus and minus reflect the strength of evidence. No external certification is implied.
+
+| Area | Grade | Evidence and residual risk |
+|---|---|---|
+| 1. Dependencies and build | A− | Reviewed the pinned pngjs decoder and type dependency in the lockfile. Runtime, full and benchmark npm audits returned zero known findings. Only browser-generated PNGs enter the decoder. No independent release provenance verification. |
+| 2. Transport and isolation | B+ | Loopback auth and client isolation tests retained. Tested targeted cancellation, duplicate IDs, a blocked output writer and queue limits. An isolated read may bypass the page queue. GETs can have effects and can reach host-accessible resources. |
+| 3. Sensitive data | B− | Semantic baseline and diff tests omit input values. Progress exposes step number, operation and status. Visual capture is opt-in and retains the latest baseline per observed tab. Screenshots, exposed text, overlays and stdout can contain sensitive information. No universal image redaction. |
+| 4. Target identity | B+ | Tests cover old cursors, tab changes, navigation, moving surfaces, ambiguous regions, same-pixel replacements, stale refs and duplicate fields. A weak map tracks DOM identity. Offscreen regions are refused. Changes between checks and invisible business identity remain risks. |
+| 5. Concurrency and reliability | B+ | Verified observation during writes, simultaneous validation, read progress during a wait, queue recovery, duplicate requests, failure and abort behavior. All 150 scripted client attempts passed on six public sites. No transaction rollback. Transient states can be missed and the sample cannot establish a production success rate. |
+| 6. Latency and resource use | B− | Paired idle reads were about 5.9× faster. Changed reads were close. Existing navigation and form medians were slightly slower than 2.1. The longest 2.2 navigation took 14.76 seconds. Visual mode has a four-million-pixel viewport ceiling, interval backoff and per-frame output backpressure. No long-duration memory gate. |
+| 7. Token use and omissions | B+ | Tested text budgets, removal and repeated-line handling, order changes, idle output and compact discovery. 320 compact versus 6,701 standard schema tokens. Text snapshots can omit details. Cursor metadata cost an extra token on the observed fixture. No image cost or model billing measured. |
+| 8. Packaging and compatibility | B+ | Typecheck, 13-file npm allowlist, installed tarball smoke checks, both CLI names, HTTP, stdio and real Chromium coverage. Node 22 and 24 Linux matrix. Desktop automation, Firefox, WebKit and native Windows sessions remain outside scope. |
+
+[Live results, reproduction and limitations](live.md) · [Public navigation](../bench/navigation22.json) · [Forms](../bench/forms22.json) · [Observer trials](../bench/observe22.json)
+
+---
+
+# Webpilot 2.1 engineering reviews
+
+## 2.1 assessment
+
+**Overall B for trusted Chromium tasks.** Author review of the changed code, CI logs, public comparisons and local regression cases. Grades use the rubric below. This is a review of controls and evidence, without independent certification or an external penetration test.
+
+| Area | Grade | What was checked | Remaining exposure |
+|---|---|---|---|
+| 1. Dependency and build supply chain | A− | No new runtime dependencies. npm audits for full, production and benchmark dependency trees each reported zero known findings. Actions remain commit-pinned with read-only permissions. | Future advisories and release provenance. |
+| 2. Transport and isolation | B+ | HTTP authorization and per-client browser tests retained. Parallel pages use separate contexts with scripts and service workers disabled. Cookie isolation, cancellation, concurrency bounds and first-match cleanup tested. WebMCP defaults off and requires an exact allowed origin. | Browser network access, redirects, effects from GET handlers and tools on approved origins. The global session queue serializes independent plans. |
+| 3. Sensitive data | B | Field reports contain ordered statuses and counts. Failure and history tests check for value leakage. Live rows store metrics only. Search snippets start at the match and enforce per-item budgets. | Untrusted visible text, subsequent snapshot output, WebMCP schemas, screenshots and saved plans may expose private content. |
+| 4. Targeting accuracy | B | Pinned handles, duplicate aliases, different form owners, stale refs, connected record-key changes, relabeled inputs, out-of-bounds gestures and obstructed paths tested. Final fields are read back. | UI movement between checks, invisible business identity and app-specific canvas interpretation. |
+| 5. Reliability and concurrency | B+ | Tested a form whose first validation cannot finish until the second field changes. Also tested prerequisite resets, disappearing state, missing receipts, partial recovery, cancellation, stale drags, multi-touch, pixel checks and WebMCP registration. All 72 scored live tasks passed. | An observed receipt can precede a later rollback. A stopped plan may already have issued irreversible requests. |
+| 6. Latency and resources | B | Three CI timing repetitions on every PR. The first 2.1 CI run recorded 66–67 ms p50 and 68–72 ms p95 for the local heading fixture. Four paired live read rounds gave a 2.60× median ratio. No more than four workers per read plan. | High, varying local host load. Agent Browser and Playwright MCP both had lower form medians. No sustained soak or process-wide memory ceiling. |
+| 7. Token use and information loss | A− | Compact discovery measured 312 o200k_base tokens under the 600 gate. Webpilot medians were 54 response tokens for navigation and 170.5 for forms. Normalization and non-ASCII snippet boundaries tested. | Tool envelopes, schemas, requests and model billing are separate. Cropped results can miss context. |
+| 8. Packaging and compatibility | B+ | Typecheck, formatting, unit and Chromium jobs on Node 22 and 24. Package manifest allowlist now covers 11 files. Assurance packs, installs and invokes both names in isolation. | Linux CI and Chromium only. Experimental APIs and site support vary. No authenticated Canva tenant or other production editor was tested. |
+
+See the [2.1 guide and raw trial links](multitasking.md). CI enforces the earlier thresholds with the planner included. Browser callbacks run outside Node instrumentation. Pure hit-test and text-matching checks also run directly under Vitest.
+
+---
+
+# Historical Webpilot 2.0 review record
 
 25 December 2026 · Base 60c963d · Author review and automated tests
 
 The eight reviews below cover separate failure modes. These are engineering checks, not independent third-party certification. Each entry records the original concern, mitigation, verification and remaining exposure.
+
+## Graded review of the PR
+
+**Overall B for trusted local Chromium use.** A means the main scenarios have repeatable controls and limited residual risk within scope. B means meaningful tests with material gaps. C means a major unresolved limitation. Plus and minus indicate the strength of the evidence within each grade. These are author judgments, with no numerical weighting. The grades cover the reviewed version only.
+
+| Area | Grade | Evidence and remaining risk |
+|---|---|---|
+| 1. Supply chain | A− | Zero known npm findings across runtime, development and benchmark checks. No release provenance check. |
+| 2. Isolation | B+ | Unauthorized requests and cross-session separation tested. A trusted browser still has host network reach. |
+| 3. Sensitive data | B− | Secret fields and history covered. Page labels, screenshots and extracts may expose secrets. |
+| 4. Reference identity | B | Changed keys went from 10 wrong clicks to 10 refusals. Unkeyed records and changes between check and click remain possible. |
+| 5. Action reliability | B | Premature success fell from 10 to zero in the 250 ms rollback case. Later rollbacks and non-atomic workflows remain possible. |
+| 6. Latency and resources | B− | Repeated local latency gates. Public tail reached 23.3 s. No sustained memory or large-page load gate. |
+| 7. Token budgets | A− | Exact multilingual view tests and compact schema ceiling. No guarantee that a trimmed view includes the decisive fact. |
+| 8. Packaging and compatibility | B+ | Tarball allowlist and clean install with both commands. Only Linux is in CI. |
+
+## Test quality
+
+- **CI B+**. Seven jobs cover Node 22 and 24 on Linux, package checks, audits, browser tests, three latency runs and the assurance job. The assurance job runs the full suite with coverage and installs the packed release in a temporary folder. Neither public sites nor the comparative harness gate merges.
+- **Unit B+**. 87 Vitest cases including parameterized inputs. Local combined coverage reached 94.23% of parser lines. The test count includes simple invalid input variants.
+- **E2E B**. 25 tests including the latency fixture, real Chromium, CLI subprocesses and both MCP transports. Local fixtures give repeatable outcomes. There is no real account workflow or extended soak run.
+- **Coverage B−**. Combined local V8 results reached 69.22% lines, 68.47% branches, 68.23% statements and 64.17% functions. Core lines reached 83.70%. Child process execution is outside the V8 report. Entry point line coverage is zero and session coverage is 3.5%. Global minimums are 65% lines and 62% for the other measures. Core minimums are 80% except functions at 75%.
+
+Reproduce with npm ci, npm run build, npx playwright install chromium --only-shell, npm run coverage and npm run smoke. See [outcome evidence and feature inventory](parity.md) for the separate 600 observations. The published live navigation samples predate the record guard. Scanning keyed elements on every read adds work, and plain text action expectations now require an additional 300 ms of observed stability by default. Local latency gates use heading conditions.
 
 ## 1. Dependency and build supply chain
 

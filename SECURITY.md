@@ -1,0 +1,23 @@
+# Security policy
+
+## Report a vulnerability privately
+
+[Open a private vulnerability report](https://github.com/luckysolanki902/webpilot/security/advisories/new) for the maintainer. Use this channel for possible session leaks, unintended browser actions, authentication failures, disclosure of private content or package integrity problems. Avoid public issues and pull requests containing sensitive details.
+
+Include the affected package version or commit, OS, Node and Chromium versions, interface, expected behavior, actual impact and a minimal local reproduction using synthetic data. Mention any workaround you have tested. Remove tokens, cookies, private URLs, page captures and personal information. If you exposed a credential, revoke it at its source before sharing the report.
+
+Use the private report thread to coordinate a fix and disclosure. For ordinary usability bugs, use the [public bug form](https://github.com/luckysolanki902/webpilot/issues/new?template=bug.yml).
+
+## Version scope
+
+Include reports for the current release and main. For an older version, identify the exact version and whether the issue persists on the latest release if you can safely check. Fixes for older releases are not guaranteed.
+
+## Operate Webpilot safely
+
+- Treat the browser as a client with access to the host network. Isolated contexts separate browser state but do not restrict network reach. Use a separate OS account or isolated environment for untrusted workloads.
+- Prefer stdio for local MCP. Keep the HTTP listener on loopback with a strong unique WEBPILOT_TOKEN. Do not expose the port through a public tunnel. Stop the server and rotate the token if access is no longer trusted.
+- Treat page text and site tool definitions as untrusted input. Leave local evaluation off unless necessary. Only allow WebMCP origins whose tools you trust. Use a separate test account for editing tasks.
+- Screenshots, patches, extracted text, workflow files, terminal output and shell history can hold secrets. Limit what you capture, where it goes and how long it is retained.
+- Review consequential actions before dispatch. A cancelled or unconfirmed action may already have reached a server. Inspect the resulting state before retrying.
+
+[Security and reliability reviews](docs/audits.md) document the checks and remaining risks.

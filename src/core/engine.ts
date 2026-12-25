@@ -1,4 +1,13 @@
-import { chromium, type Browser, type Page, type Download } from "playwright";
+import { LiveView, revision, wake, type Observe } from "./live.js";
+import { plan } from "./planner.js";
+import {
+  chromium,
+  type Browser,
+  type Page,
+  type Download,
+  type Frame,
+  type JSHandle,
+} from "playwright";
 import { batch, validate, urlFor, type Step, type Expect } from "./commands.js";
 import {
   count,
@@ -12,7 +21,7 @@ import {
   clip,
   type Row,
 } from "./view.js";
-import { setTimeout as delay } from "node:timers/promises";
+
 import { z } from "zod";
 type View = {
   focus?: string;
@@ -100,7 +109,74 @@ export function flatten(nodes: Node[], assign: (key: string) => number): Row[] {
   for (const n of nodes) walk(n, "");
   return rows;
 }
+// Keep record keys in the renderer. Return only a change bit to Node.
+// A virtualized list can reuse exactly the same accessible controls for a new record.
+class RecordKeys {
+  private frames = new Map<Frame, JSHandle<() => boolean>>();
+  async reset() {
+    const old = this.frames;
+    this.frames = new Map();
+    await Promise.all(
+      Array.from(old.values(), (h) => h.dispose().catch(() => {})),
+    );
+  }
+  async changed(p: Page) {
+    const active = p.frames();
+    let changed = false;
+    for (const [frame, handle] of this.frames) {
+      if (!active.includes(frame)) {
+        this.frames.delete(frame);
+        await handle.dispose().catch(() => {});
+        changed = true;
+      }
+    }
+    await Promise.all(
+      active.map(async (frame) => {
+        const previous = this.frames.get(frame);
+        if (previous) {
+          try {
+            if (await previous.evaluate((refresh) => refresh())) changed = true;
+            return;
+          } catch {
+            // A frame may have navigated, disposing the old execution context.
+            changed = true;
+            this.frames.delete(frame);
+            await previous.dispose().catch(() => {});
+          }
+        }
+        const next = await frame.evaluateHandle(() => {
+          const fields = ["data-key", "data-id", "data-row-key", "data-row-id"];
+          const selector = fields.map((k) => "[" + k + "]").join(",");
+          let keys = new Map<Element, string>();
+          function refresh() {
+            const latest = new Map<Element, string>();
+            for (const node of document.querySelectorAll(selector)) {
+              latest.set(
+                node,
+                JSON.stringify(fields.map((k) => node.getAttribute(k))),
+              );
+            }
+            let recycled = false;
+            for (const [node, key] of keys) {
+              if (node.isConnected && latest.get(node) !== key) {
+                recycled = true;
+                break;
+              }
+            }
+            keys = latest;
+            return recycled;
+          }
+          refresh();
+          return refresh;
+        });
+        this.frames.set(frame, next);
+      }),
+    );
+    return changed;
+  }
+}
 class Memory {
+  keys = new RecordKeys();
   refs = new Map<string, number>();
   previous: string[] = [];
   previousRows: Row[] = [];
@@ -111,6 +187,58 @@ export class Engine {
   private current?: Page;
   private tabs = new WeakMap<Page, Memory>();
   private next = 0;
+  private cursors = 0;
+  private watches = new WeakMap<Page, LiveView>();
+  private observers = new Set<AbortController>();
+  private reader?: AbortController;
+  private async readOutsideQueue(raw: unknown, signal?: AbortSignal) {
+    const controller = (this.reader = new AbortController());
+    try {
+      const task = validate(raw);
+      if (task.op !== "parallel_read") return failed("Invalid read");
+      return await this.record(
+        task,
+        signal
+          ? AbortSignal.any([signal, controller.signal])
+          : controller.signal,
+      );
+    } catch {
+      return failed("Invalid read");
+    } finally {
+      this.reader = undefined;
+    }
+  }
+  async observe(s: Observe, signal: AbortSignal): Promise<Reply> {
+    const p = this.current;
+    if (!p || p.isClosed()) return failed("Open a page before observing");
+    const mem = this.tabs.get(p);
+    let view = this.watches.get(p);
+    if (!view) {
+      view = new LiveView(() => ++this.cursors);
+      this.watches.set(p, view);
+    }
+    const abort = new AbortController();
+    this.observers.add(abort);
+    try {
+      return await view.sample(
+        p,
+        s,
+        AbortSignal.any([signal, abort.signal]),
+        async () => {
+          const tree = (await p.ariaSnapshotJSON({ mode: "ai" })) as Node[];
+          return lines(
+            flatten(tree, (key) => mem?.refs.get(key) ?? 0),
+            s.focus,
+          );
+        },
+        () => this.current === p && this.tabs.get(p) === mem,
+      );
+    } catch {
+      return failed("Observation interrupted. Start a fresh observation.");
+    } finally {
+      this.observers.delete(abort);
+    }
+  }
   private tail = Promise.resolve();
   private history: {
     op: string;
@@ -139,6 +267,7 @@ export class Engine {
     if (!this.browser?.isConnected()) {
       this.browser = await chromium.launch({
         headless: !this.options.headed,
+        args: process.env.WEBPILOT_WEBMCP ? ["--enable-features=WebMCP"] : [],
         executablePath: process.env.WP_CHROMIUM,
       });
       const ctx = await this.browser.newContext({
@@ -148,7 +277,11 @@ export class Engine {
       ctx.on("page", (p) => {
         this.tabs.set(p, new Memory());
         p.on("framenavigated", (f) => {
-          if (f === p.mainFrame()) this.tabs.set(p, new Memory());
+          if (f === p.mainFrame()) {
+            this.watches.delete(p);
+            void this.tabs.get(p)?.keys.reset();
+            this.tabs.set(p, new Memory());
+          }
         });
       });
       this.current = await ctx.newPage();
@@ -160,15 +293,41 @@ export class Engine {
     return this.current;
   }
   async close() {
+    this.reader?.abort();
+    for (const c of this.observers) c.abort();
     await this.browser?.close();
     this.current = undefined;
     this.browser = undefined;
   }
   cancel() {
+    for (const c of this.observers) c.abort();
+    this.reader?.abort();
     this.generation++;
     this.active?.abort();
   }
-  request(raw: unknown, signal?: AbortSignal): Promise<Reply> {
+  request(
+    raw: unknown,
+    signal?: AbortSignal,
+    progress?: (index: number, op: string, status: string) => void,
+  ): Promise<Reply> {
+    if ((raw as { op?: unknown })?.op === "observe") {
+      try {
+        const s = validate(raw);
+        if (s.op === "observe")
+          return this.observe(s, signal ?? new AbortController().signal);
+      } catch {
+        return Promise.resolve(failed("Invalid observation"));
+      }
+    }
+    // Only isolated GET workers may bypass a busy input queue.
+    if (
+      (raw as { op?: unknown })?.op === "parallel_read" &&
+      this.current &&
+      !this.current.isClosed() &&
+      !this.reader &&
+      !signal?.aborted
+    )
+      return this.readOutsideQueue(raw, signal);
     const generation = this.generation;
     const run = async () => {
       if (generation !== this.generation || signal?.aborted)
@@ -187,6 +346,7 @@ export class Engine {
                 text: "Cancelled. Inspect state before retrying.",
               };
             const r = await this.record(step, abort.signal);
+            progress?.(log.length + 1, step.op, r.status);
             log.push(
               log.length + 1 + " " + step.op + " " + r.status + " " + r.text,
             );
@@ -253,7 +413,14 @@ export class Engine {
   }
   private async read(p: Page) {
     const mem = this.tabs.get(p)!;
-    const tree = (await p.ariaSnapshotJSON({ mode: "ai" })) as Node[];
+    const [tree, recycled] = await Promise.all([
+      p.ariaSnapshotJSON({ mode: "ai" }) as Promise<Node[]>,
+      mem.keys.changed(p),
+    ]);
+    if (recycled) {
+      mem.refs.clear();
+      mem.previousRows = [];
+    }
     if (this.tabs.get(p) !== mem)
       throw new Problem("Page changed. Take a new snapshot.");
     const refs = new Map<string, number>();
@@ -373,6 +540,63 @@ export class Engine {
     signal.throwIfAborted();
     const pages = p.context().pages();
     switch (s.op) {
+      case "observe":
+        return this.observe(s, signal);
+      case "execute":
+        return this.execute(
+          {
+            op: "fill_form",
+            groups: [
+              {
+                fields: Object.entries(s.fields).map(([label, value]) => ({
+                  label,
+                  value: typeof value === "object" ? value.select : value,
+                  kind:
+                    typeof value === "object"
+                      ? ("select" as const)
+                      : typeof value === "boolean"
+                        ? ("checkbox" as const)
+                        : ("text" as const),
+                })),
+                until: s.until,
+              },
+            ],
+            timeout: s.timeout,
+          },
+          signal,
+        );
+      case "fill_form":
+      case "parallel_read":
+      case "gesture":
+      case "drag":
+      case "site_call":
+      case "site_tools": {
+        const memory = this.tabs.get(p);
+        let pinned: Row[] | undefined;
+        return plan(
+          p,
+          s,
+          signal,
+          async (id) => {
+            if (s.op !== "fill_form") return this.ref(p, id);
+            pinned ??= await this.read(p);
+            const ref = pinned.find((row) => row.id === id)?.ref;
+            if (!ref) throw new Problem("Stale reference");
+            return p.getByRef(ref);
+          },
+          async () => {
+            if (
+              this.tabs.get(p) !== memory ||
+              (await memory!.keys.changed(p))
+            ) {
+              memory!.refs.clear();
+              memory!.previousRows = [];
+              throw Error("Page changed");
+            }
+          },
+          this.options.timeout ?? 5000,
+        );
+      }
       case "snapshot":
         return this.snapshot(p, s);
       case "tabs":
@@ -563,9 +787,21 @@ export class Engine {
       }
       if (check) {
         const end = deadline;
+        const stableMs =
+          s.stableMs ?? (typeof x === "string" && !navigation ? 300 : 0);
+        let since: number | undefined;
         do {
           signal.throwIfAborted();
-          if (download ? downloaded : await check())
+          const rev = await revision(p).catch(() => -1);
+          const matched = download ? downloaded : await check();
+          const now = performance.now();
+          if (matched) since ??= now;
+          else if (since !== undefined)
+            return {
+              status: "unconfirmed",
+              text: "The expected change disappeared. Inspect before retrying.",
+            };
+          if (since !== undefined && now - since >= stableMs && now <= end)
             return verified(
               download
                 ? "Download completed"
@@ -575,7 +811,15 @@ export class Engine {
                     ? new URL(p.url()).origin + new URL(p.url()).pathname
                     : "Condition met",
             );
-          await delay(20, undefined, { signal });
+          await wake(
+            p,
+            rev,
+            Math.min(
+              end - now,
+              since === undefined ? 65 : Math.min(20, stableMs - now + since),
+            ),
+            signal,
+          );
         } while (performance.now() < end);
         return {
           status: "unconfirmed",

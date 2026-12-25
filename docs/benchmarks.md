@@ -54,4 +54,4 @@ The last two commands read committed measurements. The live runner retains parti
 
 ## Tool discovery
 
-The default Webpilot MCP list contains 23 tools. Serializing just their names, descriptions and input schemas took 4,878 o200k_base tokens locally. The opt-in `--mcp --compact` list took 280 tokens for two tools, a 94% reduction in this specific serialization. The compact transport test guards against exceeding 600 tokens. A client may defer tool discovery or cache it. Each detailed `web_help` call adds its own cost. These counts are separate from the live results above, which used standard MCP.
+The default Webpilot MCP list contains 23 tools. Serializing just their names, descriptions and input schemas took 5,054 o200k_base tokens locally. The opt-in `--mcp --compact` list took 280 tokens for two tools, a 94% reduction in this specific serialization. The compact transport test guards against exceeding 600 tokens. A client may defer tool discovery or cache it. Each detailed `web_help` call adds its own cost. These counts are separate from the live results above, which used standard MCP.

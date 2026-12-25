@@ -8,16 +8,19 @@ import { join, resolve } from "node:path";
 import { getEncoding } from "js-tiktoken";
 const enc = getEncoding("o200k_base"),
   tok = (t) => enc.encode(t, [], []).length;
-const tasks = [
-  ["https://quotes.toscrape.com/", "Login", "login"],
-  [
-    "https://books.toscrape.com/",
-    "Travel",
-    "catalogue/category/books/travel_2/index.html",
-  ],
-  ["https://the-internet.herokuapp.com/", "Checkboxes", "checkboxes"],
-  ["https://playwright.dev/", "Get started", "docs/intro"],
-];
+import { forms, formTrial } from "./forms.mjs";
+const tasks = process.env.FORMS
+  ? forms
+  : [
+      ["https://quotes.toscrape.com/", "Login", "login"],
+      [
+        "https://books.toscrape.com/",
+        "Travel",
+        "catalogue/category/books/travel_2/index.html",
+      ],
+      ["https://the-internet.herokuapp.com/", "Checkboxes", "checkboxes"],
+      ["https://playwright.dev/", "Get started", "docs/intro"],
+    ];
 const exe = process.env.WP_CHROMIUM;
 if (!exe) throw Error("Set WP_CHROMIUM to the shared Chromium executable");
 const dir = mkdtempSync(join(tmpdir(), "wpbench-")),
@@ -41,6 +44,7 @@ const agent = async (...args) =>
   ).stdout;
 const clients = {};
 const names = ["Webpilot", "Playwright MCP", "Playwright CLI", "Agent Browser"];
+if (process.env.WP_BASELINE) names.push("Webpilot 2.1");
 const results = [];
 const out = process.env.RESULTS ?? "bench/latest.json";
 async function connect(name, command, args) {
@@ -57,6 +61,19 @@ async function connect(name, command, args) {
   return c;
 }
 async function trial(name, [url, label, path], round) {
+  if (process.env.FORMS) {
+    const row = await formTrial(name, [url, label, path], round, {
+      clients,
+      cli,
+      agent,
+      tok,
+      dir,
+    });
+    results.push(row);
+    console.log(JSON.stringify(row));
+    writeFileSync(out, JSON.stringify(results, null, 2) + "\n");
+    return;
+  }
   const expected = url + path;
   const t = performance.now();
   let calls = 0,
@@ -74,7 +91,7 @@ async function trial(name, [url, label, path], round) {
   try {
     const call = clients[name];
     let view, reply;
-    if (name === "Webpilot") {
+    if (name.startsWith("Webpilot")) {
       view = await get(
         call("web_navigate", {
           url,
@@ -116,7 +133,7 @@ async function trial(name, [url, label, path], round) {
       line?.match(/@(\d+) /)?.[1];
     if (!ref) throw Error("Link missing " + view.slice(0, 140));
     stage = "click";
-    if (name === "Webpilot")
+    if (name.startsWith("Webpilot"))
       reply = await get(
         call("web_click", {
           elementId: Number(ref),
@@ -170,7 +187,7 @@ async function trial(name, [url, label, path], round) {
   console.log(JSON.stringify(row));
   writeFileSync(out, JSON.stringify(results, null, 2) + "\n");
 }
-let wp, mcp;
+let wp, mcp, baseline;
 try {
   writeFileSync(
     join(dir, "config.json"),
@@ -198,6 +215,15 @@ try {
     "--timeout-action",
     "20000",
   ]);
+  if (process.env.WP_BASELINE) {
+    baseline = await connect("Webpilot 2.1", process.execPath, [
+      resolve(process.env.WP_BASELINE),
+      "--mcp",
+      "--timeout",
+      "20000",
+    ]);
+    await clients["Webpilot 2.1"]("web_snapshot", {});
+  }
   await cli("open", "about:blank", "--config=config.json");
   await agent("--executable-path", exe, "open", "about:blank");
   await clients[names[0]]("web_snapshot", {});
@@ -209,6 +235,7 @@ try {
 } finally {
   await Promise.allSettled([
     wp?.close(),
+    baseline?.close(),
     mcp?.close(),
     cli("close"),
     agent("close"),

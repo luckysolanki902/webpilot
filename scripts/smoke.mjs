@@ -1,0 +1,48 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+const dir = mkdtempSync(join(tmpdir(), "wp-install-"));
+const version = JSON.parse(readFileSync("package.json", "utf8")).version;
+try {
+  const [{ filename }] = JSON.parse(
+    execFileSync(
+      "npm",
+      ["pack", "--ignore-scripts", "--json", "--pack-destination", dir],
+      { encoding: "utf8" },
+    ),
+  );
+  execFileSync(
+    "npm",
+    [
+      "install",
+      "--prefix",
+      dir,
+      "--ignore-scripts",
+      "--no-fund",
+      "--no-audit",
+      join(dir, filename),
+    ],
+    { cwd: dir },
+  );
+  for (const name of ["webpilot", "wpilot"]) {
+    const bin = join(dir, "node_modules", ".bin", name);
+    assert.equal(
+      execFileSync(bin, ["--version"], { cwd: dir, encoding: "utf8" }).trim(),
+      version,
+    );
+    const reply = JSON.parse(
+      execFileSync(bin, ["--agent"], {
+        cwd: dir,
+        input: '{"op":"stats"}\n',
+        encoding: "utf8",
+        timeout: 15000,
+      }),
+    );
+    assert.equal(reply.status, "ok");
+    assert.equal(JSON.parse(reply.text).actions, 0);
+  }
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

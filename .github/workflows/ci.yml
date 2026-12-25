@@ -24,6 +24,7 @@ jobs:
           - {check: browser, node: 22}
           - {check: browser, node: 24}
           - {check: latency, node: 24}
+          - {check: assurance, node: 24}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -45,14 +46,19 @@ jobs:
         run: |
           npm audit --audit-level=high
           npm audit --omit=dev --audit-level=moderate
-      - if: matrix.check == 'browser' || matrix.check == 'latency'
+          npm audit --prefix bench --audit-level=high
+      - if: matrix.check == 'browser' || matrix.check == 'latency' || matrix.check == 'assurance'
         run: |
           npm run build
           npx --no-install playwright install --with-deps chromium --only-shell
       - if: matrix.check == 'browser'
-        run: npx --no-install vitest run tests/e2e/browser.test.ts tests/e2e/transport.test.ts
+        run: npx --no-install vitest run tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts
       - if: matrix.check == 'latency'
         run: |
           for run in 1 2 3; do
             npm run perf
           done
+      - if: matrix.check == 'assurance'
+        run: |
+          npm run coverage
+          npm run smoke

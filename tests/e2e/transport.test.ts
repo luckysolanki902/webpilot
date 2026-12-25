@@ -64,6 +64,19 @@ test("stdio tool contracts and error handling", async () => {
   try {
     const tools = (await c.listTools()).tools.map((t) => t.name);
     expect(tools).toContain("web_run");
+    for (const name of [
+      "fill_form",
+      "parallel_read",
+      "gesture",
+      "site_call",
+      "site_tools",
+      "drag",
+    ])
+      expect(tools).toContain("web_" + name);
+    expect(
+      (await c.callTool({ name: "web_fill_form", arguments: { groups: [] } }))
+        .isError,
+    ).toBe(true);
     expect(tools).not.toContain("web_eval");
     expect(
       (await c.callTool({ name: "web_click", arguments: { elementId: -1 } }))

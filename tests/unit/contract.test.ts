@@ -227,3 +227,18 @@ test("recovery never opts in silently", () => {
   ).toThrow();
   expect(() => validate({ op: "snapshot", budget: 80, full: true })).toThrow();
 });
+test("stability option is validated before actions", () => {
+  expect(
+    validate(parse(split("click @1 --expect Done --stable-ms 500"))),
+  ).toMatchObject({ stableMs: 500 });
+  expect(() => validate({ op: "click", elementId: 1, stableMs: 20 })).toThrow();
+  expect(() =>
+    validate({
+      op: "click",
+      elementId: 1,
+      stableMs: 900,
+      expect: "Done",
+      timeout: 500,
+    }),
+  ).toThrow();
+});
