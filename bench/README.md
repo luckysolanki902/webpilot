@@ -2,7 +2,7 @@
 
 Give four clients the same six tasks in Chromium. Keep the failures. Find out whether the answer changes when you count only the controls the client needs to act.
 
-[Maintainer run and raw trials](results/2.2.1) · [Submit an independent run](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml) · [Older development runs](../docs/live.md#live-comparisons)
+[macOS run](results/2.2.1) · [Linux run](results/2.2.1-linux) · [Submit an independent run](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml) · [Older development runs](../docs/live.md#live-comparisons)
 
 [Download the offline explorer](https://github.com/luckysolanki902/webpilot/raw/refs/heads/main/bench/results/2.2.1/explore.html) and open the file in a browser. Switch sites to inspect individual trials.
 
@@ -33,6 +33,7 @@ Recompute a table or rebuild the interactive view from the three JSON files. Bot
 
 ```sh
 node bench/compare.mjs report bench/results/2.2.1
+node bench/compare.mjs report bench/results/2.2.1-linux
 node bench/explore.mjs bench/results/2.2.1
 ```
 
@@ -55,4 +56,4 @@ Each suite starts one session per client before timing. Sessions persist across 
 
 Use the [replication form](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml). Include the untouched JSON files and generated table, even when another tool wins. Share a public workflow run if possible. Omit credentials, raw page contents, logs containing private data and local paths. Flag affiliation and adapter changes. To propose a faster client configuration, report both configurations on the same machine.
 
-The checked-in sample is a project-run measurement. Independent results belong in separate linked records with the operator, revision and environment disclosed. Never pool runs across machines or silently replace earlier results.
+Both checked-in samples were run by the project. Independent results belong in separate linked records with the operator, revision and environment disclosed. Never pool runs across machines or silently replace earlier results.

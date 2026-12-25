@@ -119,7 +119,7 @@ For scripts that make decisions between steps, use [JSON Lines or a persistent C
 
 **How much text does an agent need to find one link?** In our Webpilot 2.2.1 run, the median navigation reply contained 54 tokens. Keeping only the matched link reduced it to 5. Try the same filter on every client below.
 
-[Reproduce the comparison](https://github.com/luckysolanki902/webpilot/tree/main/bench) · [Inspect 96 raw trials](https://github.com/luckysolanki902/webpilot/tree/main/bench/results/2.2.1) · [Share an independent run](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml)
+[Reproduce the comparison](https://github.com/luckysolanki902/webpilot/tree/main/bench) · [macOS trials](https://github.com/luckysolanki902/webpilot/tree/main/bench/results/2.2.1) · [Linux trials](https://github.com/luckysolanki902/webpilot/tree/main/bench/results/2.2.1-linux) · [Share an independent run](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml)
 
 | Client | Passed | Navigation reply tokens | Matched link tokens | Navigation ms | Form ms |
 |---|---:|---:|---:|---:|---:|
@@ -130,7 +130,9 @@ For scripts that make decisions between steps, use [JSON Lines or a persistent C
 
 All four clients passed 16 URL checks and eight form trials across six public sites. Webpilot had the lowest median navigation time in this run. Agent Browser filled forms 16 ms faster at the median. Their navigation order reversed in the [earlier run](https://github.com/luckysolanki902/webpilot/blob/main/docs/live.md#live-comparisons).
 
-The table shows medians from scripted warm sessions on one Mac. Reply counts depend on adapter settings and include selected lines from file-backed snapshots. Matched link counts omit verification. Neither measure includes requests, images or model inference. The sample is too small to establish long-term reliability.
+The table shows medians from scripted warm sessions on one Mac. A [second project run on Linux](https://github.com/luckysolanki902/webpilot/actions/runs/51815247933) reproduced all 96 passes and the same median token counts. Times changed substantially. Webpilot navigated in 193.5 ms versus Agent Browser’s 204.5 ms. Agent Browser filled forms in 207.5 ms versus Webpilot’s 255.5 ms.
+
+Reply counts depend on adapter settings and include selected lines from file-backed snapshots. Matched link counts omit verification. Neither measure includes requests, images or model inference. The sample is too small to establish long-term reliability.
 
 **Repeated observation** was measured separately against 2.1. On an unchanged Selenium form, a read took 0.58 ms at the median, down from 3.43 ms in 2.1. After a checkbox changed, both versions took about 3.7 ms. Version 2.1 had slightly lower end-to-end navigation and form medians.
 
