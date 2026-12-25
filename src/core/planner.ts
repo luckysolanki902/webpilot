@@ -107,7 +107,7 @@ export async function plan(
   s: Operation,
   signal: AbortSignal,
   resolve: Resolve,
-  guard: () => Promise<void>,
+  guard: (pinnedOnly?: boolean) => Promise<void>,
   fallback: number,
 ): Promise<Reply> {
   const end = performance.now() + (("timeout" in s && s.timeout) || fallback);
@@ -150,7 +150,7 @@ export async function plan(
   const handles: ElementHandle[] = [];
   let attempted = 0,
     done = 0;
-  let path: "cdp" | "playwright" = "playwright";
+  let path: "batch" | "cdp" | "playwright" = "playwright";
   const report = () =>
     JSON.stringify({
       completed: done,
@@ -187,9 +187,9 @@ export async function plan(
           tick,
           guard,
           wait,
-          () => {
-            path = "cdp";
-            attempted++;
+          (batchCount) => {
+            path = batchCount === undefined ? "cdp" : "batch";
+            attempted = batchCount ?? attempted + 1;
           },
           signal,
         ))
@@ -197,6 +197,7 @@ export async function plan(
         done = attempted;
         return success(report());
       }
+      path = "playwright";
       const locators: Locator[] = [];
       for (const f of fields) {
         const loc = f.elementId

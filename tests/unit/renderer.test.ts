@@ -1,7 +1,7 @@
 // Exercise the renderer state machine synchronously, including state changes
 // between focus, beforeinput and input. Chromium event parity is tested in e2e.
 import { afterEach, expect, test, vi } from "vitest";
-import { prepare } from "../../src/core/fast";
+import { prepare, synchronousBatch } from "../../src/core/fast";
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -138,4 +138,57 @@ test("chooses fallback only for unsupported surfaces and rejects invalid targets
   control.readOnly = false;
   doc.getElementsByName.mockReturnValue([control, control]);
   expect(start).toThrow();
+});
+
+test.each([
+  "unsupported",
+  "other origin",
+  "busy",
+  "expired",
+  "cancel",
+  "focus",
+  "refused",
+  "untrusted",
+  "success",
+])("synchronous batch handles %s and cleans up listeners", (mode) => {
+  const { control, doc, listeners } = fixture();
+  const origin = "https://fixture.test";
+  Object.assign(location, { origin });
+  vi.stubGlobal("InputEvent", class {});
+  const edit = vi.fn(() => {
+    if (mode === "refused") return false;
+    control.value = "Ada";
+    listeners.get("input")!({
+      target: control,
+      isTrusted: mode !== "untrusted",
+    });
+    return true;
+  });
+  Object.assign(doc, {
+    queryCommandSupported: () => mode !== "unsupported",
+    execCommand: edit,
+  });
+  Object.assign(control, {
+    busy: mode === "busy",
+    dispatchEvent: () => {
+      if (mode === "focus") doc.activeElement = null;
+      return mode !== "cancel";
+    },
+  });
+  const reply = synchronousBatch.call(
+    prepare,
+    [{ fieldName: "name", value: "Ada" }],
+    mode === "other origin" ? "https://other.test" : origin,
+    mode === "expired" ? 0 : 2000,
+  );
+  expect(listeners.size).toBe(0);
+  if (mode === "unsupported" || mode === "busy") expect(reply).toBeNull();
+  else
+    expect(reply).toEqual({
+      ok: mode === "success",
+      attempted: ["expired", "other origin"].includes(mode) ? 0 : 1,
+    });
+  expect(edit).toHaveBeenCalledTimes(
+    ["success", "untrusted", "refused"].includes(mode) ? 1 : 0,
+  );
 });

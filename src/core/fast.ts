@@ -111,7 +111,15 @@ export function prepare(fields: Field[]) {
   function protect(e: Event) {
     if (e.target !== target || !intact()) e.preventDefault();
   }
-  return function (index: number) {
+  return function (index: number, checkOnly = false) {
+    if (checkOnly)
+      return (
+        target === nodes[index] &&
+        document.activeElement === target &&
+        intact() &&
+        valid(index) &&
+        !nodes.some((node) => node.closest('[aria-busy="true" i]'))
+      );
     window.removeEventListener("beforeinput", protect, true);
     window.removeEventListener("input", observe, true);
     if (index < 0) return true;
@@ -134,6 +142,50 @@ export function prepare(fields: Field[]) {
     window.addEventListener("input", observe, true);
     return true;
   };
+}
+
+// Sent as a fixed CDP function declaration. This path requires an explicit
+// origin grant and immediate verification. No automatic replay after edits.
+export function synchronousBatch(
+  this: typeof prepare,
+  fields: Field[],
+  origin: string,
+  timeout: number,
+) {
+  const deadline = performance.now() + timeout;
+  let attempted = 0;
+  let step: ReturnType<typeof prepare> = null;
+  try {
+    if (location.origin !== origin) return { ok: false, attempted };
+    if (!document.queryCommandSupported("insertText")) return null;
+    step = this(fields);
+    if (!step) return null;
+    for (const [i, field] of fields.entries()) {
+      if (!step(i)) return attempted ? { ok: false, attempted } : null;
+      const node = document.activeElement;
+      if (!node || performance.now() >= deadline) throw Error();
+      attempted++;
+      const event = new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data: field.value,
+        cancelable: true,
+        bubbles: true,
+        composed: true,
+      });
+      if (
+        !node.dispatchEvent(event) ||
+        !step(i, true) ||
+        performance.now() >= deadline ||
+        !document.execCommand("insertText", false, field.value)
+      )
+        throw Error();
+    }
+    return { ok: step(fields.length), attempted };
+  } catch {
+    return { ok: false, attempted };
+  } finally {
+    step?.(-1);
+  }
 }
 
 // A session belongs to one tab, never a pool. The compiled driver belongs
@@ -166,8 +218,50 @@ async function attach(page: Page): Promise<Driver> {
     throw error;
   }
 }
-async function driver(page: Page) {
-  const entry = drivers.get(page) ?? (await attach(page));
+// Coalesce concurrent pool initialization with the first caller. Failed
+// setup is never cached. The per-document function carries no user data.
+const attaching = new WeakMap<Page, Promise<Driver>>();
+const preparing = new WeakMap<
+  Page,
+  Promise<Awaited<ReturnType<typeof compile>>>
+>();
+function connection(page: Page) {
+  const entry = drivers.get(page);
+  if (entry) return Promise.resolve(entry);
+  let pending = attaching.get(page);
+  if (!pending) {
+    pending = attach(page).finally(() => attaching.delete(page));
+    attaching.set(page, pending);
+  }
+  return pending;
+}
+function driver(page: Page) {
+  let task = preparing.get(page);
+  if (!task) {
+    task = compile(page).finally(() => preparing.delete(page));
+    preparing.set(page, task);
+  }
+  return task;
+}
+const synchronous = new WeakMap<Page, readonly string[]>();
+export function warm(
+  page: Page,
+  origins: readonly string[] | undefined,
+  pooled: boolean,
+) {
+  if (origins?.length) synchronous.set(page, origins);
+  // Attach as the tab opens. In a single session, defer compiling the
+  // document driver until needed to keep ordinary navigations lightweight.
+  void connection(page).catch(() => {});
+  if (!pooled && !origins?.length) return;
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame() && /^https?:/.test(frame.url())) {
+      queueMicrotask(() => void driver(page).catch(() => {}));
+    }
+  });
+}
+async function compile(page: Page) {
+  const entry = await connection(page);
   const { session, frameId, revision } = entry;
   if (!entry.prepareId) {
     const { executionContextId } = await session.send(
@@ -175,7 +269,12 @@ async function driver(page: Page) {
       { frameId, worldName: "webpilot.fields" },
     );
     const { result } = await session.send("Runtime.evaluate", {
-      expression: "(" + prepare.toString() + ")",
+      expression:
+        "Object.assign((" +
+        prepare.toString() +
+        "),{batch:(" +
+        synchronousBatch.toString() +
+        ")})",
       contextId: executionContextId,
     });
     if (
@@ -202,9 +301,9 @@ export async function fastForm(
   page: Page,
   form: Form,
   tick: () => number,
-  guard: () => Promise<void>,
+  guard: (pinnedOnly?: boolean) => Promise<void>,
   wait: (check: () => Promise<boolean>, stable: number) => Promise<void>,
-  attempting: () => void,
+  attempting: (batchCount?: number) => void,
   signal: AbortSignal,
 ) {
   const [group] = form.groups;
@@ -248,10 +347,43 @@ export async function fastForm(
     tick();
     const [{ session, prepareId, current }] = await Promise.all([
       driver(page),
-      guard(),
+      guard(true),
     ]);
     tick();
     if (!current()) throw Error();
+    const origins = synchronous.get(page);
+    if (
+      origins &&
+      form.stableMs === 0 &&
+      origins.includes(new URL(page.url()).origin)
+    ) {
+      // In case of disconnect the number of dispatched fields is unknown.
+      const timeout = tick();
+      attempting(fields.length);
+      const response = await session.send("Runtime.callFunctionOn", {
+        objectId: prepareId,
+        functionDeclaration:
+          "function(fields,origin,timeout){return this.batch(fields,origin,timeout)}",
+        arguments: [
+          { value: fields },
+          { value: new URL(page.url()).origin },
+          { value: timeout },
+        ],
+        returnByValue: true,
+      });
+      if (response.exceptionDetails) throw Error();
+      const state = response.result.value;
+      if (state !== null) {
+        attempting(state.attempted);
+        tick();
+        if (!state.ok || !current()) throw Error();
+        await guard(true);
+        if (!current()) throw Error();
+        tick();
+        return true;
+      }
+      attempting(0);
+    }
     const objectGroup = "webpilot.form";
     let armed = false;
     let objectId: string | undefined;
@@ -299,7 +431,7 @@ export async function fastForm(
         tick();
         const [matched] = await Promise.all([
           batchStep(fields.length),
-          guard(),
+          guard(true),
         ]);
         tick();
         if (!current()) throw Error();

@@ -1,6 +1,13 @@
 import { getEncoding } from "js-tiktoken";
 let encoder: ReturnType<typeof getEncoding> | undefined;
 export function count(s: string) {
+  // Avoid quadratic BPE merges on pathological page output. UTF-8 byte
+  // length is an upper bound for the byte-level tokenizer.
+  if (
+    s.length > 65536 ||
+    /[\p{L}\p{M}]{256}|[^\s\p{L}\p{N}]{256}|\s{256}/u.test(s)
+  )
+    return Buffer.byteLength(s);
   return (encoder ??= getEncoding("o200k_base")).encode(s, [], []).length;
 }
 export function clip(s: string, max: number) {

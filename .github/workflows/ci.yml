@@ -44,6 +44,8 @@ jobs:
           npm run build
           npm run verify:package
           test "$(node dist/index.js --version)" = "$(node -p "require('./package.json').version")"
+      - if: matrix.check == 'contracts' && matrix.node == 24
+        run: bash scripts/python-package.sh
       - if: matrix.check == 'dependencies'
         run: |
           npm audit --audit-level=high
@@ -54,7 +56,7 @@ jobs:
           npm run build
           npx --no-install playwright install --with-deps chromium --only-shell
       - if: matrix.check == 'browser'
-        run: npx --no-install vitest run tests/e2e/fast.test.ts tests/e2e/agents.test.mjs tests/e2e/service.test.ts tests/e2e/sdk.test.ts tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts
+        run: npx --no-install vitest run tests/e2e/navigation.test.ts tests/e2e/batch.test.ts tests/e2e/fast.test.ts tests/e2e/agents.test.mjs tests/e2e/service.test.ts tests/e2e/sdk.test.ts tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts
       - if: matrix.check == 'latency'
         run: |
           for run in 1 2 3; do
@@ -69,6 +71,8 @@ jobs:
         run: |
           WAVES=25 node scripts/load.mjs
           WAVES=12 CONCURRENCY=4 node scripts/load31.mjs
+          SYNC_FORMS=1 BROWSERS=4 WAVES=10 CONCURRENCY=8 node scripts/load31.mjs
+          BURST=1 REPEATS=5 SYNC_FORMS=1 BROWSERS=4 WAVES=10 CONCURRENCY=8 node scripts/load31.mjs
       - if: matrix.check == 'container'
         run: |
           docker build -t webpilot:ci .

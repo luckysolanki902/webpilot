@@ -1,4 +1,6 @@
-FROM node:22-bookworm-slim AS compile
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
+
+FROM base AS compile
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.json ./
 RUN npm ci --ignore-scripts
@@ -6,7 +8,7 @@ COPY scripts/build.mjs scripts/
 COPY src src
 RUN npm run build
 
-FROM node:22-bookworm-slim
+FROM base
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/browsers NODE_ENV=production
 WORKDIR /app
 COPY package.json package-lock.json ./

@@ -1,9 +1,33 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "webpilot-cli-client"
-version = "3.0.0"
+version = "3.1.0"
 requires-python = ">=3.10"
-description = "Python client for the local Webpilot workflow service"
+description = "Run Chromium workflows from Python through the local Webpilot service. Get structured results for each step with no Python runtime dependencies."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "luckysolanki902"}]
+keywords = ["webpilot", "chromium", "browser-automation", "playwright", "ai-agents"]
+classifiers = [
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Internet :: WWW/HTTP",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/luckysolanki902/webpilot"
+Documentation = "https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md"
+Source = "https://github.com/luckysolanki902/webpilot/tree/main/python"
+Issues = "https://github.com/luckysolanki902/webpilot/issues"
+Security = "https://github.com/luckysolanki902/webpilot/blob/main/SECURITY.md"
+
+[tool.setuptools]
+packages = ["webpilot"]
+
+[tool.setuptools.package-data]
+webpilot = ["py.typed"]

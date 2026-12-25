@@ -7,7 +7,16 @@ import { BrowserPool } from "../dist/sdk.js";
 const capacity = Number(process.env.CONCURRENCY ?? 4);
 const waves = Number(process.env.WAVES ?? 12);
 assert.ok(Number.isInteger(waves) && waves >= 1 && waves <= 1000);
-const pool = new BrowserPool({ capacity, timeout: 15000 });
+const batch = process.env.SYNC_FORMS === "1";
+const burst = process.env.BURST === "1";
+const repeats = Number(process.env.REPEATS ?? 1);
+assert.ok(
+  Number.isInteger(repeats) &&
+    repeats >= 1 &&
+    repeats <= 100 &&
+    (burst || repeats === 1),
+);
+const browserCount = Number(process.env.BROWSERS ?? 1);
 const server = createServer((req, res) => {
   const id = req.url.slice(1);
   if (!/^job-\d+$/.test(id)) return res.writeHead(404).end();
@@ -31,13 +40,20 @@ const server = createServer((req, res) => {
         }, 30);
       };
       document.querySelector('button').onclick = () => {
-        main.textContent = JSON.stringify([localStorage.owner, ...new FormData(form).values(), events]);
+        main.textContent = JSON.stringify([localStorage.owner, ...new FormData(form).values(), events.splice(0)]);
       };
     </script>`);
 });
 server.listen(0, "127.0.0.1");
 await once(server, "listening");
 const origin = "http://127.0.0.1:" + server.address().port;
+
+const pool = new BrowserPool({
+  capacity,
+  browserCount,
+  timeout: 15000,
+  synchronousFormOrigins: batch ? [origin] : [],
+});
 
 // Sample only PID, parent PID and resident KiB. Summed RSS can count shared
 // pages more than once. This includes Node and its Chromium descendants.
@@ -84,10 +100,10 @@ const fast = [],
   node = [];
 let missing = 0,
   invalid = 0;
-async function exercise(session, number) {
+async function exercise(session, number, ready) {
   const id = "job-" + number;
-  const fallback = number % 8 === 2;
-  const negative = number % 8 === 1;
+  const fallback = !burst && number % 8 === 2;
+  const negative = !burst && number % 8 === 1;
   await session.open(origin + "/" + id, { snapshot: false });
   const read = async () =>
     (await session.extract({ selector: "main", full: true })).text;
@@ -102,62 +118,90 @@ async function exercise(session, number) {
     });
     assert.equal(await read(), expected);
   }
-  const first = "buyer-" + id;
-  const mail = negative ? "invalid" : id + "@example.org";
-  const memo = "Δ-" + id;
-  const fields = [
-    { fieldName: "first", value: first },
-    { fieldName: "mail", value: mail },
-    { fieldName: "memo", value: memo },
-  ];
-  const command = {
-    op: "fill_form",
-    fast: true,
-    stableMs: 0,
-    groups: [{ fields }],
-  };
-  if (negative) {
-    // A missing late field must fail before dispatch. A real invalid email
-    // must stop writes before the textarea. Inspect verifies both event logs.
-    await assert.rejects(
-      session.request({
-        ...command,
-        groups: [{ fields: [fields[0], { fieldName: "absent", value: "x" }] }],
-      }),
-      { code: "FAILED" },
-    );
-    await inspect(["", "", ""], []);
-    missing++;
-    await assert.rejects(session.request(command), { code: "UNCONFIRMED" });
-    invalid++;
-  } else {
-    if (fallback) {
-      fields.push({ fieldName: "agree", kind: "checkbox", value: true });
-      command.groups[0].until = ["accepted"];
-      command.stableMs = 50;
-    }
-    const t = performance.now();
-    const reply = await session.request(command);
-    (fallback ? dynamic : fast).push(performance.now() - t);
-    assert.equal(reply.status, "verified");
-    assert.equal(JSON.parse(reply.text).path, fallback ? "playwright" : "cdp");
-    if (fallback)
-      assert.equal(
-        (await session.extract({ selector: "output", full: true })).text,
-        "accepted",
+  for (let iteration = 0; iteration < repeats; iteration++) {
+    const unique = iteration === 0 ? id : id + "-" + iteration;
+    const first = "buyer-" + unique;
+    const mail = negative ? "invalid" : unique + "@example.org";
+    const memo = "Δ-" + unique;
+    const fields = [
+      { fieldName: "first", value: first },
+      { fieldName: "mail", value: mail },
+      { fieldName: "memo", value: memo },
+    ];
+    const command = {
+      op: "fill_form",
+      fast: true,
+      stableMs: 0,
+      groups: [{ fields }],
+    };
+    if (negative) {
+      // A missing late field must fail before dispatch. A real invalid email
+      // must stop writes before the textarea. Inspect verifies both event logs.
+      await assert.rejects(
+        session.request({
+          ...command,
+          groups: [
+            { fields: [fields[0], { fieldName: "absent", value: "x" }] },
+          ],
+        }),
+        { code: "FAILED" },
       );
+      await inspect(["", "", ""], []);
+      missing++;
+      await assert.rejects(session.request(command), { code: "UNCONFIRMED" });
+      invalid++;
+    } else {
+      if (fallback) {
+        fields.push({ fieldName: "agree", kind: "checkbox", value: true });
+        command.groups[0].until = ["accepted"];
+        command.stableMs = 50;
+      }
+      if (burst) await ready(iteration);
+      const t = performance.now();
+      const reply = await session.request(command);
+      (fallback ? dynamic : fast).push(performance.now() - t);
+      assert.equal(reply.status, "verified");
+      assert.equal(
+        JSON.parse(reply.text).path,
+        fallback ? "playwright" : batch ? "batch" : "cdp",
+      );
+      if (fallback)
+        assert.equal(
+          (await session.extract({ selector: "output", full: true })).text,
+          "accepted",
+        );
+    }
+    await inspect(
+      [first, mail, negative ? "" : memo, ...(fallback ? ["on"] : [])],
+      fields.slice(0, negative ? 2 : fields.length).map((f) => f.fieldName),
+    );
   }
-  await inspect(
-    [first, mail, negative ? "" : memo, ...(fallback ? ["on"] : [])],
-    fields.slice(0, negative ? 2 : fields.length).map((f) => f.fieldName),
-  );
 }
 const start = performance.now();
 try {
   for (let wave = 0; wave < waves; wave++) {
+    // Burst exercises simultaneous dispatch on all pages. The default mixed
+    // run overlaps form actions with navigation, validation and teardown.
+    const gates = Array.from({ length: repeats }, () => {
+      const gate = Promise.withResolvers();
+      gate.promise.catch(() => {});
+      return { ...gate, arrived: 0 };
+    });
+    function ready(iteration) {
+      const gate = gates[iteration];
+      if (++gate.arrived === capacity) gate.resolve();
+      return gate.promise;
+    }
     const pending = Array.from({ length: capacity }, async (_, i) => {
       const t = performance.now();
-      await pool.use((session) => exercise(session, wave * capacity + i));
+      try {
+        await pool.use((session) =>
+          exercise(session, wave * capacity + i, ready),
+        );
+      } catch (error) {
+        for (const gate of gates) gate.reject(error);
+        throw error;
+      }
       jobs.push(performance.now() - t);
     });
     assert.equal(pool.active, capacity);
@@ -179,12 +223,16 @@ try {
 assert.equal(pool.active, 0);
 await assert.rejects(pool.acquire(), { code: "CLOSED" });
 assert.equal(jobs.length, waves * capacity);
-assert.equal(jobs.length, fast.length + dynamic.length + invalid);
+assert.equal(jobs.length * repeats, fast.length + dynamic.length + invalid);
 assert.equal(invalid, missing);
 console.log(
   JSON.stringify({
     capacity,
+    browserCount,
+    mode: batch ? "batch" : "cdp",
+    workload: burst ? "burst" : "mixed",
     waves,
+    repeats,
     elapsedMs: Math.round(performance.now() - start),
     verifiedJobs: jobs.length,
     overflowRejected: waves,
