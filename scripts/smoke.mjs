@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -25,6 +25,33 @@ try {
       join(dir, filename),
     ],
     { cwd: dir },
+  );
+  writeFileSync(
+    join(dir, "app.mts"),
+    `
+    import { Webpilot, browserTool } from "webpilot-cli";
+    import { serve } from "webpilot-cli/service";
+    async function read(browser: Webpilot) {
+      await browser.open("https://example.com");
+      return browser.extract({ format: "text" });
+    }
+    browserTool({ docs: async () => "ok" });
+    void serve;
+  `,
+  );
+  execFileSync(
+    process.execPath,
+    [
+      join(process.cwd(), "node_modules/typescript/bin/tsc"),
+      "--strict",
+      "--module",
+      "nodenext",
+      "--target",
+      "es2022",
+      "--noEmit",
+      "app.mts",
+    ],
+    { cwd: dir, stdio: "inherit", timeout: 60000 },
   );
   const app = execFileSync(
     process.execPath,
