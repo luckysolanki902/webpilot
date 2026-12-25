@@ -44,7 +44,7 @@ export function allowed(raw: string, hosts: Set<string>) {
   }
 }
 // Resolve each tunnel once and connect to the vetted IP, never the name.
-export async function gateway(hosts: Set<string>) {
+export async function gateway(hosts: Set<string>, socketPath?: string) {
   const sockets = new Set<Socket>();
   const track = (s: Socket) => {
     sockets.add(s);
@@ -87,12 +87,13 @@ export async function gateway(hosts: Set<string>) {
       s.destroy();
     }
   });
-  proxy.listen(0, "127.0.0.1");
+  if (socketPath) proxy.listen(socketPath);
+  else proxy.listen(0, "127.0.0.1");
   await once(proxy, "listening");
   const addr = proxy.address();
-  if (!addr || typeof addr === "string") throw Error();
+  if (!addr) throw Error();
   return {
-    server: "http://127.0.0.1:" + addr.port,
+    server: typeof addr === "string" ? addr : "http://127.0.0.1:" + addr.port,
     close() {
       proxy.close();
       for (const s of sockets) s.destroy();

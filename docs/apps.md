@@ -1,18 +1,31 @@
 # Webpilot 3 application guide
 
-Version 3 is a candidate on this branch. The public npm release may still be 2.x. Keep the CLI package name. Node 22.13+ or 24 and ESM are required. The package root now imports the SDK without opening stdin. Use the installed binaries for shell automation. Code that previously launched the file returned by require.resolve("webpilot-cli") must resolve "webpilot-cli/cli" instead.
+Node 22.13+ or 24 and ESM are required. The package root now imports the SDK without opening stdin. Use the installed binaries for shell automation. Code that previously launched the file returned by require.resolve("webpilot-cli") must resolve "webpilot-cli/cli" instead.
 
-## Install the candidate
-
-From the checkout, run the following commands. Install the resulting tarball in the consuming Node project using npm install with the local tarball path. In the app, run npx wpilot install once during provisioning. Use npx wpilot doctor to check the browser. Neither command runs automatically during npm install.
+## Install
 
 ```sh
-npm ci --ignore-scripts
-npm run build
-node dist/index.js install
-node dist/index.js doctor
-npm pack --ignore-scripts
+npm install webpilot-cli@3
+npx wpilot install
+npx wpilot doctor
 ```
+
+For hosting, start with [a separate networkless worker per tenant](../deploy/README.md). The SDK below is for trusted code.
+
+## Known forms
+
+Skip rendering a semantic snapshot when your application already knows the next control. Use the HTML name attribute for exact field matching. The normal form verification window is 100 ms. Choose zero only for immediate readback on synchronous forms. A delayed validation failure can then arrive after the result.
+
+```js
+await browser.open(url, {snapshot: false});
+await browser.request({
+  op: "fill_form",
+  stableMs: 0,
+  groups: [{fields: [{fieldName: "customer.email", value: "demo@example.org"}]}]
+});
+```
+
+Use exactly one of fieldName, label or elementId per field. Field names accept 1–128 ASCII letters, digits, underscores, periods, colons or hyphens. Independent lookups overlap. Writes remain sequential and never submit the form.
 
 The installer uses the bundled Playwright CLI to download its matching headless Chromium. A custom WP_CHROMIUM executable takes precedence at launch. For headed sessions install the full Chromium build. The doctor command checks a basic launch. Test the sandboxed service separately.
 

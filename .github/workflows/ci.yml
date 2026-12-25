@@ -71,3 +71,6 @@ jobs:
         run: |
           docker build -t webpilot:ci .
           docker run --init --rm webpilot:ci node dist/index.js doctor
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/microsoft/playwright/v1.66.1/utils/docker/seccomp_profile.json -o "$RUNNER_TEMP/seccomp.json"
+          echo "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849  $RUNNER_TEMP/seccomp.json" | sha256sum -c -
+          IMAGE=webpilot:ci SECCOMP="$RUNNER_TEMP/seccomp.json" bash deploy/check.sh

@@ -20,7 +20,7 @@ When a click matters, tell Webpilot what success looks like. For example, `click
 
 ## Build an app with Webpilot 3
 
-This branch previews the 3.0 SDK. Use Node.js 22.13+ or 24. Run `npm ci --ignore-scripts`, `npm run build` and `node dist/index.js install` in this checkout. The published 2.x CLI lacks the new SDK exports.
+Use Node.js 22.13+ or 24. Run `npm install webpilot-cli@3` in your backend project and `npx wpilot install` during provisioning. Keep credentials and browser sessions on your server.
 
 ```js
 import { Webpilot } from "webpilot-cli";
@@ -36,15 +36,15 @@ try {
 }
 ```
 
-[Install the SDK and run a private worker](docs/apps.md) · [OpenAI and Claude tool examples](examples/agents.mjs) · [React, Next.js, Express and Fastify](examples/) · [Python](python/) · [Eight audits](docs/audits.md)
+[Install the SDK and run a private worker](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md) · [OpenAI and Claude tool examples](https://github.com/luckysolanki902/webpilot/blob/main/examples/agents.mjs) · [React, Next.js, Express and Fastify](https://github.com/luckysolanki902/webpilot/tree/main/examples/) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python/) · [Eight audits](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md)
 
 ## Quick start
 
-Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 2.2.2.
+Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 3.0.0.
 
 ```sh
-npm install --global webpilot-cli@2.2.2
-npx playwright@1.66.1 install chromium --only-shell
+npm install --global webpilot-cli@3.0.0
+wpilot install
 wpilot --timeout 20000
 ```
 
@@ -137,7 +137,7 @@ For scripts that make decisions between steps, use [JSON Lines or a persistent C
 
 ## Benchmarks
 
-**Native Node SDKs** completed 72/72 scripted trials. Puppeteer had the lowest median navigation time (1,010 ms) and Playwright led on forms (337 ms). Webpilot measured 1,083.5 ms and 471 ms, including its additional snapshot and verification work. [All native timings, load tests and raw measurements](docs/native.md)
+**Native Node SDKs** completed 72/72 scripted trials. Puppeteer had the lowest median navigation time (1,010 ms) and Playwright led on forms (337 ms). Webpilot measured 1,083.5 ms and 471 ms, including its additional snapshot and verification work. [All native timings, load tests and raw measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/native.md)
 
 ### CLI and MCP comparison
 

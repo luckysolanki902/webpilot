@@ -6,3 +6,6 @@
 !scripts/build.mjs
 !src/
 !src/**
+
+!deploy/
+!deploy/isolated.mjs

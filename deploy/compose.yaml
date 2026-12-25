@@ -1,0 +1,47 @@
+x-base: &base
+  image: ${IMAGE:?set IMAGE}
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=256m"]
+  pids_limit: 128
+  mem_limit: 256m
+  cpus: 0.5
+services:
+  gateway:
+    <<: *base
+    command: ["node","deploy/isolated.mjs","gateway"]
+    environment:
+      HOSTS: ${HOSTS:?set HOSTS}
+    volumes: ["sockets:/run/webpilot"]
+    healthcheck:
+      test: ["CMD","test","-S","/run/webpilot/connect.sock"]
+      interval: 2s
+      retries: 10
+  worker:
+    cap_add: [SYS_CHROOT]
+    <<: *base
+    command: ["node","deploy/isolated.mjs"]
+    network_mode: none
+    depends_on:
+      gateway:
+        condition: service_healthy
+    environment:
+      HOME: /tmp
+      TENANT: ${TENANT:?set TENANT}
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=${SECCOMP:?set absolute profile path}
+    volumes: ["sockets:/run/webpilot:ro"]
+    shm_size: 512m
+    mem_limit: 2g
+    pids_limit: 256
+    cpus: 2
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8787').then(r=>process.exit(r.status===401?0:1))"]
+      interval: 3s
+      retries: 10
+volumes:
+  sockets:

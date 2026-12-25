@@ -180,22 +180,52 @@ export async function plan(
       for (const f of fields) {
         const loc = f.elementId
           ? await resolve(f.elementId)
-          : p.getByLabel(f.label!, { exact: true });
-        if ((await loc.count()) !== 1 || !(await loc.isVisible()))
-          throw Error();
+          : "fieldName" in f && f.fieldName
+            ? p.locator('[name="' + f.fieldName + '"]')
+            : p.getByLabel(f.label!, { exact: true });
         locators.push(loc);
-        handles.push(await loc.elementHandle({ timeout: tick() }));
       }
+      // Resolve independent fields together. Drain and dispose successful
+      // acquisitions even if another field failed preflight.
+      const acquired = await Promise.allSettled(
+        locators.map(async (loc) => {
+          const [count, visible] = await Promise.all([
+            loc.count(),
+            loc.isVisible(),
+          ]);
+          if (count !== 1 || !visible) throw Error();
+          return loc.elementHandle({ timeout: tick() });
+        }),
+      );
+      for (const item of acquired)
+        if (item.status === "fulfilled") handles.push(item.value);
+      if (handles.length !== fields.length) throw Error();
       const kinds = fields.map((f) => f.kind ?? "text");
+      const initial = await p.evaluate(
+        (nodes) =>
+          nodes.map((n) => [
+            n.getAttribute("name"),
+            n.getAttribute("aria-label"),
+            n.id,
+          ]),
+        handles as ElementHandle<HTMLInputElement>[],
+      );
       const check = async (n: number) =>
         p.evaluate(
-          ({ nodes, kinds, values, n }) => {
+          ({ nodes, kinds, values, n, initial }) => {
             const inputs = nodes as (
               HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
             )[];
             if (new Set(inputs).size !== inputs.length) return false;
             return inputs.every((el, i) => {
-              if (!el.isConnected || el.form !== inputs[0].form) return false;
+              if (
+                !el.isConnected ||
+                el.form !== inputs[0].form ||
+                el.getAttribute("name") !== initial[i][0] ||
+                el.getAttribute("aria-label") !== initial[i][1] ||
+                el.id !== initial[i][2]
+              )
+                return false;
               const kind = kinds[i];
               if (
                 kind === "checkbox"
@@ -230,36 +260,20 @@ export async function plan(
                   : el.value === values[i];
             });
           },
-          { nodes: handles, kinds, values: fields.map((f) => f.value), n },
+          {
+            nodes: handles,
+            initial,
+            kinds,
+            values: fields.map((f) => f.value),
+            n,
+          },
         );
       if (!(await check(0))) throw Error();
-      const initial = await p.evaluate(
-        (nodes) =>
-          nodes.map((n) => [
-            n.getAttribute("name"),
-            n.getAttribute("aria-label"),
-            n.id,
-          ]),
-        handles as ElementHandle<HTMLInputElement>[],
-      );
-      const identity = async () =>
-        p.evaluate(
-          ({ nodes, initial }) =>
-            nodes.every(
-              (n, i) =>
-                n.isConnected &&
-                n.getAttribute("name") === initial[i][0] &&
-                n.getAttribute("aria-label") === initial[i][1] &&
-                n.id === initial[i][2],
-            ),
-          { nodes: handles as ElementHandle<HTMLInputElement>[], initial },
-        );
       const receipts: string[] = [];
       for (const group of s.groups) {
         if (group.verifyOnly) {
           await guard();
-          if (!(await identity()) || !(await check(group.fields.length)))
-            throw Error();
+          if (!(await check(group.fields.length))) throw Error();
           for (const t of group.until ?? []) {
             if (!(await visible(t))) throw Error();
             receipts.push(t);
@@ -279,7 +293,6 @@ export async function plan(
             !(await loc.evaluate((node, prev) => node === prev, el, {
               timeout: tick(),
             })) ||
-            !(await identity()) ||
             !(await check(attempted))
           )
             throw Error();
@@ -295,7 +308,6 @@ export async function plan(
             await guard();
             return (
               (await Promise.all(receipts.map(visible))).every(Boolean) &&
-              (await identity()) &&
               (await check(attempted))
             );
           },

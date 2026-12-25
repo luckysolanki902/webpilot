@@ -5,7 +5,7 @@ import { BrowserPool, Webpilot } from "../../src/sdk";
 const server = createServer((req, res) => {
   res.setHeader("content-type", "text/html");
   res.end(
-    '<main>ready</main><label>Name<input></label><button onclick="document.querySelector(\'main\').textContent=document.querySelector(\'input\').value">Save</button><script>if(localStorage.marker)document.querySelector("main").textContent="leak";localStorage.marker="yes"</script>',
+    '<main>ready</main><label>Name<input name="contact.name"></label><button onclick="document.querySelector(\'main\').textContent=document.querySelector(\'input\').value">Save</button><script>if(localStorage.marker)document.querySelector("main").textContent="leak";localStorage.marker="yes"</script>',
   );
 });
 let base: string;
@@ -93,5 +93,50 @@ it("releases failed launches and rejects queue overflow", async () => {
     await Promise.all(queued);
   } finally {
     await w.close();
+  }
+});
+it("skips only the requested snapshot and validates exact field names", async () => {
+  const app = await Webpilot.launch();
+  try {
+    expect((await app.open(base, { snapshot: false })).text).toBe(
+      "DOMContentLoaded",
+    );
+    const fill = (fieldName: string) =>
+      app.request({
+        op: "fill_form",
+        stableMs: 0,
+        groups: [{ fields: [{ fieldName, value: "fast" }] }],
+      });
+    await expect(fill('bad"]')).rejects.toMatchObject({ code: "INVALID" });
+    expect((await fill("contact.name")).status).toBe("verified");
+    expect((await app.click("Save", { expect: "fast" })).status).toBe(
+      "verified",
+    );
+    expect((await app.open(base)).text).toContain("Name");
+  } finally {
+    await app.close();
+  }
+});
+it("reclaims a slot and relaunches after browser disconnection", async () => {
+  let first = true;
+  const pool = new BrowserPool(
+    { capacity: 1 },
+    {
+      prepare: async (ctx) => {
+        if (first) {
+          first = false;
+          await ctx.browser()!.close();
+        }
+      },
+    },
+  );
+  try {
+    await expect(pool.acquire()).rejects.toThrow();
+    expect(pool.active).toBe(0);
+    await pool.use(async (app) =>
+      expect((await app.open(base)).text).toContain("ready"),
+    );
+  } finally {
+    await pool.close();
   }
 });

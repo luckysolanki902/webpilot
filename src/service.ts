@@ -45,6 +45,7 @@ export async function serve(options: {
   tenants: Tenant[];
   port?: number;
   deadlineMs?: number;
+  relayPort?: number;
 }) {
   const deadline = options.deadlineMs ?? 30000;
   if (!Number.isInteger(deadline) || deadline < 100 || deadline > 120000)
@@ -57,6 +58,14 @@ export async function serve(options: {
     new Set(tenants.map((t) => t.token)).size !== tenants.length
   )
     throw Error("Require 1–16 distinct tenants");
+  if (
+    options.relayPort !== undefined &&
+    (tenants.length !== 1 ||
+      !Number.isInteger(options.relayPort) ||
+      options.relayPort < 1 ||
+      options.relayPort > 65535)
+  )
+    throw Error("Invalid isolated relay");
   const specs = tenants.map((t) => {
     if (
       typeof t.token !== "string" ||
@@ -241,7 +250,9 @@ export async function serve(options: {
   }
   try {
     for (const { secret, hosts, capacity } of specs) {
-      const gate = await gateway(hosts);
+      const gate = options.relayPort
+        ? { server: "http://127.0.0.1:" + options.relayPort, close() {} }
+        : await gateway(hosts);
       const pool = new BrowserPool(
         { capacity, timeout: 10000, sandbox: true },
         {

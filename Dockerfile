@@ -12,5 +12,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && ./node_modules/.bin/playwright install --with-deps chromium --only-shell && rm -rf /var/lib/apt/lists/* && npm cache clean --force
 COPY --from=compile /app/dist dist
+COPY deploy/isolated.mjs deploy/
+RUN mkdir /run/webpilot && chown node:node /run/webpilot
 USER node
 CMD ["node","dist/service.js"]

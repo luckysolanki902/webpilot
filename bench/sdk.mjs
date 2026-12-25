@@ -9,7 +9,7 @@ const rounds = Number(process.env.ROUNDS ?? 6),
 if (!Number.isInteger(rounds) || rounds < 1 || rounds > 12)
   throw Error("Use 1–12 rounds");
 const file = process.env.RESULTS || "bench/sdk-latest.json";
-const names = ["Webpilot", "Playwright", "Puppeteer"];
+const names = ["Webpilot", "Playwright", "Puppeteer", "Webpilot direct"];
 const tasks = [
   ["https://quotes.toscrape.com/", "Login", "login"],
   ["https://the-internet.herokuapp.com/", "Checkboxes", "checkboxes"],
@@ -36,19 +36,41 @@ const save = () =>
   writeFileSync(file, JSON.stringify({ meta, startup, rows }, null, 2) + "\n");
 const timeout = 15000;
 async function client(name) {
-  if (name === "Webpilot") {
+  if (name.startsWith("Webpilot")) {
     const sdk = await Webpilot.launch({ timeout, executablePath: exe });
     await sdk.snapshot();
     return {
       close: () => sdk.close(),
-      async trial([url, label, target]) {
-        const { text } = await sdk.open(url, { full: true });
+      async trial([url, label, target], mark) {
+        const direct = name === "Webpilot direct";
+        const { text } = await sdk.open(
+          url,
+          direct ? { snapshot: false } : { full: true },
+        );
+        mark();
         if (typeof target === "string")
           return (
             (
               await sdk.click(label, {
                 role: "link",
                 expect: { url: url + target },
+              })
+            ).status === "verified"
+          );
+        if (direct)
+          return (
+            (
+              await sdk.request({
+                op: "fill_form",
+                stableMs: 0,
+                groups: [
+                  {
+                    fields: target.map(([, fieldName, value]) => ({
+                      fieldName,
+                      value,
+                    })),
+                  },
+                ],
               })
             ).status === "verified"
           );
@@ -80,8 +102,9 @@ async function client(name) {
     p.setDefaultTimeout(timeout);
     return {
       close: () => b.close(),
-      async trial([url, label, target]) {
+      async trial([url, label, target], mark) {
         await p.goto(url, { waitUntil: "domcontentloaded" });
+        mark();
         if (typeof target === "string") {
           const expected = url + target;
           const locator = pw
@@ -120,12 +143,15 @@ try {
   }
   for (let r = 0; r < rounds; r++)
     for (const [i, task] of tasks.entries())
-      for (let k = 0; k < 3; k++) {
-        const name = names[(i + r + k) % 3],
+      for (let k = 0; k < names.length; k++) {
+        const name = names[(i + r + k) % names.length],
           start = performance.now();
-        let pass = false;
+        let pass = false,
+          openMs = null;
         try {
-          pass = await sessions[name].trial(task);
+          pass = await sessions[name].trial(task, () => {
+            openMs = Math.round(performance.now() - start);
+          });
         } catch (e) {
           console.error(name, task[1], e.message.slice(0, 160));
         }
@@ -134,6 +160,7 @@ try {
           task: task[1],
           round: r + 1,
           pass,
+          openMs,
           ms: Math.round(performance.now() - start),
         };
         rows.push(row);

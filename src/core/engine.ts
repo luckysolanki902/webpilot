@@ -832,6 +832,8 @@ export class Engine {
           text: "Expected change not observed. Inspect before retrying.",
         };
       }
+      if (s.op === "navigate" && s.snapshot === false)
+        return ok("DOMContentLoaded");
       if (navigation) return this.snapshot(p, s.op === "navigate" ? s : {});
       if (s.op === "type" || s.op === "select" || s.op === "check")
         return ok("Action dispatched");
