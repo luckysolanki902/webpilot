@@ -235,6 +235,17 @@ function connection(page: Page) {
   }
   return pending;
 }
+/** Keep the synthetic local storage probe offline on Back or Reload.
+ * Use the page's existing Chromium session so later requests retain HTTP caching. */
+export async function blockProbe(page: Page, url: string) {
+  const { session } = await connection(page);
+  session.on("Fetch.requestPaused", ({ requestId }) => {
+    void session
+      .send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" })
+      .catch(() => {});
+  });
+  await session.send("Fetch.enable", { patterns: [{ urlPattern: url }] });
+}
 function driver(page: Page) {
   let task = preparing.get(page);
   if (!task) {

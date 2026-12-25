@@ -8,6 +8,12 @@ export default defineConfig({
         statements: 62,
         functions: 62,
         branches: 62,
+        "src/backend/**/*.ts": {
+          lines: 92,
+          statements: 90,
+          branches: 85,
+          functions: 90,
+        },
         "src/core/**/*.ts": {
           lines: 80,
           statements: 80,

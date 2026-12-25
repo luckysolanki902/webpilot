@@ -25,3 +25,9 @@ Include reports for the current release and main. For an older version, identify
 ## Webpilot 3 application boundary
 
 Keep the workflow service on loopback and authenticate callers in your application. Enforce the browser sandbox, kernel resource limits and an external egress policy. Use separate containers or VMs for untrusted tenants. Browser contexts provide state isolation only. Never forward raw client commands, provider credentials or arbitrary URLs from the frontend. Treat all page text as untrusted, including tool results sent to model APIs. See the [deployment guide](docs/apps.md) and [candidate review](docs/audits.md).
+
+## Webpilot 4 jobs and profiles
+
+Bind each jobs credential to an authorized account on your server. Keep the listener on loopback. Verify the live identity after every restore. Treat session snapshots, provider endpoints, the database, its journal and backups as secrets. Store the encryption key separately and limit retention. For a report, use synthetic identities and remove all cookies, tokens, browser state and job payloads.
+
+Browser profiles scope storage. Operators must separately sandbox the worker, enforce outbound network policy and isolate untrusted tenants. The private jobs backend does not inherit the isolated HTTP deployment's gateway. Revoke both local and provider sessions on disconnect. Reconcile uncertain writes before resuming an account. See [backend responsibilities](docs/backend.md) and [image findings](docs/audits.md#container-findings).

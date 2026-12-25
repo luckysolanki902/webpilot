@@ -12,7 +12,19 @@
 
 </div>
 
-Webpilot 3.1 is a **Playwright-powered Node SDK, CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
+Webpilot is a **Playwright-powered browser SDK, CLI and MCP server for AI agents**. Run one verified action or queue independent browser jobs for many accounts. Prepare a plan before opening Chromium, check the signed-in identity and keep a receipt for each job. **No model API key required.**
+
+**Webpilot 4.0 preview** · The new backend supports encrypted checkpoints, account-level leases, durable jobs, Browserbase and custom providers, Python job submission, and separate queue and processing times. The backend is opt-in and runs on your own infrastructure. The registry commands below target stable 3.1 until a 4.0 release.
+
+[Run ten local accounts](docs/backend.md) · [See queue time, memory and first results](docs/benchmarks4.md) · [Inspect the backend example](examples/backend.mjs)
+
+```sh
+# From this checkout with Node 22.13+ or 24
+npm ci --ignore-scripts
+npm run build
+npx --no-install playwright install chromium --only-shell
+node examples/backend.mjs
+```
 
 **54 vs 235 median reply tokens** in the 2.2.1 benchmark for Webpilot and Playwright MCP on the same navigation tasks. [Compare latency and tokens across four clients](#benchmarks).
 
@@ -20,7 +32,7 @@ When a click matters, tell Webpilot what success looks like. For example, `click
 
 ![Terminal session showing Webpilot finding the Get started link, verifying the Installation page, and extracting the Playwright install command](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/webpilot.svg)
 
-## Try the 3.1 form driver
+## Try the native form driver
 
 If you know the HTML field names, Webpilot can fill a form with native Chromium input and verify the result in one SDK call. It checks target identity and focus before typing, then reads back every value. It never submits the form.
 
@@ -36,7 +48,7 @@ await browser.fillNamed(
 
 Use the browser instance from the SDK example below with `webpilot-cli@3.1.0`. Omit `stableMs` to keep the 100 ms verification window. Zero requests immediate readback on synchronous forms. [Eligibility and fallback rules](https://github.com/luckysolanki902/webpilot/blob/main/docs/multitasking.md#native-text-input-in-31)
 
-## Build an app with Webpilot 3
+## Build an app with Webpilot
 
 Use Node.js 22.13+ or 24. Run `npm install webpilot-cli@3` in your backend project and `npx wpilot install` during provisioning. Keep credentials and browser sessions on your server.
 
@@ -54,7 +66,7 @@ try {
 }
 ```
 
-[Install the SDK and run a private worker](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md) · [OpenAI and Claude tool examples](https://github.com/luckysolanki902/webpilot/blob/main/examples/agents.mjs) · [React, Next.js, Express and Fastify](https://github.com/luckysolanki902/webpilot/tree/main/examples/) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python/) · [Eight audits](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md)
+[Install the SDK and run a private worker](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md) · [OpenAI and Claude tool examples](https://github.com/luckysolanki902/webpilot/blob/main/examples/agents.mjs) · [React, Next.js, Express and Fastify](https://github.com/luckysolanki902/webpilot/tree/main/examples/) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python/) · [Eight audits](docs/audits.md)
 
 ### Use Webpilot from Python
 
@@ -165,6 +177,14 @@ For scripts that make decisions between steps, use [JSON Lines or a persistent C
 
 ## Benchmarks
 
+### Webpilot 4.0 preview
+
+Across four public demo sites, the first verified result in a warm burst arrived in a median **575 ms** with empty pages ready, or **633 ms** including preparation. Per-job p95 including preparation was **3,045 ms** against **3,800 ms** on tuned 3.1. The whole burst finished 64 ms later than default 3.1 at the median. Each configuration verified 20 of 20 jobs. The warm comparison uses four bursts, so treat this as a sample. [Read the full comparison and reproduce it](docs/benchmarks4.md).
+
+In the local ten-account benchmark, warm median wait for the first result dropped from **365 to 245 ms**. The median user finished in **671 ms** versus 848 ms with the 3.1 adapter. The slowest user took 106 ms longer. All 480 jobs passed account and form checks on a synthetic site. [View queue, processing and memory results](docs/benchmarks4.md#ten-simultaneous-authenticated-jobs-on-a-local-fixture).
+
+### Webpilot 3.1
+
 ### Node SDKs on four real sites
 
 **7.82 ms median to fill and verify a form** on an open page with Webpilot 3.1 fast mode. All 24 form actions finished under 25 ms. Webpilot won 22 of 24 same-site, same-round form comparisons against Playwright. Each client passed 48 of 48 checks.
@@ -232,6 +252,6 @@ Start with the [development setup and test map](https://github.com/luckysolanki9
 
 ## Security
 
-Webpilot can reach resources available to the host. Connect only trusted clients. Screenshots, extracted text and logs can expose sensitive data. Read the [security policy](https://github.com/luckysolanki902/webpilot/blob/main/SECURITY.md) and [eight engineering reviews](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md) before using private accounts.
+Webpilot can reach resources available to the host. Connect only trusted clients. Screenshots, extracted text and logs can expose sensitive data. Read the [security policy](https://github.com/luckysolanki902/webpilot/blob/main/SECURITY.md) and [eight engineering reviews](docs/audits.md) before using private accounts.
 
 [Report a vulnerability privately](https://github.com/luckysolanki902/webpilot/security/advisories/new) · [Upgrading from 1.x](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#upgrading-from-v1) · [MIT license](https://github.com/luckysolanki902/webpilot/blob/main/LICENSE)
