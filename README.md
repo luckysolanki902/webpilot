@@ -54,7 +54,15 @@ try {
 
 [Install the SDK and run a private worker](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md) · [OpenAI and Claude tool examples](https://github.com/luckysolanki902/webpilot/blob/main/examples/agents.mjs) · [React, Next.js, Express and Fastify](https://github.com/luckysolanki902/webpilot/tree/main/examples/) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python/) · [Eight audits](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md)
 
-The [Python client](https://github.com/luckysolanki902/webpilot/tree/main/python) runs workflows against a local Webpilot service. It requires Python 3.10+ and the Node.js browser worker. [Release files](https://github.com/luckysolanki902/webpilot/releases) include an installable wheel.
+### Use Webpilot from Python
+
+Install the [Python client on PyPI](https://pypi.org/project/webpilot-cli-client/3.1.0/) in a Python 3.10+ virtual environment.
+
+```sh
+python -m pip install webpilot-cli-client==3.1.0
+```
+
+The client sends jobs to a local Webpilot service. The Node.js worker runs Chromium. [Start the service and run your first Python job](https://github.com/luckysolanki902/webpilot/tree/main/python#run-a-workflow) · [Download the wheel and checksums](https://github.com/luckysolanki902/webpilot/releases/tag/v3.1.0)
 
 ## Quick start
 

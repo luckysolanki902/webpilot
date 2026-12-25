@@ -39,8 +39,8 @@ from webpilot import Webpilot, WebpilotError
 client = Webpilot(os.environ["WEBPILOT_TOKEN"], port=8787, timeout=35)
 try:
     results = client.run([
-        {"op": "navigate", "url": "https://example.org/"},
-        {"op": "extract", "selector": "h1"},
+        {"op": "navigate", "url": "https://example.org/", "budget": 60},
+        {"op": "extract", "selector": "body", "limit": 1},
     ])
 except WebpilotError as exc:
     print(exc.code, exc.completed)

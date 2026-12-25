@@ -1,6 +1,6 @@
 # Webpilot 3.1.0 engineering review
 
-The [release-branch CI run](https://github.com/luckysolanki902/webpilot/actions/runs/51835712123) passed all ten checks. Its full suite ran 494 tests, including 340 unit tests. The installed Python wheel passed five additional tests. Line coverage was 82.79% overall, 91.81% in core and 97.22% in the form driver. The [public benchmark](native.md) passed all 192 attempts.
+The [release-branch CI run](https://github.com/luckysolanki902/webpilot/actions/runs/51836550005) passed all ten checks. Its full suite ran 494 tests, including 340 unit tests. The installed Python wheel passed five additional tests. Line coverage was 82.79% overall, 91.81% in core and 97.22% in the form driver. The [public benchmark](native.md) passed all 192 attempts.
 
 These are maintainer grades. A+ means the checks below passed with reproducible results and no known material gap for that specific contract. A indicates strong evidence with an important limit. B indicates a gap that affects deployment or the performance target. The grades cover this release on the configurations tested. A hosted service still needs review on its actual infrastructure.
 
@@ -14,6 +14,12 @@ These are maintainer grades. A+ means the checks below passed with reproducible 
 | 6. Latency and resources | A | The public form action p95 was 18.792 ms. With eight workers, synchronous p95 was 9.62 ms for repeated edits and 20.64 ms in mixed load. Eight simultaneous first edits reached 29.58 ms. Trusted mixed load reached 52.02 ms. The four-process mixed test exceeded 25 ms and Playwright had a lower navigation p95. The 4.398 ms median navigation lead is within observed variation. Reported tree RSS can miss peaks. No service-level guarantee. |
 | 7. Tokens and omissions | A+ | Tested serialized OpenAI and Claude tool result budgets, escape sequences, Unicode, truncated output, long input bounds and invalid correlation IDs. Compact MCP discovery measured 320 o200k_base tokens versus 6,751 for all 31 definitions. These are text bounds and estimates. Provider framing, image tokens and reasoning cost are outside the measurement. |
 | 8. Packaging and compatibility | A+ | Tested Node 22 and 24 on Linux, macOS arm64, TypeScript consumers, both CLI names, SDK exports, stdio MCP, React, the installed Python client, strict archive metadata and live REST and WebSocket integration. Chromium is required. The Python package depends on the local service. No native Windows or alternative engine claim. |
+
+### Post-release checks
+
+[Main CI](https://github.com/luckysolanki902/webpilot/actions/runs/51836897891) passed. Fresh installs from [npm](https://www.npmjs.com/package/webpilot-cli/v/3.1.0) and [PyPI](https://pypi.org/project/webpilot-cli-client/3.1.0/) ran a live workflow together. The original Python example selected a missing h1 on example.org. The [corrected example](../python/README.md) reads the first body line. The command returned UNCONFIRMED for the missing heading and completed when tested with the body selector.
+
+Trivy 0.76.2 on Linux arm64 reported 171 high or critical package matches on the original Debian 12 build, including 37 matches in npm's own tools. The Debian 13 runtime build reported 105 OS matches across 49 advisory IDs, one critical, and zero Node package matches at these severities. Trivy listed no fixed versions for that release. Debian lists the installed version of [libxml2 as affected by CVE-2026-6653](https://security-tracker.debian.org/tracker/CVE-2026-6653). These are package matches. The scan did not establish whether the affected code is reachable through Webpilot. Rescan before deploying.
 
 [Reproduce benchmarks](native.md) · [Worker boundary](../deploy/README.md) · [Security policy](../SECURITY.md) · [Application guide](apps.md)
 
