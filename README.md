@@ -18,10 +18,10 @@ When a click matters, tell Webpilot what success looks like. For example, `click
 
 ## Quick start
 
-Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 2.2.0.
+Use Node.js 22.13+ or 24. Install the CLI and the matching headless Chromium build for Webpilot 2.2.1.
 
 ```sh
-npm install --global webpilot-cli@2.2.0
+npm install --global webpilot-cli@2.2.1
 npx playwright@1.66.1 install chromium --only-shell
 wpilot --timeout 20000
 ```

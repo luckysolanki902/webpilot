@@ -1,6 +1,6 @@
 {
   "name": "webpilot-cli",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Give AI agents a browser through the CLI or MCP. Find controls by name, stream page changes and verify actions in Chromium with Playwright.",
   "main": "dist/index.js",
   "bin": {
@@ -37,7 +37,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/luckysolanki902/webpilot.git"
+    "url": "git+https://github.com/luckysolanki902/webpilot.git"
   },
   "homepage": "https://github.com/luckysolanki902/webpilot#readme",
   "engines": {
@@ -65,5 +65,6 @@
   },
   "bugs": {
     "url": "https://github.com/luckysolanki902/webpilot/issues"
-  }
+  },
+  "mcpName": "io.github.luckysolanki902/webpilot"
 }
