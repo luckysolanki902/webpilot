@@ -1,0 +1,109 @@
+# Webpilot 3 application guide
+
+Version 3 is a candidate on this branch. The public npm release may still be 2.x. Keep the CLI package name. Node 22.13+ or 24 and ESM are required. The package root now imports the SDK without opening stdin. Use the installed binaries for shell automation. Code that previously launched the file returned by require.resolve("webpilot-cli") must resolve "webpilot-cli/cli" instead.
+
+## Install the candidate
+
+From the checkout, run the following commands. Install the resulting tarball in the consuming Node project using npm install with the local tarball path. In the app, run npx wpilot install once during provisioning. Use npx wpilot doctor to check the browser. Neither command runs automatically during npm install.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+node dist/index.js install
+node dist/index.js doctor
+npm pack --ignore-scripts
+```
+
+The installer uses the bundled Playwright CLI to download its matching headless Chromium. A custom WP_CHROMIUM executable takes precedence at launch. For headed sessions install the full Chromium build. The doctor command checks a basic launch. Test the sandboxed service separately.
+
+## A trusted Node worker
+
+```js
+import {BrowserPool, WebpilotError} from "webpilot-cli";
+
+const pool = new BrowserPool({capacity: 4, timeout: 15000});
+try {
+  const result = await pool.use(async browser => {
+    await browser.open("https://www.selenium.dev/selenium/web/web-form.html");
+    await browser.fill({"Text input": "Pilot", Textarea: "Draft"});
+    return browser.extract({selector: "h1", format: "text"});
+  });
+  console.log(result.text);
+} catch (error) {
+  if (error instanceof WebpilotError) console.error(error.code);
+  throw error;
+} finally {
+  await pool.close();
+}
+```
+
+Keep one pool per trust boundary for the worker lifetime. Each lease has fresh cookies and storage. Use pool.use for automatic cleanup, or acquire and close leases explicitly. Capacity defaults to four and is capped at 32. Excess work fails immediately with BUSY. A session accepts 64 pending operations. Ordinary writes run in order. Independent read plans and observation have special scheduling. An AbortSignal can be supplied as the second argument to request. Use close during shutdown.
+
+The typed result includes status, text, durationMs and an optional base64 image. Extract returns text even when the selected format is tables or links. Use JSON.parse on the text of a stats response. A click without an expectation may return ok when dispatched. For proof, pass an expectation such as `await browser.click("Save", {role:"button", expect:"Saved"})`. A verified page message provides UI evidence only. Application-level idempotency and reconciliation still matter.
+
+Errors use INVALID, BUSY, CLOSED, CANCELLED, FAILED and UNCONFIRMED. An uncertain write may have reached its destination. Never replay it automatically. Check the target state using a separate authorized read.
+
+## Tool calls with OpenAI and Claude
+
+[Runnable model loops](../examples/agents.mjs) use the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/function-calling) and [Claude Messages API](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls). Install the provider SDK in your own app. Both are development dependencies here. Configure MODEL and the corresponding provider API key through the environment. Real API requests may incur fees.
+
+```sh
+node examples/agents.mjs openai
+node examples/agents.mjs claude
+```
+
+```js
+import {browserTool} from "webpilot-cli";
+const tool = browserTool({
+  docs: async () => pool.use(async browser => {
+    await browser.open("https://playwright.dev/");
+    return (await browser.extract({selector:"h1"})).text;
+  })
+});
+```
+
+Use tool.openai in the tools array and pass each function call to tool.openaiResult. Append the output items and result to the next input. For Claude use tool.anthropic, preserve assistant content and place tool.anthropicResult in the next user message. The example permits three sequential calls. The handler checks the tool name, arguments and registered page key. It caps returned text at 8,000 UTF-16 code units. Only register authorized read operations. Page data can contain prompt injection or private information and will be sent to the provider. Review and filter it before returning it. Use stdio MCP for local MCP-aware hosts. A remote model cannot reach a loopback server directly.
+
+## Private service
+
+Run one service in the backend's network namespace. Keep credentials out of the frontend. The service reads WEBPILOT_TENANTS once at startup and listens on 127.0.0.1 at PORT or 8787. Each tenant entry needs a unique 32–128 character base64url-compatible random token, an array of exact lowercase HTTPS hosts and optionally capacity from 1 to 8. Generate a fresh token per tenant. Replace it on restart for rotation. Store production credentials in a secret manager.
+
+```sh
+export WEBPILOT_TOKEN="$(node -p 'require("crypto").randomBytes(32).toString("base64url")')"
+export WEBPILOT_TENANTS="$(node -p 'JSON.stringify([{token:process.env.WEBPILOT_TOKEN,hosts:["playwright.dev"],capacity:2}])')"
+node dist/index.js service
+```
+
+Send a backend POST to /v1/run with Content-Type application/json and Authorization Bearer followed by the tenant token. Supply the same JSON to /v1/stream over WebSocket with the same authorization header. The socket accepts one text message, returns indexed step results, then a done frame. Browser-origin requests are rejected.
+
+```json
+{"steps":[{"op":"navigate","url":"https://playwright.dev/"},{"op":"extract","selector":"h1"}]}
+```
+
+Start with navigation. Each job gets a fresh context and up to 12 steps. See the [operation allowlist](../src/service.ts). Click requires an expectation. One request or result step is limited to 64 KiB. The default deadline is 30 seconds. HTTP 429 means the tenant's pool was full. A 504 response conveys uncertainty. Inspect completed and the target state before any retry. The HTTP API returns results on success and stops at the first failure. Socket disconnects cancel active jobs. Use application authentication, quotas, output sanitation and CSRF protection before dispatching named workflows.
+
+Each tenant gets a separate browser process on demand. The service blocks service workers and browser WebSockets, filters requests and uses an HTTPS CONNECT proxy that validates DNS results before connecting to a numeric address. The proxy refuses private or mixed destination sets and ports other than 443. This is defense in depth. Require independent outbound network controls and separate containers or VMs for mutually untrusted tenants. Do not allow shared or user-controlled domains. The SDK, CLI and legacy MCP transports run with host network access.
+
+## Frontend, Python and deployment
+
+- [React](../examples/Heading.tsx) calls a same-origin app route. Install React 18+ separately. The hook prevents duplicate in-flight dispatches and discards stale results. Client cancellation cannot roll back a dispatched job.
+- [Next.js](../examples/route.js), [Express](../examples/express.mjs) and [Fastify](../examples/fastify.mjs) use [a server-owned workflow](../examples/job.mjs). Supply your own session checks. The Next.js example uses a separate server bearer credential for testing. Replace it with session authorization before connecting the React component.
+- Install the [Python client](../python) with `python3 -m pip install ./python` from this checkout. It uses the standard library and requires the private service.
+- Webpilot emits OpenTelemetry spans named webpilot.OPERATION and a webpilot.operation.duration histogram in milliseconds. Register providers before importing Webpilot. Only operation and outcome labels are attached by this integration. Review application logs separately.
+
+```python
+import os
+from webpilot import Webpilot
+client = Webpilot(os.environ["WEBPILOT_TOKEN"])
+print(client.run([{"op":"navigate","url":"https://playwright.dev/"},
+                  {"op":"extract","selector":"h1"}])[-1]["text"])
+```
+
+Build with `docker build -t webpilot:3 .`. Run as the image's non-root user with an init process, resource limits and a reviewed [Playwright seccomp profile](https://playwright.dev/docs/docker) for Chromium sandboxing. The default Docker profile blocked the sandbox on our test host. The tested [v1.66.1 profile](https://github.com/microsoft/playwright/blob/v1.66.1/utils/docker/seccomp_profile.json) has SHA-256 `cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849`. A sidecar must share the loopback network namespace. Publishing a port alone does not provide access.
+
+```sh
+docker run --rm --init --shm-size=1g --memory=3g --cpus=2 --pids-limit=512 \
+  --security-opt seccomp=./seccomp_profile.json -e WEBPILOT_TENANTS webpilot:3
+```
+
+Run `npm run test:service-live` to check Python and WebSocket against a public site using a temporary local service. Live tests are opt-in. Use the [audit gates](audits.md) before expanding beyond controlled internal workloads.

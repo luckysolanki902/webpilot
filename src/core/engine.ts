@@ -3,6 +3,7 @@ import { plan } from "./planner.js";
 import {
   chromium,
   type Browser,
+  type BrowserContext,
   type Page,
   type Download,
   type Frame,
@@ -257,6 +258,7 @@ export class Engine {
   private generation = 0;
   constructor(
     private options: {
+      context?: BrowserContext;
       headed?: boolean;
       allowEval?: boolean;
       timeout?: number;
@@ -264,15 +266,18 @@ export class Engine {
     } = {},
   ) {}
   private async page() {
-    if (!this.browser?.isConnected()) {
-      this.browser = await chromium.launch({
-        headless: !this.options.headed,
-        args: process.env.WEBPILOT_WEBMCP ? ["--enable-features=WebMCP"] : [],
-        executablePath: process.env.WP_CHROMIUM,
-      });
-      const ctx = await this.browser.newContext({
-        viewport: this.options.viewport ?? { width: 1440, height: 900 },
-      });
+    if (this.options.context ? !this.current : !this.browser?.isConnected()) {
+      if (!this.options.context)
+        this.browser = await chromium.launch({
+          headless: !this.options.headed,
+          args: process.env.WEBPILOT_WEBMCP ? ["--enable-features=WebMCP"] : [],
+          executablePath: process.env.WP_CHROMIUM,
+        });
+      const ctx =
+        this.options.context ??
+        (await this.browser!.newContext({
+          viewport: this.options.viewport ?? { width: 1440, height: 900 },
+        }));
       ctx.setDefaultTimeout(this.options.timeout ?? 5000);
       ctx.on("page", (p) => {
         this.tabs.set(p, new Memory());
@@ -287,7 +292,7 @@ export class Engine {
       this.current = await ctx.newPage();
     }
     if (!this.current || this.current.isClosed()) {
-      const ctx = this.browser.contexts()[0];
+      const ctx = this.options.context ?? this.browser!.contexts()[0];
       this.current = ctx.pages()[0] ?? (await ctx.newPage());
     }
     return this.current;
@@ -295,6 +300,7 @@ export class Engine {
   async close() {
     this.reader?.abort();
     for (const c of this.observers) c.abort();
+    await this.options.context?.close();
     await this.browser?.close();
     this.current = undefined;
     this.browser = undefined;

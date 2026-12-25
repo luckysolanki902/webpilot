@@ -10,13 +10,33 @@
 
 </div>
 
-Webpilot is a **Playwright-powered CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
+Webpilot 3 is a **Playwright-powered Node SDK, CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
 
-**54 vs 235 median reply tokens** for Webpilot and Playwright MCP on the same navigation tasks. [Compare latency and tokens across four clients](#benchmarks).
+**54 vs 235 median reply tokens** in the 2.2.1 benchmark for Webpilot and Playwright MCP on the same navigation tasks. [Compare latency and tokens across four clients](#benchmarks).
 
 When a click matters, tell Webpilot what success looks like. For example, `click "Save" --role button --expect "Changes saved"` waits for a new confirmation to stay visible. If it disappears, Webpilot reports `unconfirmed` so your agent can inspect the page before attempting another write.
 
 ![Terminal session showing Webpilot finding the Get started link, verifying the Installation page, and extracting the Playwright install command](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/webpilot.svg)
+
+## Build an app with Webpilot 3
+
+This branch previews the 3.0 SDK. Use Node.js 22.13+ or 24. Run `npm ci --ignore-scripts`, `npm run build` and `node dist/index.js install` in this checkout. The published 2.x CLI lacks the new SDK exports.
+
+```js
+import { Webpilot } from "webpilot-cli";
+
+const browser = await Webpilot.launch({ timeout: 15000 });
+try {
+  await browser.open("https://playwright.dev/");
+  await browser.click("Get started", { role: "link", expect: "Installation" });
+  const result = await browser.extract({ selector: "h1", format: "text" });
+  console.log(result.text);
+} finally {
+  await browser.close();
+}
+```
+
+[Install the SDK and run a private worker](docs/apps.md) · [OpenAI and Claude tool examples](examples/agents.mjs) · [React, Next.js, Express and Fastify](examples/) · [Python](python/) · [Eight audits](docs/audits.md)
 
 ## Quick start
 
@@ -116,6 +136,10 @@ wpilot --pipe --timeout 20000 run --file docs-check.json < /dev/null
 For scripts that make decisions between steps, use [JSON Lines or a persistent CLI session](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#choose-the-interface). Named sessions keep tabs and cookies in memory across shell commands on Unix.
 
 ## Benchmarks
+
+**Native Node SDKs** completed 72/72 scripted trials. Puppeteer had the lowest median navigation time (1,010 ms) and Playwright led on forms (337 ms). Webpilot measured 1,083.5 ms and 471 ms, including its additional snapshot and verification work. [All native timings, load tests and raw measurements](docs/native.md)
+
+### CLI and MCP comparison
 
 We ran the same six tasks on macOS and Linux with Webpilot 2.2.1, Playwright MCP 0.0.88, Playwright CLI 0.1.27 and Agent Browser 0.45.1. Each client passed all 16 navigation checks and eight form trials on each machine. That’s **192 successful scripted trials** across both runs.
 

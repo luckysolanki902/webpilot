@@ -1,8 +1,8 @@
 {
   "name": "webpilot-cli",
-  "version": "2.2.2",
-  "description": "Give AI agents a browser through the CLI or MCP. Find controls by name, stream page changes and verify actions in Chromium with Playwright.",
-  "main": "dist/index.js",
+  "version": "3.0.0",
+  "description": "Browser automation for Node.js apps and AI agents. Run verified Chromium workflows from TypeScript, the CLI, MCP or a private service.",
+  "main": "./dist/sdk.js",
   "bin": {
     "webpilot": "dist/index.js",
     "wpilot": "dist/index.js"
@@ -11,20 +11,23 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "typecheck": "npm run build && tsc -p tsconfig.test.json",
     "test": "vitest run tests/unit",
     "coverage": "vitest run --coverage --disableConsoleIntercept",
     "smoke": "node scripts/smoke.mjs",
     "test:watch": "vitest",
     "e2e": "vitest run tests/e2e --disableConsoleIntercept",
-    "format": "prettier --write src tests scripts bench/*.mjs *.ts",
-    "lint": "prettier --check src tests scripts bench/*.mjs *.ts",
+    "format": "prettier --write src tests scripts bench/*.mjs examples *.ts",
+    "lint": "prettier --check src tests scripts bench/*.mjs examples *.ts",
     "perf": "vitest run tests/e2e/performance.test.ts --disableConsoleIntercept",
     "verify:package": "node scripts/package.mjs",
     "prepack": "npm run build",
     "bench:live": "node bench/live.mjs",
     "bench:report": "node bench/report.mjs",
-    "bench:compare": "npm run build && node bench/compare.mjs"
+    "bench:compare": "npm run build && node bench/compare.mjs",
+    "bench:sdk": "npm run build && node bench/sdk.mjs",
+    "test:load": "npm run build && node scripts/load.mjs",
+    "test:service-live": "npm run build && node scripts/service-live.mjs"
   },
   "keywords": [
     "browser-automation",
@@ -51,21 +54,54 @@
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "@opentelemetry/api": "1.10.0",
+    "ipaddr.js": "2.5.0",
     "js-tiktoken": "^1.0.21",
     "playwright": "1.66.1",
     "pngjs": "7.0.0",
+    "ws": "8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@types/node": "^22.20.8",
     "@types/pngjs": "6.0.5",
+    "@types/react": "^19.3.4",
+    "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "5.1.2",
+    "openai": "7.82.1",
     "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-test-renderer": "^19.3.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
   "bugs": {
     "url": "https://github.com/luckysolanki902/webpilot/issues"
   },
-  "mcpName": "io.github.luckysolanki902/webpilot"
+  "mcpName": "io.github.luckysolanki902/webpilot",
+  "types": "./dist/sdk.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/sdk.d.ts",
+      "import": "./dist/sdk.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./service": {
+      "types": "./dist/service.d.ts",
+      "import": "./dist/service.js"
+    },
+    "./cli": "./dist/index.js"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
 }

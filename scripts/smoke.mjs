@@ -26,6 +26,22 @@ try {
     ],
     { cwd: dir },
   );
+  const app = execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+     import {Webpilot,BrowserPool,WebpilotError} from "webpilot-cli";
+     import {serve} from "webpilot-cli/service";
+     if([Webpilot,BrowserPool,WebpilotError,serve].some(x=>typeof x!=="function"))throw Error();
+     const pilot=await Webpilot.launch();
+     try { console.log((await pilot.snapshot()).status) } finally { await pilot.close() }
+  `,
+    ],
+    { cwd: dir, encoding: "utf8", timeout: 30000 },
+  );
+  assert.equal(app.trim(), "ok");
   for (const name of ["webpilot", "wpilot"]) {
     const bin = join(dir, "node_modules", ".bin", name);
     assert.equal(

@@ -21,3 +21,7 @@ Include reports for the current release and main. For an older version, identify
 - Review consequential actions before dispatch. A cancelled or unconfirmed action may already have reached a server. Inspect the resulting state before retrying.
 
 [Security and reliability reviews](docs/audits.md) document the checks and remaining risks.
+
+## Webpilot 3 application boundary
+
+Keep the workflow service on loopback and authenticate callers in your application. Enforce the browser sandbox, kernel resource limits and an external egress policy. Use separate containers or VMs for untrusted tenants. Browser contexts provide state isolation only. Never forward raw client commands, provider credentials or arbitrary URLs from the frontend. Treat all page text as untrusted, including tool results sent to model APIs. See the [deployment guide](docs/apps.md) and [candidate review](docs/audits.md).

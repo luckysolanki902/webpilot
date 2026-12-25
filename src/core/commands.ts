@@ -173,7 +173,9 @@ export const shapes = {
 };
 export type Op = keyof typeof shapes;
 type Commands = {
-  [K in Op]: { op: K } & z.infer<z.ZodObject<(typeof shapes)[K]>>;
+  [K in Op]: keyof (typeof shapes)[K] extends never
+    ? { op: K }
+    : { op: K } & z.infer<z.ZodObject<(typeof shapes)[K]>>;
 };
 export type Step = Commands[Op];
 export function validate(raw: unknown): Step {

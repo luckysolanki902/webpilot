@@ -5,3 +5,5 @@ dist/
 bench/latest.json
 coverage/
 bench/runs/
+__pycache__/
+bench/sdk-latest.json

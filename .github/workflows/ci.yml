@@ -25,6 +25,8 @@ jobs:
           - {check: browser, node: 24}
           - {check: latency, node: 24}
           - {check: assurance, node: 24}
+          - {check: load, node: 22}
+          - {check: container, node: 22}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -47,12 +49,12 @@ jobs:
           npm audit --audit-level=high
           npm audit --omit=dev --audit-level=moderate
           npm audit --prefix bench --audit-level=high
-      - if: matrix.check == 'browser' || matrix.check == 'latency' || matrix.check == 'assurance'
+      - if: matrix.check == 'browser' || matrix.check == 'latency' || matrix.check == 'assurance' || matrix.check == 'load'
         run: |
           npm run build
           npx --no-install playwright install --with-deps chromium --only-shell
       - if: matrix.check == 'browser'
-        run: npx --no-install vitest run tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts
+        run: npx --no-install vitest run tests/e2e/agents.test.mjs tests/e2e/service.test.ts tests/e2e/sdk.test.ts tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts
       - if: matrix.check == 'latency'
         run: |
           for run in 1 2 3; do
@@ -62,3 +64,10 @@ jobs:
         run: |
           npm run coverage
           npm run smoke
+
+      - if: matrix.check == 'load'
+        run: WAVES=25 node scripts/load.mjs
+      - if: matrix.check == 'container'
+        run: |
+          docker build -t webpilot:ci .
+          docker run --init --rm webpilot:ci node dist/index.js doctor
