@@ -1,7 +1,7 @@
 {
   "name": "webpilot-cli",
   "version": "2.0.0",
-  "description": "A terminal browser for people and agents with budgeted snapshots, verified actions, CLI sessions and MCP.",
+  "description": "Browse with AI agents from the terminal or MCP. Limit page context by token count, verify actions, and run reusable Playwright workflows.",
   "main": "dist/index.js",
   "bin": {
     "webpilot": "dist/index.js",
@@ -24,16 +24,26 @@
     "bench:report": "node bench/report.mjs"
   },
   "keywords": [
-    "terminal-browser",
-    "cli-browser",
-    "text-browser",
-    "web-browsing",
-    "accessibility-tree",
+    "browser-automation",
+    "ai-agents",
     "mcp-server",
-    "llm-agent",
+    "model-context-protocol",
     "playwright",
+    "terminal-browser",
+    "browser-agent",
+    "web-automation",
     "headless-browser",
-    "terminal"
+    "accessibility-tree",
+    "cli",
+    "typescript",
+    "chromium",
+    "web-scraping",
+    "token-efficiency",
+    "mcp",
+    "browser-use",
+    "web-testing",
+    "jsonl",
+    "agent-tools"
   ],
   "author": "luckysolanki902",
   "license": "MIT",
@@ -41,7 +51,7 @@
     "type": "git",
     "url": "https://github.com/luckysolanki902/webpilot.git"
   },
-  "homepage": "https://github.com/luckysolanki902/webpilot",
+  "homepage": "https://github.com/luckysolanki902/webpilot#readme",
   "engines": {
     "node": ">=22.13.0"
   },
@@ -61,5 +71,8 @@
     "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "bugs": {
+    "url": "https://github.com/luckysolanki902/webpilot/issues"
   }
 }
