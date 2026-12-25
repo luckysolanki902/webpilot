@@ -1,7 +1,7 @@
 {
   "name": "webpilot-cli",
-  "version": "1.0.1",
-  "description": "A semantic terminal browser for LLM agents and CLI-native developers. Browse any website from your terminal — no GUI, no mouse, just commands.",
+  "version": "2.0.0",
+  "description": "A terminal browser for people and agents with budgeted snapshots, verified actions, CLI sessions and MCP.",
   "main": "dist/index.js",
   "bin": {
     "webpilot": "dist/index.js",
@@ -9,12 +9,19 @@
   },
   "type": "module",
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "node scripts/build.mjs",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run tests/unit",
+    "test:watch": "vitest",
+    "e2e": "vitest run tests/e2e --disableConsoleIntercept",
+    "format": "prettier --write src tests scripts bench/*.mjs *.ts",
+    "lint": "prettier --check src tests scripts bench/*.mjs *.ts",
+    "perf": "vitest run tests/e2e/performance.test.ts --disableConsoleIntercept",
+    "verify:package": "node scripts/package.mjs",
+    "prepack": "npm run build",
+    "bench:live": "node bench/live.mjs",
+    "bench:report": "node bench/report.mjs"
   },
   "keywords": [
     "terminal-browser",
@@ -36,7 +43,7 @@
   },
   "homepage": "https://github.com/luckysolanki902/webpilot",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13.0"
   },
   "files": [
     "dist",
@@ -44,16 +51,15 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "chalk": "^5.4.1",
-    "commander": "^13.1.0",
-    "playwright": "^1.52.0",
-    "zod": "^4.3.6"
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "js-tiktoken": "^1.0.21",
+    "playwright": "^1.66.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^22.15.3",
-    "tsup": "^8.4.0",
-    "typescript": "^5.8.3",
-    "vitest": "^3.1.2"
+    "@types/node": "^22.20.8",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

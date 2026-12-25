@@ -1,56 +1,147 @@
-import { program } from "commander";
-import type { WebpilotConfig, OutputMode } from "./core/types.js";
-import { startRepl } from "./cli/repl.js";
-import { startPipeMode } from "./cli/pipe.js";
-import { startMcpServer } from "./mcp/server.js";
-
-program
-  .name("webpilot")
-  .description(
-    "A semantic terminal browser for LLM agents and CLI-native developers."
-  )
-  .version("0.1.0")
-  .argument("[url]", "URL to navigate to")
-  .option("--agent", "Agent output mode (JSON structured output)")
-  .option("--pipe", "Pipe mode (read commands from stdin)")
-  .option("--mcp", "Start as MCP server (stdio)")
-  .option("--mcp-port <port>", "Start MCP server on HTTP port (for ChatGPT, remote agents)")
-  .option("--headed", "Run browser in headed mode (visible window)")
-  .option("--viewport <dimensions>", "Viewport size (e.g., 1440x900)", "1440x900")
-  .option("--timeout <ms>", "Navigation timeout in milliseconds", "30000")
-  .action(async (url: string | undefined, options: Record<string, unknown>) => {
-    const [width, height] = (options.viewport as string)
-      .split("x")
-      .map(Number);
-
-    const mode: OutputMode = options.agent
-      ? "agent"
-      : options.pipe
-        ? "pipe"
-        : !process.stdout.isTTY
-          ? "pipe"
-          : "human";
-
-    const config: WebpilotConfig = {
-      mode,
-      headless: !options.headed,
-      viewport: { width: width || 1280, height: height || 720 },
-      timeout: Number(options.timeout) || 30000,
-      mcp: !!options.mcp || !!options.mcpPort,
-      mcpPort: options.mcpPort ? Number(options.mcpPort) : undefined,
-      url,
-    };
-
-    if (config.mcp) {
-      await startMcpServer(config);
+#!/usr/bin/env node
+import { createInterface } from "node:readline";
+import { writeFile } from "node:fs/promises";
+import { parse, split } from "./cli/parser.js";
+import type { Reply } from "./core/engine.js";
+const help = `Webpilot 2 • webpilot --session NAME open URL [--focus words] [--budget 300]
+Commands: open, snapshot, click, type, select, check, hover, press, wait, run,
+extract, stats, history, cancel, tabs, tab, newtab, closetab, back, forward,
+refresh, scroll, screenshot, close. Use @id or "name" --role button.
+click @2 --expect "Saved"   |   run --file workflow.json
+--mcp (stdio) | --mcp-port PORT | --agent (JSONL) | --pipe | --headed`;
+async function main() {
+  const args = process.argv.slice(2);
+  const on = (key: string) => {
+    const i = args.indexOf("--" + key);
+    if (i < 0) return false;
+    args.splice(i, 1);
+    return true;
+  };
+  const take = (key: string) => {
+    const i = args.indexOf("--" + key);
+    if (i < 0) return;
+    const value = args[i + 1];
+    if (!value) throw Error("Missing " + key);
+    args.splice(i, 2);
+    return value;
+  };
+  if (on("version") || args[0] === "-V") return console.log("2.0.0");
+  if (on("help") || args[0] === "help") return console.log(help);
+  const session = take("session"),
+    serve = take("serve"),
+    headed = on("headed"),
+    json = on("agent"),
+    pipe = on("pipe"),
+    port = take("mcp-port"),
+    mcp = on("mcp"),
+    allowEval = on("allow-eval"),
+    viewport = take("viewport"),
+    timeout = take("timeout");
+  const [width, height] = (viewport ?? "1440x900").split("x").map(Number);
+  if (timeout && !/^[1-9]\d{0,4}$/.test(timeout))
+    throw Error("Invalid timeout");
+  const options = {
+    headed,
+    allowEval: !session && !serve && !mcp && !port && allowEval,
+    viewport: { width, height },
+    timeout: timeout ? Number(timeout) : undefined,
+  };
+  async function print(r: Reply, file?: string) {
+    if (r.image && file) {
+      await writeFile(file, Buffer.from(r.image, "base64"), { flag: "wx" });
+      r = { status: "ok", text: "Saved PNG" };
+    }
+    console.log(
+      json
+        ? JSON.stringify(r)
+        : [r.status === "ok" ? "" : r.status, r.text]
+            .filter(Boolean)
+            .join(": "),
+    );
+    if (["failed", "unconfirmed"].includes(r.status)) process.exitCode = 1;
+  }
+  async function command(
+    a: string[],
+    request: (cmd: Record<string, unknown>) => Promise<Reply>,
+  ) {
+    if (a[0] === "help") return console.log(help);
+    const file = ["ss", "screenshot"].includes(a[0])
+      ? (a.splice(1, 1)[0] ?? "screenshot.png")
+      : undefined;
+    const cmd = parse(a);
+    if (
+      timeout &&
+      [
+        "click",
+        "check",
+        "press",
+        "navigate",
+        "type",
+        "wait",
+        "hover",
+        "select",
+      ].includes(String(cmd.op))
+    )
+      cmd.timeout = Number(timeout);
+    await print(await request(cmd), file);
+  }
+  if (session) {
+    const { send } = await import("./cli/session.js");
+    return command(args, (cmd) =>
+      send(session, cmd, [
+        ...(headed ? ["--headed"] : []),
+        ...(viewport ? ["--viewport", viewport] : []),
+      ]),
+    );
+  }
+  const { Engine } = await import("./core/engine.js");
+  const engine = new Engine(options);
+  if (serve) return (await import("./cli/session.js")).serve(serve, engine);
+  if (port || mcp) {
+    const transport = await import("./mcp/server.js");
+    if (port) {
+      transport
+        .http(process.env.WEBPILOT_TOKEN ?? "")
+        .listen(Number(port), "127.0.0.1");
       return;
     }
-
-    if (config.mode === "pipe" || options.pipe) {
-      await startPipeMode(config);
-    } else {
-      await startRepl(config);
+    return transport.stdio(engine);
+  }
+  const request = (cmd: Record<string, unknown>) => engine.request(cmd);
+  try {
+    if (args.length) await command(args, request);
+    if (args.length && !pipe && !json && !process.stdin.isTTY) return;
+    const terminal = Boolean(process.stdin.isTTY && !json && !pipe);
+    const rl = createInterface({
+      input: process.stdin,
+      output: terminal ? process.stdout : undefined,
+      terminal,
+      prompt: "wp › ",
+    });
+    if (terminal) {
+      console.log("Webpilot 2 • type help or exit");
+      rl.prompt();
     }
-  });
-
-program.parse();
+    rl.on("SIGINT", () => {
+      engine.cancel();
+      rl.close();
+    });
+    for await (const line of rl) {
+      try {
+        if (["exit", "quit", "q"].includes(line.trim())) break;
+        if (line.trim().startsWith("{"))
+          await print(await request(JSON.parse(line)));
+        else if (line.trim()) await command(split(line), request);
+      } catch {
+        await print({ status: "failed", text: "Invalid command" });
+      }
+      if (terminal) rl.prompt();
+    }
+  } finally {
+    await engine.close();
+  }
+}
+main().catch((e) => {
+  console.error(e.message);
+  process.exitCode = 1;
+});
