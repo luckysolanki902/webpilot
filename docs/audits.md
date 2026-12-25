@@ -1,3 +1,22 @@
+# Webpilot 2.2 engineering reviews
+
+**Overall B for trusted Chromium workflows.** These are author assessments based on code inspection, automated tests, and recorded public runs. A means strong repeatable controls within scope. B indicates useful controls with material gaps. C signals a major unresolved gap. Plus and minus reflect the strength of evidence. No external certification is implied.
+
+| Area | Grade | Evidence and residual risk |
+|---|---|---|
+| 1. Dependencies and build | A− | Reviewed the pinned pngjs decoder and type dependency in the lockfile. Runtime, full and benchmark npm audits returned zero known findings. Only browser-generated PNGs enter the decoder. No independent release provenance verification. |
+| 2. Transport and isolation | B+ | Loopback auth and client isolation tests retained. Tested targeted cancellation, duplicate IDs, a blocked output writer and queue limits. An isolated read may bypass the page queue. GETs can have effects and can reach host-accessible resources. |
+| 3. Sensitive data | B− | Semantic baseline and diff tests omit input values. Progress exposes step number, operation and status. Visual capture is opt-in and retains the latest baseline per observed tab. Screenshots, exposed text, overlays and stdout can contain sensitive information. No universal image redaction. |
+| 4. Target identity | B+ | Tests cover old cursors, tab changes, navigation, moving surfaces, ambiguous regions, same-pixel replacements, stale refs and duplicate fields. A weak map tracks DOM identity. Offscreen regions are refused. Changes between checks and invisible business identity remain risks. |
+| 5. Concurrency and reliability | B+ | Verified observation during writes, simultaneous validation, read progress during a wait, queue recovery, duplicate requests, failure and abort behavior. All 150 scripted client attempts passed on six public sites. No transaction rollback. Transient states can be missed and the sample cannot establish a production success rate. |
+| 6. Latency and resource use | B− | Paired idle reads were about 5.9× faster. Changed reads were close. Existing navigation and form medians were slightly slower than 2.1. The longest 2.2 navigation took 14.76 seconds. Visual mode has a four-million-pixel viewport ceiling, interval backoff and per-frame output backpressure. No long-duration memory gate. |
+| 7. Token use and omissions | B+ | Tested text budgets, removal and repeated-line handling, order changes, idle output and compact discovery. 320 compact versus 6,701 standard schema tokens. Text snapshots can omit details. Cursor metadata cost an extra token on the observed fixture. No image cost or model billing measured. |
+| 8. Packaging and compatibility | B+ | Typecheck, 13-file npm allowlist, installed tarball smoke checks, both CLI names, HTTP, stdio and real Chromium coverage. Node 22 and 24 Linux matrix. Desktop automation, Firefox, WebKit and native Windows sessions remain outside scope. |
+
+[Live results, reproduction and limitations](live.md) · [Public navigation](../bench/navigation22.json) · [Forms](../bench/forms22.json) · [Observer trials](../bench/observe22.json)
+
+---
+
 # Webpilot 2.1 engineering reviews
 
 ## 2.1 assessment

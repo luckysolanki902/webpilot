@@ -44,6 +44,7 @@ const agent = async (...args) =>
   ).stdout;
 const clients = {};
 const names = ["Webpilot", "Playwright MCP", "Playwright CLI", "Agent Browser"];
+if (process.env.WP_BASELINE) names.push("Webpilot 2.1");
 const results = [];
 const out = process.env.RESULTS ?? "bench/latest.json";
 async function connect(name, command, args) {
@@ -90,7 +91,7 @@ async function trial(name, [url, label, path], round) {
   try {
     const call = clients[name];
     let view, reply;
-    if (name === "Webpilot") {
+    if (name.startsWith("Webpilot")) {
       view = await get(
         call("web_navigate", {
           url,
@@ -132,7 +133,7 @@ async function trial(name, [url, label, path], round) {
       line?.match(/@(\d+) /)?.[1];
     if (!ref) throw Error("Link missing " + view.slice(0, 140));
     stage = "click";
-    if (name === "Webpilot")
+    if (name.startsWith("Webpilot"))
       reply = await get(
         call("web_click", {
           elementId: Number(ref),
@@ -186,7 +187,7 @@ async function trial(name, [url, label, path], round) {
   console.log(JSON.stringify(row));
   writeFileSync(out, JSON.stringify(results, null, 2) + "\n");
 }
-let wp, mcp;
+let wp, mcp, baseline;
 try {
   writeFileSync(
     join(dir, "config.json"),
@@ -214,6 +215,15 @@ try {
     "--timeout-action",
     "20000",
   ]);
+  if (process.env.WP_BASELINE) {
+    baseline = await connect("Webpilot 2.1", process.execPath, [
+      resolve(process.env.WP_BASELINE),
+      "--mcp",
+      "--timeout",
+      "20000",
+    ]);
+    await clients["Webpilot 2.1"]("web_snapshot", {});
+  }
   await cli("open", "about:blank", "--config=config.json");
   await agent("--executable-path", exe, "open", "about:blank");
   await clients[names[0]]("web_snapshot", {});
@@ -225,6 +235,7 @@ try {
 } finally {
   await Promise.allSettled([
     wp?.close(),
+    baseline?.close(),
     mcp?.close(),
     cli("close"),
     agent("close"),

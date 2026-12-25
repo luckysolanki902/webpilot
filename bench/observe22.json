@@ -1,0 +1,1058 @@
+[
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 8.43,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 6.253,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 5.627,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 4.425,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 3.609,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 4.725,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 5.256,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 4.595,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 4.014,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "idle",
+    "ms": 4.673,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 1,
+    "kind": "changed",
+    "ms": 3.884,
+    "pass": true,
+    "tokens": 18
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 1.279,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 0.611,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 0.877,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 0.737,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 0.621,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 0.669,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 0.557,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 0.678,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 0.837,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "idle",
+    "ms": 0.573,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 1,
+    "kind": "changed",
+    "ms": 3.743,
+    "pass": true,
+    "tokens": 19
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 1.011,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 0.582,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 0.525,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 0.554,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 0.45,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 0.458,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 0.539,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 0.51,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 0.6,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "idle",
+    "ms": 0.463,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 2,
+    "kind": "changed",
+    "ms": 3.682,
+    "pass": true,
+    "tokens": 19
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 5.325,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 3.562,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 3.458,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 3.343,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 3.443,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 3.207,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 2.86,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 2.659,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 3.038,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "idle",
+    "ms": 2.894,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 2,
+    "kind": "changed",
+    "ms": 3.508,
+    "pass": true,
+    "tokens": 18
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 3.737,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 3.859,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 3.615,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 4.719,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 4.242,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 3.401,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 3.381,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 2.954,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 3.64,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "idle",
+    "ms": 3.225,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 3,
+    "kind": "changed",
+    "ms": 3.364,
+    "pass": true,
+    "tokens": 18
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.645,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.521,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.592,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.596,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.596,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.491,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.537,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.512,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.529,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "idle",
+    "ms": 0.481,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 3,
+    "kind": "changed",
+    "ms": 3.97,
+    "pass": true,
+    "tokens": 19
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 1.78,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 0.589,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 0.548,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 0.741,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 0.504,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 0.498,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 0.545,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 0.511,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 0.497,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "idle",
+    "ms": 0.605,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 4,
+    "kind": "changed",
+    "ms": 5.524,
+    "pass": true,
+    "tokens": 19
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 4.026,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 3.5,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 3.182,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 2.967,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 3.363,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 3.138,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 3.023,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 2.917,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 2.851,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "idle",
+    "ms": 2.797,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 4,
+    "kind": "changed",
+    "ms": 3.808,
+    "pass": true,
+    "tokens": 18
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 5.156,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 3.598,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 3.551,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 3.619,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 3.486,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 3.659,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 3.415,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 3.006,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 2.912,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "idle",
+    "ms": 3.132,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 5,
+    "kind": "changed",
+    "ms": 3.037,
+    "pass": true,
+    "tokens": 18
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.729,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.589,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.599,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.561,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.612,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.572,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.615,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.52,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.605,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "idle",
+    "ms": 0.518,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 5,
+    "kind": "changed",
+    "ms": 3.707,
+    "pass": true,
+    "tokens": 19
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.667,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.615,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.613,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.566,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.604,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.632,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.55,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.548,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.452,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "idle",
+    "ms": 0.461,
+    "pass": true,
+    "tokens": 3
+  },
+  {
+    "name": "Webpilot 2.2",
+    "round": 6,
+    "kind": "changed",
+    "ms": 3.455,
+    "pass": true,
+    "tokens": 19
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 4.37,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 3.439,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 3.22,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 2.992,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 2.694,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 3.413,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 3.165,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 2.977,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 2.604,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "idle",
+    "ms": 2.675,
+    "pass": true,
+    "tokens": 2
+  },
+  {
+    "name": "Webpilot 2.1",
+    "round": 6,
+    "kind": "changed",
+    "ms": 4.084,
+    "pass": true,
+    "tokens": 18
+  }
+]
