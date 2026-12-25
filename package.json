@@ -13,6 +13,8 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run tests/unit",
+    "coverage": "vitest run --coverage --disableConsoleIntercept",
+    "smoke": "node scripts/smoke.mjs",
     "test:watch": "vitest",
     "e2e": "vitest run tests/e2e --disableConsoleIntercept",
     "format": "prettier --write src tests scripts bench/*.mjs *.ts",
@@ -68,6 +70,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "5.1.2",
     "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"

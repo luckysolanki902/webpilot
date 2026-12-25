@@ -19,6 +19,7 @@ export const view = {
   rank: z.boolean().optional(),
 };
 const check = {
+  stableMs: z.number().int().min(0).max(30000).optional(),
   expect: expectation.optional(),
   timeout: z.number().int().min(1).max(60000).optional(),
 };
@@ -100,6 +101,12 @@ export function validate(raw: unknown): Step {
     "url" in step.expect
   )
     urlFor(step.expect.url);
+  if (
+    "stableMs" in step &&
+    step.stableMs !== undefined &&
+    (!step.expect || step.stableMs >= (step.timeout ?? 60000))
+  )
+    throw Error("Stability requires a condition and time before the deadline");
   return step;
 }
 export function urlFor(raw: string) {

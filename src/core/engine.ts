@@ -1,4 +1,11 @@
-import { chromium, type Browser, type Page, type Download } from "playwright";
+import {
+  chromium,
+  type Browser,
+  type Page,
+  type Download,
+  type Frame,
+  type JSHandle,
+} from "playwright";
 import { batch, validate, urlFor, type Step, type Expect } from "./commands.js";
 import {
   count,
@@ -100,7 +107,74 @@ export function flatten(nodes: Node[], assign: (key: string) => number): Row[] {
   for (const n of nodes) walk(n, "");
   return rows;
 }
+// Keep record keys in the renderer. Return only a change bit to Node.
+// A virtualized list can reuse exactly the same accessible controls for a new record.
+class RecordKeys {
+  private frames = new Map<Frame, JSHandle<() => boolean>>();
+  async reset() {
+    const old = this.frames;
+    this.frames = new Map();
+    await Promise.all(
+      Array.from(old.values(), (h) => h.dispose().catch(() => {})),
+    );
+  }
+  async changed(p: Page) {
+    const active = p.frames();
+    let changed = false;
+    for (const [frame, handle] of this.frames) {
+      if (!active.includes(frame)) {
+        this.frames.delete(frame);
+        await handle.dispose().catch(() => {});
+        changed = true;
+      }
+    }
+    await Promise.all(
+      active.map(async (frame) => {
+        const previous = this.frames.get(frame);
+        if (previous) {
+          try {
+            if (await previous.evaluate((refresh) => refresh())) changed = true;
+            return;
+          } catch {
+            // A frame may have navigated, disposing the old execution context.
+            changed = true;
+            this.frames.delete(frame);
+            await previous.dispose().catch(() => {});
+          }
+        }
+        const next = await frame.evaluateHandle(() => {
+          const fields = ["data-key", "data-id", "data-row-key", "data-row-id"];
+          const selector = fields.map((k) => "[" + k + "]").join(",");
+          let keys = new Map<Element, string>();
+          function refresh() {
+            const latest = new Map<Element, string>();
+            for (const node of document.querySelectorAll(selector)) {
+              latest.set(
+                node,
+                JSON.stringify(fields.map((k) => node.getAttribute(k))),
+              );
+            }
+            let recycled = false;
+            for (const [node, key] of keys) {
+              if (node.isConnected && latest.get(node) !== key) {
+                recycled = true;
+                break;
+              }
+            }
+            keys = latest;
+            return recycled;
+          }
+          refresh();
+          return refresh;
+        });
+        this.frames.set(frame, next);
+      }),
+    );
+    return changed;
+  }
+}
 class Memory {
+  keys = new RecordKeys();
   refs = new Map<string, number>();
   previous: string[] = [];
   previousRows: Row[] = [];
@@ -148,7 +222,10 @@ export class Engine {
       ctx.on("page", (p) => {
         this.tabs.set(p, new Memory());
         p.on("framenavigated", (f) => {
-          if (f === p.mainFrame()) this.tabs.set(p, new Memory());
+          if (f === p.mainFrame()) {
+            void this.tabs.get(p)?.keys.reset();
+            this.tabs.set(p, new Memory());
+          }
         });
       });
       this.current = await ctx.newPage();
@@ -253,7 +330,14 @@ export class Engine {
   }
   private async read(p: Page) {
     const mem = this.tabs.get(p)!;
-    const tree = (await p.ariaSnapshotJSON({ mode: "ai" })) as Node[];
+    const [tree, recycled] = await Promise.all([
+      p.ariaSnapshotJSON({ mode: "ai" }) as Promise<Node[]>,
+      mem.keys.changed(p),
+    ]);
+    if (recycled) {
+      mem.refs.clear();
+      mem.previousRows = [];
+    }
     if (this.tabs.get(p) !== mem)
       throw new Problem("Page changed. Take a new snapshot.");
     const refs = new Map<string, number>();
@@ -563,9 +647,20 @@ export class Engine {
       }
       if (check) {
         const end = deadline;
+        const stableMs =
+          s.stableMs ?? (typeof x === "string" && !navigation ? 300 : 0);
+        let since: number | undefined;
         do {
           signal.throwIfAborted();
-          if (download ? downloaded : await check())
+          const matched = download ? downloaded : await check();
+          const now = performance.now();
+          if (matched) since ??= now;
+          else if (since !== undefined)
+            return {
+              status: "unconfirmed",
+              text: "The expected change disappeared. Inspect before retrying.",
+            };
+          if (since !== undefined && now - since >= stableMs && now <= end)
             return verified(
               download
                 ? "Download completed"

@@ -4,6 +4,30 @@
 
 The eight reviews below cover separate failure modes. These are engineering checks, not independent third-party certification. Each entry records the original concern, mitigation, verification and remaining exposure.
 
+## Graded review of the PR
+
+**Overall B for trusted local Chromium use.** A means the main scenarios have repeatable controls and limited residual risk within scope. B means meaningful tests with material gaps. C means a major unresolved limitation. Plus and minus indicate the strength of the evidence within each grade. These are author judgments, with no numerical weighting. The grades cover the reviewed version only.
+
+| Area | Grade | Evidence and remaining risk |
+|---|---|---|
+| 1. Supply chain | A− | Zero known npm findings across runtime, development and benchmark checks. No release provenance check. |
+| 2. Isolation | B+ | Unauthorized requests and cross-session separation tested. A trusted browser still has host network reach. |
+| 3. Sensitive data | B− | Secret fields and history covered. Page labels, screenshots and extracts may expose secrets. |
+| 4. Reference identity | B | Changed keys went from 10 wrong clicks to 10 refusals. Unkeyed records and changes between check and click remain possible. |
+| 5. Action reliability | B | Premature success fell from 10 to zero in the 250 ms rollback case. Later rollbacks and non-atomic workflows remain possible. |
+| 6. Latency and resources | B− | Repeated local latency gates. Public tail reached 23.3 s. No sustained memory or large-page load gate. |
+| 7. Token budgets | A− | Exact multilingual view tests and compact schema ceiling. No guarantee that a trimmed view includes the decisive fact. |
+| 8. Packaging and compatibility | B+ | Tarball allowlist and clean install with both commands. Only Linux is in CI. |
+
+## Test quality
+
+- **CI B+**. Seven jobs cover Node 22 and 24 on Linux, package checks, audits, browser tests, three latency runs and the assurance job. The assurance job runs the full suite with coverage and installs the packed release in a temporary folder. Neither public sites nor the comparative harness gate merges.
+- **Unit B+**. 87 Vitest cases including parameterized inputs. Local combined coverage reached 94.23% of parser lines. The test count includes simple invalid input variants.
+- **E2E B**. 25 tests including the latency fixture, real Chromium, CLI subprocesses and both MCP transports. Local fixtures give repeatable outcomes. There is no real account workflow or extended soak run.
+- **Coverage B−**. Combined local V8 results reached 69.22% lines, 68.47% branches, 68.23% statements and 64.17% functions. Core lines reached 83.70%. Child process execution is outside the V8 report. Entry point line coverage is zero and session coverage is 3.5%. Global minimums are 65% lines and 62% for the other measures. Core minimums are 80% except functions at 75%.
+
+Reproduce with npm ci, npm run build, npx playwright install chromium --only-shell, npm run coverage and npm run smoke. See [outcome evidence and feature inventory](parity.md) for the separate 600 observations. The published live navigation samples predate the record guard. Scanning keyed elements on every read adds work, and plain text action expectations now require an additional 300 ms of observed stability by default. Local latency gates use heading conditions.
+
 ## 1. Dependency and build supply chain
 
 The base npm audit reported 19 affected dependency entries (5 critical, 9 high, 4 moderate and 1 low). These counts include tooling and transitive dependencies. Updated Playwright, MCP SDK, Vitest and related lockfile entries, removed unused runtime dependencies and replaced the tsup pipeline with TypeScript. Rechecked npm audit on the main and isolated benchmark lockfiles. Both reported zero known findings locally. The PR workflow installs with lifecycle scripts disabled, uses commit-pinned actions, disables checkout credential persistence and grants read-only repository permission. New advisories can change this result.

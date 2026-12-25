@@ -80,7 +80,7 @@ Use `web_step` to perform an operation and `web_help` to inspect its arguments. 
 }
 ```
 
-**280 vs. 4,878 estimated tokens** for the compact and standard tool definitions in our [schema measurement](docs/benchmarks.md#tool-discovery). Clients that cache or defer tool discovery may see smaller savings. Remove `--compact` to expose all 23 typed tools.
+**280 vs. 5,054 estimated tokens** for the compact and standard tool definitions in our [schema measurement](docs/benchmarks.md#tool-discovery). Clients that cache or defer tool discovery may see smaller savings. Remove `--compact` to expose all 23 typed tools.
 
 [HTTP setup and session isolation](docs/guide.md#mcp-setup) · [Optional local ranking](docs/guide.md#context-and-privacy)
 
@@ -117,6 +117,8 @@ We asked each tool to find a named link, follow it and verify the destination UR
 
 Webpilot had the lowest median in this test and the **slowest single run at 23.3 seconds**. These measurements cover four navigation tasks across two development builds. They exclude model inference and startup. How the caller filters snapshots matters. In a repeat with local filtering, median reply size fell to 20 tokens for Webpilot and 42.5 for Agent Browser.
 
+[Playwright feature matrix and accuracy results](docs/parity.md) · [Graded audits](docs/audits.md)
+
 [Method and limitations](docs/benchmarks.md) · [Raw trials](bench/live.json) · [Repeat trials](bench/repeat.json) · [Reproduce the comparison](docs/benchmarks.md#reproduce-an-opt-in-comparison)
 
 ## Development and safety
@@ -132,7 +134,7 @@ npm run perf
 npm run verify:package
 ```
 
-[GitHub Actions](https://github.com/luckysolanki902/webpilot/actions) tests Node 22 and 24, audits dependencies, checks packaging and repeats the latency test three times. Public-site comparisons are opt-in.
+[GitHub Actions](https://github.com/luckysolanki902/webpilot/actions) tests Node 22 and 24, audits dependencies, enforces coverage thresholds, installs a packed copy, checks both executables and repeats the latency test three times. Public-site comparisons are opt-in.
 
 Webpilot has access to your machine’s network. Connect only trusted clients. Page text, screenshots and extracted data can contain private information. Review the [eight security and reliability checks](docs/audits.md) before handling sensitive workflows.
 

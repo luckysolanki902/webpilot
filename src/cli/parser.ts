@@ -94,6 +94,8 @@ export function parse(argv: string[]): Record<string, unknown> {
     }
     return s;
   }
+  const stable = take("stable-ms");
+  if (stable !== undefined) s.stableMs = Number(stable);
   for (const k of ["budget", "timeout", "limit"]) {
     const v = take(k);
     if (v) s[k] = Number(v);
