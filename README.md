@@ -12,6 +12,8 @@
 
 Webpilot is a **Playwright-powered CLI and MCP server** for AI agents. Ask for the checkout controls in 100 tokens, fill a form in one call, or watch a dashboard for changes. Webpilot runs Chromium locally. **No model API key required.**
 
+[Compare Webpilot with Playwright MCP, Playwright CLI and Agent Browser](#benchmarks) across six public sites.
+
 When a click matters, tell Webpilot what success looks like. For example, `click "Save" --role button --expect "Changes saved"` waits for a new confirmation to stay visible. If it disappears, Webpilot reports `unconfirmed` so your agent can inspect the page before attempting another write.
 
 ![Terminal session showing Webpilot finding the Get started link, verifying the Installation page, and extracting the Playwright install command](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/webpilot.svg)
@@ -115,21 +117,24 @@ For scripts that make decisions between steps, use [JSON Lines or a persistent C
 
 ## Benchmarks
 
-Webpilot 2.2 completed **30 of 30 scripted tasks** across six public sites. All four comparison clients also completed every task. Here is how much text each interface returned to the benchmark client.
+**How much text does an agent need to find one link?** In our Webpilot 2.2.1 run, the median navigation reply contained 54 tokens. Keeping only the matched link reduced it to 5. Try the same filter on every client below.
 
-| Client | Navigation, median reply tokens | Form fill, median reply tokens |
-|---|---:|---:|
-| Webpilot 2.2 | 54 | 170.5 |
-| Webpilot 2.1 | 54 | 170.5 |
-| Playwright CLI | 233 | 282.5 |
-| Playwright MCP | 235 | 265 |
-| Agent Browser | 1,896 | 279.5 |
+[Reproduce the comparison](https://github.com/luckysolanki902/webpilot/tree/main/bench) · [Inspect 96 raw trials](https://github.com/luckysolanki902/webpilot/tree/main/bench/results/2.2.1) · [Share an independent run](https://github.com/luckysolanki902/webpilot/issues/new?template=benchmark.yml)
 
-These figures depend on how the client filters results. Selecting just the matching navigation line locally brought Webpilot to 20 median tokens and Agent Browser to 43. Model inference, requests and images are excluded.
+| Client | Passed | Navigation reply tokens | Matched link tokens | Navigation ms | Form ms |
+|---|---:|---:|---:|---:|---:|
+| Webpilot 2.2.1 | 24/24 | 54 | 5 | 804 | 473 |
+| Playwright MCP | 24/24 | 235 | 17.5 | 1,333.5 | 796.5 |
+| Playwright CLI | 24/24 | 233 | 17.5 | 1,975 | 2,079.5 |
+| Agent Browser | 24/24 | 1,896 | 11 | 849.5 | 457 |
 
-**Where 2.2 saves time** is repeated observation. On an unchanged Selenium form, a read took 0.58 ms at the median, down from 3.43 ms in 2.1. After a checkbox changed, both versions took about 3.7 ms. Version 2.1 had slightly lower end-to-end navigation and form medians.
+All four clients passed 16 URL checks and eight form trials across six public sites. Webpilot had the lowest median navigation time in this run. Agent Browser filled forms 16 ms faster at the median. Their navigation order reversed in the [earlier run](https://github.com/luckysolanki902/webpilot/blob/main/docs/live.md#live-comparisons).
 
-[See all timings, raw results and reproduction steps](https://github.com/luckysolanki902/webpilot/blob/main/docs/live.md#live-comparisons)
+The table shows medians from scripted warm sessions on one Mac. Reply counts depend on adapter settings and include selected lines from file-backed snapshots. Matched link counts omit verification. Neither measure includes requests, images or model inference. The sample is too small to establish long-term reliability.
+
+**Repeated observation** was measured separately against 2.1. On an unchanged Selenium form, a read took 0.58 ms at the median, down from 3.43 ms in 2.1. After a checkbox changed, both versions took about 3.7 ms. Version 2.1 had slightly lower end-to-end navigation and form medians.
+
+[Earlier 2.1 and 2.2 development measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/live.md#live-comparisons)
 
 ## Contributing
 

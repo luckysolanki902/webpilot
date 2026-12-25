@@ -1,0 +1,20 @@
+{
+  "started": "2026-12-25T16:26:11.163Z",
+  "rounds": 4,
+  "commit": "c5ea57613bb40b09475f9245db66bf39cd114d0c",
+  "dirty": false,
+  "node": "v22.17.0",
+  "os": "darwin",
+  "arch": "arm64",
+  "chromium": "Google Chrome for Testing 160.0.8195.19",
+  "versions": {
+    "webpilot-cli": "2.2.1",
+    "@playwright/cli": "0.1.27",
+    "@playwright/mcp": "0.0.88",
+    "agent-browser": "0.45.1"
+  },
+  "locks": [
+    "a32881e66c35c9f64eb1caca9e932c6d164672383629d684ef27ca33b6704fbf",
+    "9016c694a118fd3acc7b5ef666ed03181ff914fb1a4ad5a67906293c689c521d"
+  ]
+}

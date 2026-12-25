@@ -32,6 +32,7 @@ export async function formTrial(
   let calls = 0,
     tokens = 0,
     openMs,
+    controlTokens,
     stage = "navigate",
     pass = false;
   async function read(promise) {
@@ -64,6 +65,7 @@ export async function formTrial(
     }
     openMs = Math.round(performance.now() - start);
     stage = "locate";
+    const controls = [];
     const refs = fields.map(([text]) => {
       const line = snap
         .split("\n")
@@ -72,8 +74,10 @@ export async function formTrial(
         line?.match(/\[ref=((?:f\d+)?e\d+)\]/)?.[1] ??
         line?.match(/@(\d+) /)?.[1];
       if (!id) throw Error("missing " + text + " " + snap.slice(0, 250));
+      controls.push(line.trim());
       return id;
     });
+    controlTokens = tok(controls.join("\n"));
     stage = "fill";
     if (wp) {
       const result = await read(
@@ -144,6 +148,7 @@ export async function formTrial(
     pass,
     ms: Math.round(performance.now() - start),
     openMs,
+    controlTokens,
     calls,
     tokens,
     stage,
