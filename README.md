@@ -98,6 +98,10 @@ Example client configuration after linking the package:
 
 Use `web_navigate`, `web_snapshot`, `web_click`, `web_type`, `web_select`, `web_wait`, `web_extract`, `web_run` and `web_stats`. Tools use the operation names above prefixed with `web_`. Send numeric `elementId` or `name` and `role`. Pass `steps` to web_run. For HTTP set a random secret of at least 24 characters in WEBPILOT_TOKEN and use `--mcp-port 8787`. Connect to http://127.0.0.1:8787/mcp with a bearer token. Each initialized session gets an isolated engine. Browser origins are rejected. This is a local developer tool with network access, not a sandbox for arbitrary users.
 
+### Compact MCP for token-sensitive clients
+
+Pass `--mcp --compact` or add `--compact` to HTTP mode. Only `web_step` and `web_help` are advertised. Use `web_step` with `{"op":"navigate","args":{"url":"https://playwright.dev","focus":"Get started"}}` and request detailed argument schemas as needed with `web_help` and `{"op":"click"}`. The standard and compact interfaces share validation and execution. The full tool list remains the default for clients that prefer typed parameters.
+
 ### Upgrading from v1
 
 Update automation to parse @refs and compact replies. Use `snapshot --full` to expand a view. Check is idempotent. HTTP no longer shares a global browser. JavaScript evaluation and page source are disabled on MCP and named sessions. Trusted local CLI users can explicitly enable both with `--allow-eval`. Version 2 requires a newer Node and Playwright.

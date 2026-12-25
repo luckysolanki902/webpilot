@@ -104,3 +104,45 @@ test("named CLI session survives processes and closes cleanly", async () => {
     await invoke("close");
   }
 }, 30000);
+test("compact tool discovery stays under budget with the same validation", async () => {
+  const { count } = await import("../../src/core/view");
+  const c = client();
+  await c.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ["dist/index.js", "--mcp", "--compact"],
+      env: process.env as Record<string, string>,
+    }),
+  );
+  try {
+    const { tools } = await c.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual(["web_help", "web_step"]);
+    const tokens = count(
+      JSON.stringify(
+        tools.map(({ name, description, inputSchema }) => ({
+          name,
+          description,
+          inputSchema,
+        })),
+      ),
+    );
+    console.log("Compact schema tokens", tokens);
+    expect(tokens).toBeLessThan(600);
+    const invoke = (op: string, args = {}) =>
+      c.callTool({ name: "web_step", arguments: { op, args } });
+    expect(
+      JSON.stringify(
+        (await c.callTool({ name: "web_help", arguments: { op: "click" } }))
+          .content,
+      ),
+    ).toContain("elementId");
+    expect((await invoke("eval", { expression: "1" })).isError).toBe(true);
+    expect((await invoke("click", { elementId: -1 })).isError).toBe(true);
+    expect((await invoke("run", { steps: [{ op: "stats" }] })).isError).toBe(
+      false,
+    );
+    expect((await invoke("stats", { op: "eval" })).isError).toBe(false);
+  } finally {
+    await c.close();
+  }
+}, 20000);

@@ -327,7 +327,12 @@ export class Engine {
   }
   private async condition(p: Page, x: Expect) {
     if (typeof x === "string")
-      return async () => p.getByText(x, { exact: true }).first().isVisible();
+      return async () =>
+        p
+          .getByText(x, { exact: true })
+          .filter({ visible: true })
+          .first()
+          .isVisible();
     if ("heading" in x)
       return async () =>
         p
@@ -513,6 +518,8 @@ export class Engine {
     if (download) p.on("download", onDownload);
     try {
       signal.throwIfAborted();
+      if (performance.now() >= deadline)
+        throw new Problem("Deadline expired before dispatch.");
       const opts = {
         timeout: Math.max(1, deadline - performance.now()),
         signal,

@@ -181,3 +181,49 @@ test("ranker off by default, only localhost when enabled", async () => {
 });
 test("HTTP needs a strong configured token", () =>
   expect(() => http("short")).toThrow());
+
+test("deterministic state churn never aliases controls across rows", () => {
+  const refs = new Map<string, number>();
+  function list(ids: number[]) {
+    return flatten(
+      ids.map((i) => ({
+        role: "row",
+        children: [
+          { role: "cell", text: "Order " + i },
+          { role: "button", name: "Edit", ref: "e" + i },
+        ],
+      })),
+      (key) => {
+        if (!refs.has(key)) refs.set(key, refs.size + 1);
+        return refs.get(key)!;
+      },
+    ).filter((row) => row.role === "button");
+  }
+  const ids = Array.from({ length: 100 }, (_, i) => i);
+  const first = list(ids);
+  for (let t = 1; t <= 100; t++) {
+    const order = ids
+      .map((i) => (i * 37 + t) % 100)
+      .filter((i) => i % 7 !== t % 7);
+    const next = list(order);
+    expect(next.map((r) => r.id)).toEqual(order.map((i) => first[i].id));
+    expect(new Set(next.map((r) => r.id)).size).toBe(next.length);
+  }
+});
+test("bulk invalid combinations fail without dispatching a prefix", () => {
+  for (let i = 0; i < 32; i++) {
+    const steps = Array.from({ length: 32 }, (_, j) =>
+      j === i ? { op: "click", elementId: 1 } : { op: "stats" },
+    );
+    expect(() => batch(steps)).toThrow();
+  }
+});
+test("recovery never opts in silently", () => {
+  expect(() =>
+    validate({ op: "click", name: "Submit", recover: true, expect: "Done" }),
+  ).toThrow();
+  expect(() =>
+    validate({ op: "click", elementId: 1, recover: true }),
+  ).toThrow();
+  expect(() => validate({ op: "snapshot", budget: 80, full: true })).toThrow();
+});

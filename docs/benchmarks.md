@@ -51,3 +51,7 @@ node bench/report.mjs bench/repeat.json
 ```
 
 The last two commands read committed measurements. The live runner retains partial results and exits nonzero on failed trials. Review stage, pass count and elapsed times together. Public benchmarks do not run automatically in PRs.
+
+## Tool discovery
+
+The default Webpilot MCP list contains 23 tools. Serializing just their names, descriptions and input schemas took 4,878 o200k_base tokens locally. The opt-in `--mcp --compact` list took 280 tokens for two tools, a 94% reduction in this specific serialization. The compact transport test guards against exceeding 600 tokens. A client may defer tool discovery or cache it. Each detailed `web_help` call adds its own cost. These counts are separate from the live results above, which used standard MCP.

@@ -8,7 +8,7 @@ Commands: open, snapshot, click, type, select, check, hover, press, wait, run,
 extract, stats, history, cancel, tabs, tab, newtab, closetab, back, forward,
 refresh, scroll, screenshot, close. Use @id or "name" --role button.
 click @2 --expect "Saved"   |   run --file workflow.json
---mcp (stdio) | --mcp-port PORT | --agent (JSONL) | --pipe | --headed`;
+--mcp [--compact] (stdio) | --mcp-port PORT | --agent (JSONL) | --pipe | --headed`;
 async function main() {
   const args = process.argv.slice(2);
   const on = (key: string) => {
@@ -34,6 +34,7 @@ async function main() {
     pipe = on("pipe"),
     port = take("mcp-port"),
     mcp = on("mcp"),
+    compact = on("compact"),
     allowEval = on("allow-eval"),
     viewport = take("viewport"),
     timeout = take("timeout");
@@ -101,11 +102,11 @@ async function main() {
     const transport = await import("./mcp/server.js");
     if (port) {
       transport
-        .http(process.env.WEBPILOT_TOKEN ?? "")
+        .http(process.env.WEBPILOT_TOKEN ?? "", compact)
         .listen(Number(port), "127.0.0.1");
       return;
     }
-    return transport.stdio(engine);
+    return transport.stdio(engine, compact);
   }
   const request = (cmd: Record<string, unknown>) => engine.request(cmd);
   try {
