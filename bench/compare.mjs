@@ -1,14 +1,14 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { chromium } from "playwright";
+
 import { createHash } from "node:crypto";
 import { report } from "./score.mjs";
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 if (process.argv[2] === "report") {
   const dir = process.argv[3];
   if (!dir) throw Error("Supply the run folder");
-  console.log(
+  process.stdout.write(
     report(
       read(dir + "/meta.json"),
       read(dir + "/navigation.json"),
@@ -19,6 +19,7 @@ if (process.argv[2] === "report") {
   const rounds = Number(process.env.ROUNDS ?? 4);
   if (!Number.isSafeInteger(rounds) || rounds < 1 || rounds > 20)
     throw Error("ROUNDS must be 1 through 20");
+  const { chromium } = await import("playwright");
   const exe = resolve(process.env.WP_CHROMIUM || chromium.executablePath());
   if (!existsSync(exe))
     throw Error(
@@ -75,6 +76,7 @@ if (process.argv[2] === "report") {
     read(dir + "/forms.json"),
   );
   writeFileSync(dir + "/README.md", markdown);
+  execFileSync(process.execPath, ["bench/explore.mjs", dir]);
   console.log(markdown, dir);
   if (failed) process.exitCode = 1;
 }

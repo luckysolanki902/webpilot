@@ -1,0 +1,30 @@
+name: Independent benchmark run
+description: Share a reproducible result, including failures and competing client wins
+title: "[Benchmark] "
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Commit and environment
+      description: Include the full Git SHA, OS, architecture, browser build and coarse network region. Omit IP addresses and machine names.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Raw results and report
+      description: Link a public run or attach a ZIP with meta.json, navigation.json, forms.json and README.md. Inspect the files before posting. Exclude logs, cookies and page content.
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: What changed from the published protocol?
+      description: Include the exact command, any configuration changes, retries, failed trials and affiliation with the clients tested.
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: What did you find?
+      description: Report counterexamples or improvements to any adapter. Include a failing stage if the run stopped.
