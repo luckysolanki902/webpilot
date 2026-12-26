@@ -285,10 +285,15 @@ export class BrowserWorker<P> {
       },
       Math.floor(this.lease / 3),
     );
-    const deadline = setTimeout(
-      () => controller.abort(),
-      Math.max(0, c.deadline - Date.now()),
-    );
+    // Node may wake slightly before the wall-clock deadline persisted by
+    // JobStore. Never convert an early wake into a failed job.
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const expire = () => {
+      const remaining = c.deadline - Date.now();
+      if (remaining <= 0) controller.abort();
+      else deadline = setTimeout(expire, remaining);
+    };
+    expire();
     let phase: "planning" | "queue" | "processing" = "planning";
     const record = (): Timing => {
       const now = performance.now(),
