@@ -4,6 +4,8 @@ export function drivers(version) {
     return ["Webpilot 3.1", "Webpilot 3.0", "Playwright", "Puppeteer"];
   if (/^5\.0\.\d+$/.test(version))
     return ["Webpilot 5.0", "Playwright", "Puppeteer"];
+  if (/^5\.2\.\d+$/.test(version))
+    return ["Webpilot 5.2", "Playwright", "Puppeteer"];
   throw Error("Unsupported Webpilot comparison version");
 }
 

@@ -1,12 +1,14 @@
-# Webpilot 5
+# Webpilot 5.2
 
 **Give your app a browser that remembers the right account and checks its work.**
 
 [![CI](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/webpilot-cli)](https://www.npmjs.com/package/webpilot-cli) [![PyPI](https://img.shields.io/pypi/v/webpilot-cli-client)](https://pypi.org/project/webpilot-cli-client/) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/luckysolanki902/webpilot/blob/main/LICENSE)
 
-Webpilot runs Chromium workflows for apps and AI agents. Read a page, prepare a draft or queue work for hundreds of connected accounts. Keep browser credentials on your server and send the agent just the result it needs.
+Webpilot runs browser workflows in Chromium, Firefox and WebKit for apps and AI agents. Read a page, prepare a draft or queue work for hundreds of connected accounts. Keep browser credentials on your server and send the agent just the result it needs.
 
-**77% fewer navigation reply tokens than Playwright MCP** and **56% less time to fill and verify an open form than Playwright** in separate Webpilot 5 tests. [Compare the tools across 336 real-site trials](#browser-automation-benchmarks).
+Attach a file, check the response to a click and save a receipt. Reuse your Playwright page, run screenshot tests and inspect an execution trace when a job fails. [Explore all 16 capabilities and their limits](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md).
+
+**11.38 ms to fill and check an open form** in the immediate readback benchmark, compared with 25.16 ms for direct Playwright. Playwright led on queued workflows and several individual actions. [See all 276 real-site trials](#browser-automation-benchmarks).
 
 [Quick start](#quick-start) · [Node.js](#fill-a-form-from-nodejs) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python) · [MCP](#connect-an-ai-agent) · [Rust](#use-the-rust-worker) · [Comparisons](#browser-automation-benchmarks) · [Concurrency](#ten-account-benchmark)
 
@@ -28,7 +30,27 @@ The result is `Example Domain`. A named session keeps the browser open between c
 
 ## Browser automation benchmarks
 
-### Webpilot vs Playwright MCP, Playwright CLI and Agent Browser
+### Webpilot 5.2 vs 5.0.1 and Playwright
+
+All 276 scripted trials passed across the participating clients. These results come from different workloads. Compare values within each row.
+
+| Median time | Webpilot 5.2 | Webpilot 5.0.1 | Playwright 1.66.1 |
+|---|---:|---:|---:|
+| Four jobs with two browser slots, per user · run 1 | 1,432 ms | 1,413 ms | **1,383 ms** |
+| Four jobs with two browser slots, per user · run 2 | 2,075 ms | 2,100 ms | **2,021 ms** |
+| Select a file | 58.35 ms | — | **24.53 ms** |
+| Answer a prompt | 100.61 ms | — | **66.13 ms** |
+| Generate a PDF | 254.57 ms | — | **234.79 ms** |
+| Fill and immediately check an open form | **11.38 ms** | — | 25.16 ms |
+| Open a page and follow a link | 922.34 ms | — | **920.90 ms** |
+
+The first two rows include queueing, processing and validation. The new actions include extra checks in Webpilot, such as verifying the selected file or hashing the PDF. The last two rows come from a separate comparison with Playwright and Puppeteer. For immediate readback, Webpilot grouped fields with `stableMs: 0` and the other clients used sequential fills. A separate DOM check ran 100 ms later. A dash means the client did not participate in that comparison.
+
+[Raw samples, p95, memory, tokens and reproduction commands](https://github.com/luckysolanki902/webpilot/blob/main/docs/benchmarks52.md) · [Eight engineering reviews](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md)
+
+### Earlier Webpilot 5.0 comparisons
+
+#### Webpilot vs Playwright MCP, Playwright CLI and Agent Browser
 
 **54 vs 235 reply tokens.** On the same navigation tasks, Webpilot 5 returned 77% fewer tokens at the median than Playwright MCP on both machines. Webpilot had the lowest median navigation time. Agent Browser finished forms fastest.
 
@@ -112,7 +134,7 @@ For an MCP client with a local Webpilot installation, add this server configurat
 }
 ```
 
-Compact mode exposes two tools. `web_step` performs a browser operation and `web_help` loads its argument schema on demand. Omit `--compact` for all 31 typed tools. Use `focus`, `budget` and `diff` to return relevant controls or changes. A clipped result indicates what was omitted.
+Compact mode exposes two tools. `web_step` performs a browser operation and `web_help` loads its argument schema on demand. Omit `--compact` for individual typed tools. Request routing, recording and JavaScript evaluation require explicit launch options. [MCP permissions](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md#mcp-permissions) Use `focus`, `budget` and `diff` to return relevant controls or changes. A clipped result indicates what was omitted.
 
 For OpenAI or Claude tool calls, use the [Node examples](https://github.com/luckysolanki902/webpilot/tree/main/examples) to expose the operations your app permits. Keep account selection, site permissions and approval for consequential actions in your application.
 

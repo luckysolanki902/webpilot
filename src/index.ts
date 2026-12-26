@@ -1,18 +1,40 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline";
+import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
 import { writeFile } from "node:fs/promises";
 import { parse, split } from "./cli/parser.js";
 import type { Reply } from "./core/engine.js";
 const help = `Webpilot 5 • webpilot --session NAME open URL [--focus words] [--budget 300]
 Commands: install, doctor, service, observe, execute, fill_form, parallel_read, drag, gesture, site_call (JSON or --file), site_tools, open, snapshot, click, type, select, check, hover, press, wait, run,
 extract, stats, history, cancel, tabs, tab, newtab, closetab, back, forward,
-refresh, scroll, screenshot, close. Use @id or "name" --role button.
+refresh, scroll, screenshot, close.
+JSON commands: upload, download, dialog, pdf, network, console, wait_response, route,
+pointer, keyboard, resize, media, location, video, trace. Clear rules with unroute.
+download and pdf accept --save NEW_FILE. Use --file INPUT.json for large arguments.
+--browser chromium|firefox|webkit --device NAME --timezone ZONE --locale LANGUAGE
+--geolocation LAT,LON --geolocation-origin ORIGIN --artifacts DIR --allow-routes
+test [Playwright Test options] | show-report [directory] | show-trace FILE
+--allow-mcp-eval enables arbitrary page JavaScript for trusted stdio only.
+ Use @id or "name" --role button.
 click @2 --expect "Saved"   |   run --file workflow.json
 --mcp [--compact] [--native] (stdio) | --mcp-port PORT | --stream (multiplexed JSONL) | --agent (JSONL) | --pipe | --headed`;
 async function main() {
   const args = process.argv.slice(2);
-  if (args.length === 1 && ["install", "doctor"].includes(args[0]))
-    return (await import("./setup.js")).setup(args[0] === "install");
+  if (["test", "show-trace", "show-report"].includes(args[0])) {
+    const pkg = createRequire(import.meta.url).resolve(
+      "playwright/package.json",
+    );
+    const run = spawnSync(
+      process.execPath,
+      [join(dirname(pkg), "cli.js"), ...args],
+      { stdio: "inherit" },
+    );
+    if (run.error) throw run.error;
+    process.exitCode = run.status ?? 1;
+    return;
+  }
   if (args.length === 1 && args[0] === "service")
     return (await import("./service.js")).startService();
   const on = (key: string) => {
@@ -29,7 +51,7 @@ async function main() {
     args.splice(i, 2);
     return value;
   };
-  if (on("version") || args[0] === "-V") return console.log("5.0.1");
+  if (on("version") || args[0] === "-V") return console.log("5.2.0");
   if (on("help") || args[0] === "help") return console.log(help);
   const session = take("session"),
     serve = take("serve"),
@@ -42,15 +64,63 @@ async function main() {
     native = on("native"),
     compact = on("compact"),
     allowEval = on("allow-eval"),
+    mcpEval = on("allow-mcp-eval"),
+    allowRoutes = on("allow-routes"),
+    artifactsDir = take("artifacts"),
+    browser = take("browser"),
+    device = take("device"),
+    timezoneId = take("timezone"),
+    locale = take("locale"),
+    coords = take("geolocation"),
+    geolocationOrigin = take("geolocation-origin"),
     viewport = take("viewport"),
     timeout = take("timeout");
-  const [width, height] = (viewport ?? "1440x900").split("x").map(Number);
+  if (
+    browser &&
+    browser !== "chromium" &&
+    browser !== "firefox" &&
+    browser !== "webkit"
+  )
+    throw Error("Invalid browser");
+  if (args.length === 1 && ["install", "doctor"].includes(args[0])) {
+    return (await import("./setup.js")).setup(
+      args[0] === "install",
+      browser as import("./core/browser.js").BrowserOptions["browser"],
+    );
+  }
+  if (mcpEval && (!mcp || port || session || serve))
+    throw Error("Use --allow-mcp-eval only with local --mcp");
+  if (
+    port &&
+    (allowRoutes ||
+      artifactsDir ||
+      device ||
+      browser ||
+      coords ||
+      locale ||
+      timezoneId ||
+      geolocationOrigin)
+  )
+    throw Error("Local browser settings require stdio");
+  if (viewport && !/^\d+x\d+$/.test(viewport)) throw Error("Invalid viewport");
+  if (coords && !/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(coords))
+    throw Error("Invalid geolocation");
+  const [latitude, longitude] = (coords ?? "").split(",").map(Number);
+  const [width, height] = (viewport ?? "").split("x").map(Number);
   if (timeout && !/^[1-9]\d{0,4}$/.test(timeout))
     throw Error("Invalid timeout");
   const options = {
     headed,
-    allowEval: !session && !serve && !mcp && !port && allowEval,
-    viewport: { width, height },
+    allowEval: mcpEval || (!session && !serve && !mcp && !port && allowEval),
+    allowRoutes,
+    artifactsDir,
+    browser: browser as import("./core/browser.js").BrowserOptions["browser"],
+    device,
+    timezoneId,
+    locale,
+    geolocation: coords ? { latitude, longitude } : undefined,
+    geolocationOrigin,
+    viewport: viewport ? { width, height } : undefined,
     timeout: timeout ? Number(timeout) : undefined,
   };
   async function print(r: Reply, file?: string) {
@@ -75,7 +145,15 @@ async function main() {
     const file = ["ss", "screenshot"].includes(a[0])
       ? (a.splice(1, 1)[0] ?? "screenshot.png")
       : undefined;
+    let destination: string | undefined;
+    if (["download", "pdf"].includes(a[0]) && a.includes("--save")) {
+      const pair = a.splice(a.indexOf("--save"), 2);
+      destination = pair[1];
+      if (!destination || destination.startsWith("--"))
+        throw Error("Missing output path");
+    }
     const cmd = parse(a);
+    if (destination) cmd.includeBase64 = true;
     if (
       timeout &&
       [
@@ -87,10 +165,31 @@ async function main() {
         "wait",
         "hover",
         "select",
+        "dialog",
+        "upload",
+        "pdf",
+        "download",
+        "wait_response",
       ].includes(String(cmd.op))
     )
       cmd.timeout = Number(timeout);
-    await print(await request(cmd), file);
+    const reply = await request(cmd);
+    if (destination && reply.status === "verified") {
+      const { base64, ...metadata } = JSON.parse(reply.text);
+      if (typeof base64 !== "string") throw Error("Artifact missing");
+      try {
+        await writeFile(destination, Buffer.from(base64, "base64"), {
+          flag: "wx",
+          mode: 0o600,
+        });
+      } catch {
+        throw Error(
+          "Action completed. Could not save file. Check path and state before retrying.",
+        );
+      }
+      reply.text = JSON.stringify(metadata);
+    }
+    await print(reply, file);
   }
   if (native && (!mcp || port || session || serve || live))
     throw Error("Use --native with stdio --mcp only");
@@ -102,6 +201,16 @@ async function main() {
       send(session, cmd, [
         ...(headed ? ["--headed"] : []),
         ...(viewport ? ["--viewport", viewport] : []),
+        ...(allowRoutes ? ["--allow-routes"] : []),
+        ...Object.entries({
+          browser,
+          device,
+          timezone: timezoneId,
+          locale,
+          geolocation: coords,
+          "geolocation-origin": geolocationOrigin,
+          artifacts: artifactsDir,
+        }).flatMap(([flag, value]) => (value ? ["--" + flag, value] : [])),
       ]),
     );
   }
@@ -178,6 +287,8 @@ async function main() {
   }
 }
 main().catch((e) => {
-  console.error(e.message);
+  console.error(
+    e instanceof SyntaxError ? "Invalid JSON arguments" : e.message,
+  );
   process.exitCode = 1;
 });

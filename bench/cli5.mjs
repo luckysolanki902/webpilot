@@ -46,7 +46,7 @@ function summary(rows) {
 function check(report) {
   assert.equal(report.meta.operation, op);
   assert.equal(report.meta.baseline, "4.0.0");
-  assert.match(report.meta.candidate, /^5\.0\./);
+  assert.match(report.meta.candidate, /^5\.(?:0|2)\./);
   assert.deepEqual(
     report.trials.map((t) => t.server),
     ["node4", "node5"],
@@ -190,7 +190,7 @@ async function main() {
   assert.ok(!arg || arg === "--smoke", "Expected --check or --smoke");
   const smoke = arg === "--smoke";
   const candidate = (await exec(bin, ["--version"])).stdout.trim();
-  assert.match(candidate, /^5\.0\./);
+  assert.match(candidate, /^5\.(?:0|2)\./);
   const legacy = smoke
     ? null
     : (await exec(process.execPath, [baseline, "--version"])).stdout.trim();

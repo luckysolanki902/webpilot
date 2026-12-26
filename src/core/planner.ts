@@ -181,6 +181,7 @@ export async function plan(
       const fields = s.groups.flatMap((g) => g.fields);
       if (
         s.fast &&
+        p.context().browser()?.browserType().name() === "chromium" &&
         (await fastForm(
           p,
           s,

@@ -15,7 +15,7 @@ const load = (dir, file) => import(pathToFileURL(join(dir, file)).href);
 const old = manifest(base);
 const current = manifest(candidate);
 assert.equal(old.version, "4.0.0");
-assert.match(current.version, /^5\.0\./);
+assert.match(current.version, /^5\.(?:0|2)\./);
 assert.deepEqual(current.bin, old.bin);
 for (const [name, entry] of Object.entries(old.exports)) {
   assert.deepEqual(current.exports[name], entry);
@@ -56,8 +56,24 @@ async function discover(root, compact) {
 for (const compact of [false, true]) {
   const before = await discover(base, compact);
   const after = await discover(candidate, compact);
-  assert.deepEqual(after, before);
-  console.log("Matched", after.length, "MCP tools with 4.0 including schemas");
+  for (const original of before) {
+    const current = structuredClone(
+      after.find((t) => t.name === original.name),
+    );
+    assert.ok(current, original.name);
+    if (compact) {
+      const ops = current.inputSchema.properties.op;
+      for (const name of original.inputSchema.properties.op.enum)
+        assert(ops.enum.includes(name));
+      ops.enum = original.inputSchema.properties.op.enum;
+    }
+    assert.deepEqual(current, original);
+  }
+  console.log(
+    "Preserved",
+    before.length,
+    "MCP tools with 4.0 including schemas",
+  );
 }
 console.log(
   "4.0 Node exports, methods, bin aliases and Python client preserved",

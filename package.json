@@ -1,7 +1,7 @@
 {
   "name": "webpilot-cli",
-  "version": "5.0.1",
-  "description": "Automate Chromium from Node.js, the CLI or MCP. Queue work across signed-in accounts, verify form edits and return concise results to AI agents.",
+  "version": "5.2.0",
+  "description": "Browser automation for apps and AI agents. Run checked workflows in Chromium, Firefox or WebKit from Node.js, the CLI and MCP.",
   "main": "./dist/sdk.js",
   "bin": {
     "webpilot": "dist/index.js",
@@ -38,6 +38,8 @@
     "native:pack": "node scripts/pack-native.mjs",
     "native:smoke": "node scripts/smoke-native.mjs",
     "native:e2e": "node --test tests/native/*.mjs",
+    "bench:sdk52": "npm run build && node bench/sdk52.mjs",
+    "test:load52": "npm run build && node scripts/load52.mjs",
     "bench:sdk5": "npm run build && node bench/sdk5.mjs",
     "bench:profiles5": "npm run build && node bench/profile5.mjs",
     "bench:cli5": "node bench/cli5.mjs",
@@ -104,6 +106,10 @@
     ".": {
       "types": "./dist/sdk.d.ts",
       "import": "./dist/sdk.js"
+    },
+    "./test": {
+      "types": "./dist/test.d.ts",
+      "import": "./dist/test.js"
     },
     "./react": {
       "types": "./dist/react.d.ts",

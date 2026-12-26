@@ -1,3 +1,24 @@
+# Webpilot 5.2 candidate review
+
+These are maintainer assessments of the development build. A means the tested contract has direct evidence with limits. B means a material target or coverage gap remains. The grades are not an independent security certification. Recheck isolation and retention in the deployment environment.
+
+| Review | Grade | Evidence and limits |
+|---|---|---|
+| 1. Dependencies and build | A | No dependencies added. npm reported zero advisories across full, production and benchmark trees. Registry checks verified 169 signatures and 50 attestations. The 80-entry tarball passed the file and integrity checks. Browser binaries and system packages need their own updates. |
+| 2. Transport and isolation | A− | HTTP MCP has no evaluation, routing grants or recording directory. The tenant workflow allowlist rejects the new privileged operations. Tests cover stdio opt-in, separate contexts and closed borrowed pages. Trusted Page callbacks can reach other contexts in the same process. Keep tenant code outside this boundary. |
+| 3. Sensitive data | B+ | Main-frame origin and file-name checks, output bounds, metadata-first capture, private recording folders and exclusive CLI saves passed. Raw JavaScript, traces, recordings and trusted console output can expose secrets. Operators must set disk quotas and retention. No claim of complete redaction. |
+| 4. Target identity and accuracy | A | All 276 public attempts passed across clients. The file and response tests exercise ambiguous, replaced or mismatched targets. A successful selection or HTTP status alone cannot prove a business transaction. The public comparisons used drafts and demo pages. |
+| 5. Concurrency and reliability | A− | [Eight-client workload](../scripts/load52.mjs) completed 80/80 isolated workflows with 10/10 saturation refusals and all 80 contexts closed. Checks include cookies, storage, mocks, input, dialog, real loopback POST, captures and download receipts. Ten waves on one host do not establish sustained fleet capacity. |
+| 6. Latency and resources | B | Immediate form readback took 11.38 ms median and 20.95 ms p95. Direct Playwright led on median end-to-end user time in both public bursts and on all three new action medians. Peak sampled RSS in the two 5.2 runs was 508 and 468 MiB. The loopback workload took 709 ms median and 981 ms p95 within a workflow, with 10.39 verified workflows/s including allocation and cleanup. |
+| 7. Tokens and omissions | A− | Compact MCP discovery measured 370 tokens versus 8,913 for all 43 default definitions, using o200k_base on names, descriptions and schemas. Raw default workflow replies totalled 408 tokens against 84 for Playwright per warm run. Equalized receipts used 180 each. Byte bounds for large payloads, images and model inference are separate from these measurements. |
+| 8. Packaging and compatibility | A− | The installed npm package, NodeNext consumer, aliases, typed runner fixture and three browser engines passed local checks. Compatibility tests preserve existing Node exports, the Python service interface and the prior standard and compact MCP schemas with additive operations. The Rust and Python execution paths retain their narrower browser capabilities. Windows was not tested. |
+
+The three-engine Node run passed **822 tests** across 39 files, including 610 unit tests. Overall line coverage was **86.30%**, with **93.13%** in core and **96.17%** in the backend. A separate [visual check](../scripts/visual52.mjs) verifies baseline acceptance, intentional mismatch detection, diff attachment, video, trace and recovery. Reproduce with `npm run typecheck`, `WP_ALL_BROWSERS=1 npm run coverage`, `node scripts/visual52.mjs` and `WAVES=10 node scripts/load52.mjs` after installing all three browsers.
+
+[Capability matrix](browser52.md) · [Measurements and raw data](benchmarks52.md) · [CI workflow](../.github/workflows/ci.yml)
+
+---
+
 # Webpilot 5.0 release review
 
 These are maintainer grades for the tested configurations. A+ means the checks for that contract passed with direct evidence, A indicates a remaining coverage or deployment constraint, and B indicates a missed operational target. A grade does not certify a hosted service.

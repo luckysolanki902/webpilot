@@ -241,7 +241,7 @@ test("bounded queue rejects overload and shutdown settles all calls", async () =
   assert.equal(p.active, 0);
   await assert.rejects(p.run(task()), { code: "CLOSED" });
 });
-test("MCP compatibility keeps default discovery unchanged and native read opt-in", async () => {
+test("MCP compatibility adds actions and native read opt-in", async () => {
   for (const compact of [true, false]) {
     const server = tools(new Engine(), compact);
     if (compact) addNativeReader(server, pool);
@@ -253,7 +253,16 @@ test("MCP compatibility keeps default discovery unchanged and native read opt-in
       const names = (await client.listTools()).tools.map((t) => t.name);
       assert.equal(names.includes("native_read"), compact);
       if (!compact) {
-        assert.equal(names.length, 31);
+        for (const op of [
+          "web_navigate",
+          "web_fill_form",
+          "web_upload",
+          "web_network",
+          "web_pointer",
+          "web_run",
+        ])
+          assert.ok(names.includes(op));
+        assert.equal(names.includes("web_eval"), false);
         continue;
       }
       assert.deepEqual(names.slice(0, 2), ["web_step", "web_help"]);

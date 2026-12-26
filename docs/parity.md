@@ -1,3 +1,5 @@
+For the current comparison, see [Webpilot 5.2 browser capabilities](browser52.md).
+
 # Webpilot 2.0 Playwright coverage and outcome accuracy
 
 Historical inventory. [Webpilot 2.1](multitasking.md) adds partial drag, touch, WebMCP and grouped form support.

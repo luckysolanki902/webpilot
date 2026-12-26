@@ -1,4 +1,8 @@
-# Webpilot 2.2 reference
+# Webpilot reference
+
+See [Webpilot 5.2](browser52.md) for browser selection, device profiles, file actions, network events, input controls, recording, JavaScript permissions and testing.
+
+## Webpilot 2.2 commands
 
 See [live sessions](live.md) for --stream, observe, execute and the 2.2 comparison.
 
