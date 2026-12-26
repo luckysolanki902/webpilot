@@ -6,7 +6,9 @@
 
 Webpilot runs Chromium workflows for apps and AI agents. Read a page, prepare a draft or queue work for hundreds of connected accounts. Keep browser credentials on your server and send the agent just the result it needs.
 
-[Quick start](#quick-start) · [Node.js](#fill-a-form-from-nodejs) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python) · [MCP](#connect-an-ai-agent) · [Rust](#use-the-rust-worker) · [Benchmarks](#benchmarks)
+**77% fewer navigation reply tokens than Playwright MCP** and **56% less time to fill and verify an open form than Playwright** in separate Webpilot 5 tests. [Compare the tools across 336 real-site trials](#browser-automation-benchmarks).
+
+[Quick start](#quick-start) · [Node.js](#fill-a-form-from-nodejs) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python) · [MCP](#connect-an-ai-agent) · [Rust](#use-the-rust-worker) · [Comparisons](#browser-automation-benchmarks) · [Concurrency](#ten-account-benchmark)
 
 ![Webpilot 5 in macOS Terminal, opening example.org and extracting its title](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/webpilot-5-terminal.png)
 
@@ -23,6 +25,39 @@ npx wpilot --session demo close
 ```
 
 The result is `Example Domain`. A named session keeps the browser open between commands. Use `npx wpilot` for an interactive prompt or `--agent` for JSON replies.
+
+## Browser automation benchmarks
+
+### Webpilot vs Playwright MCP, Playwright CLI and Agent Browser
+
+**54 vs 235 reply tokens.** On the same navigation tasks, Webpilot 5 returned 77% fewer tokens at the median than Playwright MCP on both machines. Webpilot had the lowest median navigation time. Agent Browser finished forms fastest.
+
+| Client | Navigation, macOS / Linux | Form, macOS / Linux | Reply tokens, navigation | Reply tokens, form |
+|---|---:|---:|---:|---:|
+| **Webpilot 5 MCP** | **866 / 187.5 ms** | 754 / 257.5 ms | **54 / 54** | **170.5 / 170.5** |
+| Playwright MCP | 1,381.5 / 755 ms | 844.5 / 627.5 ms | 235 / 235 | 265 / 265 |
+| Playwright CLI | 2,085 / 1,344.5 ms | 3,630 / 1,997 ms | 233 / 215.5 | 282.5 / 282.5 |
+| Agent Browser | 1,107.5 / 205 ms | **476.5 / 201.5 ms** | 1,896 / 1,896 | 279.5 / 279.5 |
+
+Pairs show **macOS / Linux** medians. All **192 scripted trials** passed. Each client ran four link tasks and two form tasks four times per machine. The clock included network time and verification in warm Chromium sessions. The form trials checked every value without submitting.
+
+Webpilot asked for the named link with a 120-token budget. Agent Browser returned an interactive snapshot. Playwright replies included selected snapshot lines when stored in files. Token counts cover the text the script consumed (`o200k_base`). Model inputs, tool schemas and inference are excluded.
+
+[macOS samples](https://github.com/luckysolanki902/webpilot/tree/main/bench/results/5.0.0) · [Linux samples](https://github.com/luckysolanki902/webpilot/tree/main/bench/results/5.0.0-linux) · [Linux run](https://github.com/luckysolanki902/webpilot/actions/runs/51898807155) · [Reproduce the comparison](https://github.com/luckysolanki902/webpilot/tree/main/bench)
+
+### Webpilot vs Playwright and Puppeteer in Node.js
+
+**15.07 ms to fill and verify an open form**, compared with 33.92 ms for Playwright and 101.84 ms for Puppeteer. Playwright led on full navigation by 24.50 ms at the median.
+
+| Node.js library | Form action, median | Form action, p95 | Open and fill, median | Open and navigate, median | Passed |
+|---|---:|---:|---:|---:|---:|
+| **Webpilot 5** | **15.07 ms** | **75.15 ms** | **291.34 ms** | 873.61 ms | 48/48 |
+| Playwright | 33.92 ms | 80.16 ms | 314.46 ms | **849.11 ms** | 48/48 |
+| Puppeteer | 101.84 ms | 263.36 ms | 342.76 ms | 931.12 ms | 48/48 |
+
+On macOS, each library ran 24 form trials and 24 navigation trials in the same Chromium build. Webpilot batched two or three fields with `fillNamed` and `stableMs: 0`. Playwright and Puppeteer filled the fields sequentially. All three read the values back. An independent check ran 100 ms later, outside the timer. Navigation included opening the page and following a link.
+
+[144 SDK trials](https://github.com/luckysolanki902/webpilot/blob/main/bench/sdk5-libraries.json) · [Run the comparison](https://github.com/luckysolanki902/webpilot/tree/main/bench#webpilot-50)
 
 ## Fill a form from Node.js
 
@@ -115,12 +150,12 @@ try {
 ## Python
 
 ```sh
-python -m pip install webpilot-cli-client==5.0.0
+python -m pip install webpilot-cli-client==5.0.1
 ```
 
 The Python 3.10+ client uses the standard library. Send workflows to a private Webpilot service, enqueue durable jobs or connect directly to a locally built Rust worker. [Run your first Python workflow](https://github.com/luckysolanki902/webpilot/tree/main/python#run-a-workflow).
 
-## Benchmarks
+## Ten-account benchmark
 
 **Ten simultaneous accounts, two active browser contexts.** On macOS arm64, the Rust worker completed 19.8 jobs per second with a peak of 432 MiB. Each job restored a login, verified a rotating identity in cookies, local storage and IndexedDB, and checked three draft fields. Both versions passed every job in the 520-job local test.
 

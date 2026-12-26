@@ -116,7 +116,9 @@ async fn schedule(cdp: Cdp, capacity: usize, sandbox: bool) -> io::Result<()> {
     });
     let mut queue = VecDeque::<Job>::new();
     let mut active = HashMap::<u64, Active>::new();
-    reply(json!({"ready":true,"version":env!("CARGO_PKG_VERSION")}))?;
+    // The greeting identifies the wire protocol. Keep 5.0.0 Node and Python
+    // clients compatible across documentation-only package releases.
+    reply(json!({"ready":true,"version":"5.0.0"}))?;
     loop {
         while let Some(i) = queue.iter().position(|q| q.deadline <= Instant::now()) {
             let job = queue.remove(i).unwrap();
