@@ -41,16 +41,16 @@ export function comparison() {
       lib.find((row) => row.name === name && row.group === id),
     );
   add(
+    "Open and fill a form",
+    "Eight trials each on HTTPBin and Selenium. Timing includes navigation, filling and immediate readback. A separate check runs 100 ms later.",
+    group("forms"),
+    "totalMs",
+  );
+  add(
     "Fill a loaded form",
     "Immediate readback on a loaded page. The independent 100 ms recheck runs outside the timer.",
     group("forms"),
     "actionMs",
-  );
-  add(
-    "Open and fill a form",
-    "Includes navigation and the immediate field check.",
-    group("forms"),
-    "totalMs",
   );
   add(
     "Open and follow a link",
@@ -133,6 +133,6 @@ export function comparison() {
     <select id="workload">${data.map(({ label }, index) => `<option value="${index}">${label}</option>`).join("")}</select>
     <div class="metric-key"><span>Median</span><span>p95</span></div>
     <div aria-live="polite">${panels}</div>
-    <small>Shorter is better. Each chart starts at zero. With six trials, p95 is the slowest observation.</small>
+    <small>Shorter is better. Each chart starts at zero. With six or 16 trials, p95 is the slowest observation.</small>
   </section>`;
 }
