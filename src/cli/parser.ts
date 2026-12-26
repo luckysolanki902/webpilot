@@ -85,6 +85,21 @@ export function parse(argv: string[]): Record<string, unknown> {
       "gesture",
       "drag",
       "site_call",
+      "upload",
+      "download",
+      "dialog",
+      "pdf",
+      "route",
+      "network",
+      "console",
+      "wait_response",
+      "pointer",
+      "keyboard",
+      "resize",
+      "media",
+      "location",
+      "video",
+      "trace",
     ].includes(op)
   ) {
     const file = args[0] === "--file" ? take("file") : undefined;

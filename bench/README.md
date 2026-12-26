@@ -1,5 +1,14 @@
 # Can you reproduce the browser comparison?
 
+## Webpilot 5.2
+
+[Reproduce all 276 trials](../docs/measurements52.md#reproduce) across two burst runs, three browser actions and four library tasks. [Investigate the timing differences](../docs/performance52.md). To check the published samples without contacting public sites, run these commands from the repository root after installing both lockfiles.
+
+```sh
+node bench/sdk52.mjs --check --release
+node bench/report31.mjs bench/sdk52-release-libraries.json
+```
+
 ## Webpilot 5.0
 
 [macOS arm64](results/5.0.0) · [Linux x64](results/5.0.0-linux) · [Hosted run](https://github.com/luckysolanki902/webpilot/actions/runs/51898807155) · [Node SDK, Playwright and Puppeteer](sdk5-libraries.json)

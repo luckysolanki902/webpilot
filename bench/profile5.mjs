@@ -20,7 +20,7 @@ const order = compact
 const check = (report) => {
   const { meta, runs } = report;
   assert.equal(meta.baseline, "4.0.0");
-  assert.match(meta.candidate, /^5\.0\./);
+  assert.match(meta.candidate, /^5\.(?:0|2)\./);
   assert.equal(meta.accounts, 10);
   assert.equal(meta.compactForms ?? false, compact);
   assert.ok(
@@ -48,7 +48,7 @@ if (process.argv[2] === "--check") {
   const driver = (dir) => release(dir)("playwright/package.json").version;
   const root = process.cwd();
   assert.equal(build(baseline), "4.0.0", "Build WEBPILOT40 from Webpilot 4.0");
-  assert.match(build(root), /^5\.0\./);
+  assert.match(build(root), /^5\.(?:0|2)\./);
   assert.equal(driver(root), driver(baseline));
   const waves = Number(process.env.WAVES ?? 10),
     restores = Number(process.env.RESTORES ?? 2);

@@ -1,0 +1,19 @@
+{
+  "workers": 8,
+  "waves": 50,
+  "verified": 400,
+  "saturationRejections": 50,
+  "contextsClosed": 400,
+  "workflowMs": {
+    "p50": 436.49,
+    "p95": 544.34,
+    "max": 754.85
+  },
+  "batchMs": {
+    "p50": 466.84,
+    "p95": 571.45,
+    "max": 921.7
+  },
+  "elapsedMs": 24106.21,
+  "workflowsPerSecond": 16.59
+}

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Engine, Reply } from "../core/engine.js";
+const maxRequest = 6 * 1024 * 1024;
 export function socket(name: string) {
   if (!/^[a-z0-9_-]{1,24}$/i.test(name) || !process.getuid)
     throw Error("Use a short local session name on Unix");
@@ -29,7 +30,7 @@ export function serve(name: string, engine: Engine) {
     let data = "";
     client.on("data", (s) => {
       data += s;
-      if (data.length > 262144) client.destroy();
+      if (data.length > maxRequest) client.destroy();
     });
     client.setTimeout(90000, () => client.destroy());
     client.on("end", async () => {
@@ -58,13 +59,16 @@ export async function send(
   cmd: Record<string, unknown>,
   flags: string[],
 ) {
+  const wire = JSON.stringify(cmd);
+  if (wire.length > maxRequest)
+    throw Error("Session request exceeds 6 MiB. No action sent.");
   const address = socket(name);
   const call = () =>
     new Promise<Reply>((resolve, reject) => {
       const c = createConnection(address);
       c.setEncoding("utf8");
       let response = "";
-      c.once("connect", () => c.end(JSON.stringify(cmd)));
+      c.once("connect", () => c.end(wire));
       c.on("data", (chunk) => (response += chunk));
       c.on("error", reject);
       c.on("end", () => {

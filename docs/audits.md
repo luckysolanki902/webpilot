@@ -1,3 +1,40 @@
+# Webpilot 5.2 release review
+
+These are maintainer assessments for the configurations below. A+ means all checks for a named contract passed with direct evidence. A indicates a deployment or coverage limit. B means a measurable target remains unmet. These grades do not certify a production deployment or replace an independent security review.
+
+| Review | Grade | Evidence and limits |
+|---|---|---|
+| 1. Dependencies and build | A+ | npm reported zero known advisories across full, production and benchmark trees. Registry checks verified 169 signatures and 50 attestations. The 82-file npm package passed the [allowlist and export checks](../scripts/package.mjs). Browser binaries and host packages need their own updates. |
+| 2. Transport and isolation | A | [Boundary tests](../tests/unit/isolation52.test.ts) reject all 16 additional operations on the tenant workflow API. No HTTP MCP evaluation or operator-selected upstream command is available through the workflow interface. Trusted Playwright callbacks can access the browser process. Untrusted code still needs infrastructure isolation. |
+| 3. Sensitive data | A | [Recording controls](recording52.md) restrict the directory, duration, retained bytes and count. Cleanup checks file identity and ownership. File, dialog and route operations enforce origins. Temporary data can exceed a retained-file limit. Operators must configure disk quotas, restrict privileged tools and review what gets recorded. |
+| 4. Target identity and accuracy | A+ | All 276 scripted public-site comparisons passed across clients. Three engines passed file, picker, prompt, real loopback POST and download checks. Negative cases cover disabled triggers, stale and ambiguous targets, shadow trees, oversized files, wrong responses and caller mutation. Public drafts were never submitted. A verified edit cannot prove an external business transaction committed. |
+| 5. Concurrency and reliability | A+ | The [eight-client test](../scripts/load52.mjs) [verified 400/400 workflows](../bench/sdk52-load.json) over 50 waves. All 400 contexts closed and all 50 excess requests were refused. Each workflow checked cookies, local storage, a mock, file, input, dialog, loopback POST, capture and download. This tests bounded concurrency on one host. It does not establish sustained fleet capacity. |
+| 6. Latency and resources | B | Immediate form median / p95 was 9.20 / 15.58 ms. Warm queued p95 beat Playwright in both runs. Playwright led on navigation and all three default action medians. Peak sampled warm RSS reached 521 and 478 MiB. The local eight-client workload took 436 / 544 ms per workflow at 16.59 workflows/s including allocation and cleanup. [Phase investigation](performance52.md). |
+| 7. Tokens and omissions | A | Compact MCP discovery used 370 tokens against 8,913 for the default 43 definitions. Raw warm workflow output used 408 tokens against 84 for direct Playwright, which returns no fill receipt. Matching compact receipts used 180 tokens each. Counts use o200k_base and exclude inference, images, prompts and transport. No universal cost reduction follows. |
+| 8. Packaging and compatibility | A | Clean npm and Python distribution installs, NodeNext types, aliases, the runner fixture and all three engines passed locally. The [adapter check](../scripts/parity52.mjs) matched SDK exports, 100 CLI commands, and 25 default or 45 expanded MCP definitions for each runtime. The [older interface check](../scripts/compat5.mjs) covers existing Node exports, Python methods and standard and compact tool schemas. Windows and every tool invocation were outside this matrix. |
+
+The local three-engine run passed **875 tests** across 44 files, including 653 unit tests. Line coverage was **86.33%** overall, **93.09%** in core and **96.17%** in the backend. All 24 Python tests passed with native integration enabled. The [visual runner](../scripts/visual52.mjs) detected an intentional pixel difference and verified the diff attachment, video, trace, report and recovery.
+
+Reproduce after installing the project and benchmark lockfiles and matching Playwright browsers.
+
+```sh
+npm run typecheck
+npm run lint
+WP_ALL_BROWSERS=1 npm run coverage
+node scripts/visual52.mjs
+node scripts/parity52.mjs
+WAVES=50 node scripts/load52.mjs
+npm run verify:package
+npm run smoke
+bash scripts/python-package.sh
+```
+
+The Python package script skips the optional native integration unless configured with the built engine and Chromium. See [CI](../.github/workflows/ci.yml) for platform setup and the native environment variables.
+
+[Capability matrix](browser52.md) · [Measurements and raw data](measurements52.md) · [Earlier development measurements](benchmarks52.md)
+
+---
+
 # Webpilot 5.0 release review
 
 These are maintainer grades for the tested configurations. A+ means the checks for that contract passed with direct evidence, A indicates a remaining coverage or deployment constraint, and B indicates a missed operational target. A grade does not certify a hosted service.

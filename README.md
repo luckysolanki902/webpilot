@@ -1,12 +1,14 @@
-# Webpilot 5
+# Webpilot 5.2
 
 **Give your app a browser that remembers the right account and checks its work.**
 
 [![CI](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/luckysolanki902/webpilot/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/webpilot-cli)](https://www.npmjs.com/package/webpilot-cli) [![PyPI](https://img.shields.io/pypi/v/webpilot-cli-client)](https://pypi.org/project/webpilot-cli-client/) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/luckysolanki902/webpilot/blob/main/LICENSE)
 
-Webpilot runs Chromium workflows for apps and AI agents. Read a page, prepare a draft or queue work for hundreds of connected accounts. Keep browser credentials on your server and send the agent just the result it needs.
+Webpilot runs browser workflows in Chromium, Firefox and WebKit for apps and AI agents. Read a page, prepare a draft or queue work for hundreds of connected accounts. Keep browser credentials on your server and send the agent just the result it needs.
 
-**77% fewer navigation reply tokens than Playwright MCP** and **56% less time to fill and verify an open form than Playwright** in separate Webpilot 5 tests. [Compare the tools across 336 real-site trials](#browser-automation-benchmarks).
+Attach a file, check the response to a click and save a receipt. Reuse your Playwright page, run screenshot tests and inspect an execution trace when a job fails. [Explore all 16 capabilities and their limits](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md).
+
+**9.20 ms to fill and check an open form**, compared with 17.96 ms for direct Playwright and 82.91 ms for Puppeteer. All 12 Webpilot immediate checks finished in under 25 ms. [See where each client won across 276 real-site trials](#browser-automation-benchmarks).
 
 [Quick start](#quick-start) · [Node.js](#fill-a-form-from-nodejs) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python) · [MCP](#connect-an-ai-agent) · [Rust](#use-the-rust-worker) · [Comparisons](#browser-automation-benchmarks) · [Concurrency](#ten-account-benchmark)
 
@@ -28,7 +30,30 @@ The result is `Example Domain`. A named session keeps the browser open between c
 
 ## Browser automation benchmarks
 
-### Webpilot vs Playwright MCP, Playwright CLI and Agent Browser
+### Webpilot 5.2 vs 5.0.1 and Playwright
+
+All **276 scripted attempts passed** across the participating clients. Webpilot 5.2 beat 5.0.1 on median user latency in both queued runs. The lead over direct Playwright changed hands. Webpilot had lower p95 user latency in both runs. Playwright led on navigation and the three individual browser actions.
+
+| Median time | Webpilot 5.2 | Webpilot 5.0.1 | Playwright 1.66.1 |
+|---|---:|---:|---:|
+| Fill and immediately check an open form | **9.20 ms** | — | 17.96 ms |
+| Open a page and fill the form | **262.89 ms** | — | 266.78 ms |
+| Open a page and follow a link | 862.29 ms | — | **854.57 ms** |
+| Four jobs sharing two browser slots, per user · run 1 | 1,331 ms | 1,353 ms | **1,305 ms** |
+| Four jobs sharing two browser slots, per user · run 2 | **1,302 ms** | 1,374 ms | 1,378 ms |
+| Select a file | 20.74 ms | — | **11.96 ms** |
+| Answer a prompt | 94.71 ms | — | **50.08 ms** |
+| Generate a PDF | 225.82 ms | — | **46.77 ms** |
+
+The first three rows compare Node libraries on public sites in the same Chromium build. Webpilot batched two or three fields with `stableMs: 0`. Playwright and Puppeteer filled them sequentially. All three read the values back and passed an independent check 100 ms later. The queue test includes a 100 ms stability check for drafts, fresh contexts and disposal. Per run, the 24 warm jobs produced **180 tokens per client** with the same compact receipt. Raw results used 408 tokens for Webpilot and 84 for Playwright, whose fill returns no text.
+
+Each of the last three rows covers six attempts per client on loaded pages. Webpilot checks the selected file, tests the dialog trigger before arming acceptance and returns a PDF digest with the bytes. PDF latency varied widely. In a separate comparison with matching margins, accessibility tags and digest receipts, Webpilot took **138.26 ms** and Playwright **155.00 ms** at the median. Each won three of six pairs. A dash means the client did not participate in that test.
+
+[Raw samples, p95, memory, tokens and reproduction commands](https://github.com/luckysolanki902/webpilot/blob/main/docs/measurements52.md) · [Performance investigation](https://github.com/luckysolanki902/webpilot/blob/main/docs/performance52.md) · [Eight engineering reviews](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md)
+
+### Earlier Webpilot 5.0 comparisons
+
+#### Webpilot vs Playwright MCP, Playwright CLI and Agent Browser
 
 **54 vs 235 reply tokens.** On the same navigation tasks, Webpilot 5 returned 77% fewer tokens at the median than Playwright MCP on both machines. Webpilot had the lowest median navigation time. Agent Browser finished forms fastest.
 
@@ -58,6 +83,18 @@ Webpilot asked for the named link with a 120-token budget. Agent Browser returne
 On macOS, each library ran 24 form trials and 24 navigation trials in the same Chromium build. Webpilot batched two or three fields with `fillNamed` and `stableMs: 0`. Playwright and Puppeteer filled the fields sequentially. All three read the values back. An independent check ran 100 ms later, outside the timer. Navigation included opening the page and following a link.
 
 [144 SDK trials](https://github.com/luckysolanki902/webpilot/blob/main/bench/sdk5-libraries.json) · [Run the comparison](https://github.com/luckysolanki902/webpilot/tree/main/bench#webpilot-50)
+
+## Bring an existing Playwright project
+
+Use `Webpilot.fromPage(page)` to add checked steps to an existing page, or `pilot.withPage(callback)` to run a native Playwright action in a Webpilot session. Import the upstream SDK and its types from `webpilot-cli/playwright`. For visual regression tests and reports, import `test` and `expect` from `webpilot-cli/test` and run `npx wpilot test`.
+
+```sh
+npx wpilot playwright --help
+npx wpilot playwright-cli --help
+npx wpilot playwright-mcp --help
+```
+
+These commands launch Microsoft’s tools with their own permissions. Use them only with trusted code. Choose `wpilot --mcp` for Webpilot’s restricted tools. [Compare permissions and select the standalone Microsoft packages](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md#use-the-upstream-interfaces).
 
 ## Fill a form from Node.js
 
@@ -112,7 +149,7 @@ For an MCP client with a local Webpilot installation, add this server configurat
 }
 ```
 
-Compact mode exposes two tools. `web_step` performs a browser operation and `web_help` loads its argument schema on demand. Omit `--compact` for all 31 typed tools. Use `focus`, `budget` and `diff` to return relevant controls or changes. A clipped result indicates what was omitted.
+Compact mode exposes two tools. `web_step` performs a browser operation and `web_help` loads its argument schema on demand. Omit `--compact` for individual typed tools. Request routing, recording and JavaScript evaluation require explicit launch options. [MCP permissions](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md#mcp-permissions) Use `focus`, `budget` and `diff` to return relevant controls or changes. A clipped result indicates what was omitted.
 
 For OpenAI or Claude tool calls, use the [Node examples](https://github.com/luckysolanki902/webpilot/tree/main/examples) to expose the operations your app permits. Keep account selection, site permissions and approval for consequential actions in your application.
 
@@ -150,7 +187,7 @@ try {
 ## Python
 
 ```sh
-python -m pip install webpilot-cli-client==5.0.1
+python -m pip install webpilot-cli-client==5.2.0
 ```
 
 The Python 3.10+ client uses the standard library. Send workflows to a private Webpilot service, enqueue durable jobs or connect directly to a locally built Rust worker. [Run your first Python workflow](https://github.com/luckysolanki902/webpilot/tree/main/python#run-a-workflow).

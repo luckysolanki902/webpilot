@@ -1,11 +1,15 @@
 import { warm } from "./core/fast.js";
 import {
-  chromium,
   type Browser,
   type BrowserContext,
   type LaunchOptions,
   type Page,
 } from "playwright";
+import {
+  settings,
+  launchBrowser,
+  type BrowserOptions,
+} from "./core/browser.js";
 import { trace, metrics, SpanStatusCode } from "@opentelemetry/api";
 import { Engine, type Reply } from "./core/engine.js";
 import { validate, type Step } from "./core/commands.js";
@@ -32,10 +36,9 @@ export class WebpilotError extends Error {
 const latency = metrics
   .getMeter("webpilot")
   .createHistogram("webpilot.operation.duration", { unit: "ms" });
-export type Options = {
+export type Options = BrowserOptions & {
   headed?: boolean;
   timeout?: number;
-  viewport?: { width: number; height: number };
   executablePath?: string;
   sandbox?: boolean;
   /** Use a UTF-8 byte upper bound in operation history to avoid initializing a
@@ -69,8 +72,12 @@ export class Webpilot {
     timeout?: number,
     tokenAccounting?: Options["tokenAccounting"],
     initialPage?: Page,
+    controls?: Pick<Options, "artifactsDir" | "allowRoutes"> & {
+      borrowed?: boolean;
+    },
   ) {
     this.engine = new Engine({
+      ...controls,
       context: ctx,
       timeout,
       tokenAccounting,
@@ -93,8 +100,40 @@ export class Webpilot {
     timeout?: number,
     tokenAccounting?: Options["tokenAccounting"],
     initialPage?: Page,
+    controls?: Pick<Options, "artifactsDir" | "allowRoutes">,
   ) {
-    return new Webpilot(ctx, release, timeout, tokenAccounting, initialPage);
+    return new Webpilot(
+      ctx,
+      release,
+      timeout,
+      tokenAccounting,
+      initialPage,
+      controls,
+    );
+  }
+  /** Bind an existing Playwright Page. Its caller retains context ownership. */
+  static fromPage(page: Page) {
+    if (page.isClosed()) throw new WebpilotError("CLOSED", "Page closed");
+    return new Webpilot(
+      page.context(),
+      async () => {},
+      undefined,
+      undefined,
+      page,
+      { borrowed: true },
+    );
+  }
+  /** Trusted Node callers only. Await all work inside the callback. */
+  async withPage<T>(work: (page: Page) => Promise<T>): Promise<T> {
+    if (this.closing) throw new WebpilotError("CLOSED", "Session is closed");
+    if (this.pending >= 64)
+      throw new WebpilotError("BUSY", "Session queue full");
+    this.pending++;
+    try {
+      return await this.engine.withPage(work);
+    } finally {
+      this.pending--;
+    }
   }
   /** @internal */
   async prime() {
@@ -122,7 +161,7 @@ export class Webpilot {
     const span = trace.getTracer("webpilot").startSpan("webpilot." + step.op);
     let outcome = "error";
     try {
-      const reply = await this.engine.request(step, signal);
+      const reply = await this.engine.requestValidated(step, signal);
       outcome = reply.status;
       if (reply.status === "failed" || reply.status === "unconfirmed")
         throw new WebpilotError(
@@ -227,6 +266,7 @@ export class BrowserPool {
   private idle = new Set<Webpilot>();
   private priming?: Promise<void>;
   private closing?: Promise<void>;
+  private readonly profile: ReturnType<typeof settings>;
   private opts: PoolOptions;
   private capacity: number;
   constructor(
@@ -238,6 +278,14 @@ export class BrowserPool {
     } = {},
   ) {
     check(options);
+    try {
+      this.profile = settings(options);
+    } catch {
+      throw new WebpilotError(
+        "INVALID",
+        "Invalid engine, device or emulation settings",
+      );
+    }
     if (
       options.synchronousFormOrigins !== undefined &&
       (!Array.isArray(options.synchronousFormOrigins) ||
@@ -341,10 +389,16 @@ export class BrowserPool {
     let ctx: BrowserContext | undefined;
     try {
       if (!slot.launch) {
-        const launch = chromium.launch({
+        const launch = launchBrowser(this.profile.browser, {
           headless: !this.opts.headed,
-          chromiumSandbox: this.opts.sandbox,
-          executablePath: this.opts.executablePath ?? process.env.WP_CHROMIUM,
+          ...(this.profile.browser === "chromium"
+            ? { chromiumSandbox: this.opts.sandbox }
+            : {}),
+          executablePath:
+            this.opts.executablePath ??
+            (this.profile.browser === "chromium"
+              ? process.env.WP_CHROMIUM
+              : undefined),
           ...this.config.launch,
         });
         slot.launch = launch;
@@ -356,15 +410,20 @@ export class BrowserPool {
       const b = await slot.launch;
       if (this.closing) throw new WebpilotError("CLOSED", "Pool closed");
       ctx = await b.newContext({
-        viewport: this.opts.viewport ?? { width: 1440, height: 900 },
+        ...this.profile.context,
         ...(this.config.prepare
           ? { serviceWorkers: "block", acceptDownloads: false }
           : {}),
       });
+      if (this.profile.origin)
+        await ctx.grantPermissions(["geolocation"], {
+          origin: this.profile.origin,
+        });
       await this.config.prepare?.(ctx);
       if (this.closing) throw new WebpilotError("CLOSED", "Pool closed");
       const origins = this.opts.synchronousFormOrigins;
-      ctx.on("page", (page) => warm(page, origins, this.capacity > 1));
+      if (this.profile.browser === "chromium")
+        ctx.on("page", (page) => warm(page, origins, this.capacity > 1));
       if (this.closing || !b.isConnected()) throw Error();
       const session = Webpilot.attach(
         ctx,
@@ -377,6 +436,13 @@ export class BrowserPool {
         },
         this.opts.timeout,
         this.opts.tokenAccounting,
+        undefined,
+        this.config.prepare
+          ? undefined
+          : {
+              allowRoutes: this.opts.allowRoutes,
+              artifactsDir: this.opts.artifactsDir,
+            },
       );
       this.sessions.add(session);
       return session;
@@ -409,4 +475,5 @@ export class BrowserPool {
     );
   }
 }
+export { planRecordingCleanup } from "./core/controls.js";
 export { browserTool } from "./tools.js";

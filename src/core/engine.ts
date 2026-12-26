@@ -1,7 +1,7 @@
+import { mountedText } from "./fast.js";
 import { LiveView, revision, wake, type Observe } from "./live.js";
 import { plan } from "./planner.js";
 import {
-  chromium,
   type Browser,
   type BrowserContext,
   type Page,
@@ -23,6 +23,10 @@ import {
   type Row,
 } from "./view.js";
 
+import { settings, launchBrowser, type BrowserOptions } from "./browser.js";
+import { FileActions } from "./files.js";
+import { NetworkActions } from "./network.js";
+import { Controls } from "./controls.js";
 import { z } from "zod";
 type View = {
   focus?: string;
@@ -257,17 +261,44 @@ export class Engine {
   };
   private active?: AbortController;
   private generation = 0;
+  private readonly network: NetworkActions;
+  private readonly controls: Controls;
+  private readonly files = new FileActions();
+  private detach?: () => void;
   constructor(
-    private options: {
+    private options: BrowserOptions & {
+      borrowed?: boolean;
       context?: BrowserContext;
       initialPage?: Page;
       tokenAccounting?: "exact" | "upper-bound";
       headed?: boolean;
       allowEval?: boolean;
       timeout?: number;
-      viewport?: { width: number; height: number };
     } = {},
-  ) {}
+  ) {
+    this.network = new NetworkActions({ allowRoutes: options.allowRoutes });
+    this.controls = new Controls(options.artifactsDir);
+  }
+  get capabilities() {
+    return {
+      evaluation: this.options.allowEval === true,
+      routes: this.options.allowRoutes === true,
+      recording: !!this.options.artifactsDir,
+    };
+  }
+  /** Run trusted Node code on the selected tab, ordered with queued writes. */
+  withPage<T>(work: (page: Page) => Promise<T>): Promise<T> {
+    const generation = this.generation;
+    const result = this.tail.then(async () => {
+      if (this.generation !== generation) throw Error("Cancelled");
+      return work(await this.page());
+    });
+    this.tail = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
+  }
   /** @internal Prepare one untouched page before the first command. */
   async prime() {
     await this.page();
@@ -282,39 +313,71 @@ export class Engine {
   }
   private async page() {
     if (this.options.context ? !this.current : !this.browser?.isConnected()) {
-      if (!this.options.context)
-        this.browser = await chromium.launch({
+      let ctx = this.options.context;
+      if (!ctx) {
+        const { browser, context, origin } = settings(this.options);
+        this.browser = await launchBrowser(browser, {
           headless: !this.options.headed,
-          args: process.env.WEBPILOT_WEBMCP ? ["--enable-features=WebMCP"] : [],
-          executablePath: process.env.WP_CHROMIUM,
+          ...(browser === "chromium"
+            ? {
+                args: process.env.WEBPILOT_WEBMCP
+                  ? ["--enable-features=WebMCP"]
+                  : [],
+                executablePath: process.env.WP_CHROMIUM,
+              }
+            : {}),
         });
-      const ctx =
-        this.options.context ??
-        (await this.browser!.newContext({
-          viewport: this.options.viewport ?? { width: 1440, height: 900 },
-        }));
-      ctx.setDefaultTimeout(this.options.timeout ?? 5000);
+        try {
+          ctx = await this.browser.newContext(context);
+          if (origin) await ctx.grantPermissions(["geolocation"], { origin });
+        } catch (err) {
+          await this.browser.close();
+          throw err;
+        }
+      }
+      if (!this.options.borrowed)
+        ctx.setDefaultTimeout(this.options.timeout ?? 5000);
+      const tracked = new WeakMap<Page, (frame: Frame) => void>();
+      if (
+        this.options.initialPage &&
+        (this.options.initialPage.isClosed() ||
+          this.options.initialPage.context() !== ctx)
+      )
+        throw new Problem("Invalid initial page");
       const track = (p: Page) => {
+        if (tracked.has(p)) return;
         this.tabs.set(p, new Memory());
-        p.on("framenavigated", (f) => {
+        const navigate = (f: Frame) => {
           if (f === p.mainFrame()) {
             this.watches.delete(p);
             void this.tabs.get(p)?.keys.reset();
             this.tabs.set(p, new Memory());
           }
-        });
+        };
+        tracked.set(p, navigate);
+        p.on("framenavigated", navigate);
       };
       ctx.on("page", track);
+      if (this.options.borrowed) {
+        for (const page of ctx.pages()) track(page);
+        this.detach = () => {
+          ctx.off("page", track);
+          for (const page of ctx.pages()) {
+            const navigate = tracked.get(page);
+            if (navigate) page.off("framenavigated", navigate);
+            void this.tabs.get(page)?.keys.reset();
+          }
+        };
+      }
       if (this.options.initialPage) {
         const first = this.options.initialPage;
         this.options.initialPage = undefined;
-        if (first.context() !== ctx || first.isClosed())
-          throw new Problem("Invalid initial page");
         track(first);
         this.current = first;
       } else this.current = await ctx.newPage();
     }
     if (!this.current || this.current.isClosed()) {
+      if (this.options.borrowed) throw new Problem("Borrowed tab closed");
       const ctx = this.options.context ?? this.browser!.contexts()[0];
       this.current = ctx.pages()[0] ?? (await ctx.newPage());
     }
@@ -323,7 +386,9 @@ export class Engine {
   async close() {
     this.reader?.abort();
     for (const c of this.observers) c.abort();
-    await this.options.context?.close();
+    this.detach?.();
+    await Promise.allSettled([this.network.close(), this.controls.close()]);
+    if (!this.options.borrowed) await this.options.context?.close();
     await this.browser?.close();
     this.current = undefined;
     this.browser = undefined;
@@ -338,6 +403,18 @@ export class Engine {
     raw: unknown,
     signal?: AbortSignal,
     progress?: (index: number, op: string, status: string) => void,
+  ): Promise<Reply> {
+    return this.enqueue(raw, signal, progress);
+  }
+  /** @internal The SDK owns the private parsed copy. Wire requests always go through request. */
+  requestValidated(step: Step, signal?: AbortSignal) {
+    return this.enqueue(step, signal, undefined, step);
+  }
+  private enqueue(
+    raw: unknown,
+    signal?: AbortSignal,
+    progress?: (index: number, op: string, status: string) => void,
+    parsed?: Step,
   ): Promise<Reply> {
     if ((raw as { op?: unknown })?.op === "observe") {
       try {
@@ -384,7 +461,7 @@ export class Engine {
           }
           return ok(log.join("\n"));
         }
-        return await this.record(validate(raw), abort.signal);
+        return await this.record(parsed ?? validate(raw), abort.signal);
       } catch (e) {
         return failed(
           e instanceof z.ZodError
@@ -431,7 +508,8 @@ export class Engine {
                   );
     }
     const tokens =
-        this.options.tokenAccounting === "upper-bound"
+        this.options.tokenAccounting === "upper-bound" ||
+        result.text.length > 65536
           ? Buffer.byteLength(result.text)
           : count(result.text),
       ms = Math.round(performance.now() - start);
@@ -465,9 +543,11 @@ export class Engine {
     return rows;
   }
   private async snapshot(p: Page, v: View = {}) {
-    const rows = await this.read(p),
-      mem = this.tabs.get(p)!;
-    const title = clean(await p.title()) || "Untitled";
+    const mem = this.tabs.get(p)!;
+    const [rows, rawTitle] = await Promise.all([this.read(p), p.title()]);
+    if (this.tabs.get(p) !== mem)
+      throw new Problem("Page changed. Take a new snapshot.");
+    const title = clean(rawTitle) || "Untitled";
     const all = rows.map(render);
     const changes = delta(mem.previous, all);
     mem.previous = all;
@@ -575,6 +655,37 @@ export class Engine {
     signal.throwIfAborted();
     const pages = p.context().pages();
     switch (s.op) {
+      case "upload":
+      case "download":
+      case "pdf":
+      case "dialog":
+        return this.files.run(
+          p,
+          s,
+          s.timeout ?? this.options.timeout ?? 5000,
+          signal,
+        );
+      case "network":
+      case "console":
+      case "wait_response":
+      case "route":
+      case "unroute":
+        return this.network.run(
+          p,
+          s,
+          ("timeout" in s ? s.timeout : undefined) ??
+            this.options.timeout ??
+            5000,
+          signal,
+        );
+      case "resize":
+      case "media":
+      case "location":
+      case "trace":
+      case "video":
+      case "pointer":
+      case "keyboard":
+        return this.controls.run(p, s, signal);
       case "observe":
         return this.observe(s, signal);
       case "execute":
@@ -667,11 +778,35 @@ export class Engine {
             "base64",
           ),
         };
-      case "eval":
+      case "eval": {
         if (!this.options.allowEval) throw new Problem("Evaluation disabled");
-        return ok(
-          JSON.stringify(await p.evaluate(s.expression)) ?? "undefined",
-        );
+        const deadline = AbortSignal.any([
+          signal,
+          AbortSignal.timeout(this.options.timeout ?? 5000),
+        ]);
+        const stop = () => void p.close().catch(() => {});
+        deadline.addEventListener("abort", stop, { once: true });
+        try {
+          deadline.throwIfAborted();
+          const output =
+            JSON.stringify(await p.evaluate(s.expression)) ?? "undefined";
+          if (Buffer.byteLength(output) > 65536)
+            return {
+              status: "unconfirmed",
+              text: "Expression completed. Output exceeds 64 KiB.",
+            };
+          return ok(output);
+        } catch {
+          return {
+            status: "unconfirmed",
+            text: deadline.aborted
+              ? "Evaluation interrupted. Closing the tab."
+              : "Evaluation failed. Inspect state before retrying.",
+          };
+        } finally {
+          deadline.removeEventListener("abort", stop);
+        }
+      }
       case "source":
         if (!this.options.allowEval) throw new Problem("Source disabled");
         return ok(await p.content());
@@ -705,13 +840,14 @@ export class Engine {
                       : undefined,
                   )
                   .catch(() => undefined)
-              : await root
+              : ((await mountedText(p, s.selector, signal)) ??
+                (await root
                   .evaluateAll((nodes) =>
                     nodes.length === 1
                       ? (nodes[0] as HTMLElement).innerText?.split("\n")
                       : undefined,
                   )
-                  .catch(() => undefined)
+                  .catch(() => undefined)))
             : undefined;
         const values =
           ready ??

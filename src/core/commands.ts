@@ -1,3 +1,6 @@
+import { controlShapes } from "./controls.js";
+import { fileShapes } from "./files.js";
+import { networkShapes } from "./network.js";
 import { z } from "zod";
 export const text = z.string().min(1).max(4096);
 const ref = z.number().int().positive().safe();
@@ -175,6 +178,9 @@ export const shapes = {
   source: {},
   eval: { expression: text },
   close: {},
+  ...fileShapes,
+  ...networkShapes,
+  ...controlShapes,
 };
 export type Op = keyof typeof shapes;
 type Commands = {
@@ -183,12 +189,17 @@ type Commands = {
     : { op: K } & z.infer<z.ZodObject<(typeof shapes)[K]>>;
 };
 export type Step = Commands[Op];
+const schemas = new Map<Op, z.ZodType>();
 export function validate(raw: unknown): Step {
   const op = (raw as { op?: Op })?.op;
   if (!op || !Object.hasOwn(shapes, op)) throw Error("Unknown operation");
-  const step = z
-    .strictObject({ op: z.literal(op), ...shapes[op] })
-    .parse(raw) as Step;
+  if (typeof op !== "string") throw Error("Unknown operation");
+  let schema = schemas.get(op);
+  if (!schema) {
+    schema = z.strictObject({ op: z.literal(op), ...shapes[op] });
+    schemas.set(op, schema);
+  }
+  const step = schema.parse(raw) as Step;
   if (
     "elementId" in shapes[op] &&
     !(("elementId" in step && step.elementId) || ("name" in step && step.name))
@@ -255,6 +266,8 @@ export function validate(raw: unknown): Step {
     new URL(urlFor(step.origin)).origin !== step.origin
   )
     throw Error("Exact origin required");
+  // Record values have unknown schemas. Own the nested payload before enqueue.
+  if (step.op === "site_call") step.input = structuredClone(step.input);
   if (
     step.op === "observe" &&
     ((step.surface && !step.visual) ||
@@ -282,7 +295,20 @@ export function urlFor(raw: string) {
 export function batch(input: unknown) {
   const steps = z.array(z.unknown()).min(1).max(32).parse(input).map(validate);
   for (const s of steps) {
-    if (["close", "eval", "screenshot", "observe"].includes(s.op))
+    if (
+      [
+        "close",
+        "eval",
+        "screenshot",
+        "observe",
+        "pointer",
+        "keyboard",
+        "video",
+        "trace",
+      ].includes(s.op) ||
+      Object.hasOwn(fileShapes, s.op) ||
+      Object.hasOwn(networkShapes, s.op)
+    )
       throw Error("Unsupported batch operation");
     if (s.op === "navigate" || (s.op === "newtab" && s.url)) urlFor(s.url!);
     if (["click", "press"].includes(s.op) && !("expect" in s && s.expect))
