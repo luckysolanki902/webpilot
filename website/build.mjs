@@ -125,11 +125,6 @@ for (const [index, current] of pages.entries()) {
         /## How the browser engine performed[\s\S]*?## Run a workflow/,
         "## Run a workflow",
       );
-  if (page.id === "benchmarks")
-    src = src.replace(
-      /^# .+$/m,
-      "# Benchmarks\n\nCompare Webpilot 5.3 with 5.2, Playwright and Puppeteer on public sites. Select a task to see the median and 95th percentile, then inspect the samples and method below.",
-    );
   if (page.id === "performance")
     src = src.replace(
       /^# .+$/m,

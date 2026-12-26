@@ -26,14 +26,14 @@ python -m pip install 'webpilot-cli-client>=5.3,<6'
 
 ## How the browser engine performed
 
-**168 of 168 jobs verified** on public sites across three clients, including the cold bursts. Four requests arrived together and shared two browser slots. Each run below covers 24 warm jobs per client, with a new browser context for every job.
+Playwright handled more jobs per second and had lower p95 user latency than Webpilot 5.3 in both runs. Webpilot 5.2 had the lowest median user latency in both runs. Four requests arrived together and shared two browser slots. Each run below covers 24 warm jobs per client, with a new browser context for every job.
 
 | Per user, median / p95 (ms) | Webpilot 5.3 | Webpilot 5.2 | Playwright 1.66.1 |
 |---|---:|---:|---:|
 | Total latency · run 1 | 1,479 / 6,136 | 1,447 / 6,488 | 1,446 / 3,311 |
 | Total latency · run 2 | 1,321 / 4,400 | 1,292 / 3,676 | 1,324 / 4,178 |
 
-Webpilot 5.3 had lower median queue and processing times than direct Playwright in both runs. Playwright completed more jobs per second and had lower p95 latency in both. The highest sampled warm memory use was 481 MiB for 5.3 and 504 MiB for Playwright. Each client returned 180 tokens per run with equivalent compact receipts. Raw results used 408 for Webpilot and 84 for Playwright, which returns no fill receipt.
+Webpilot 5.3 had lower median queue and processing times than direct Playwright in both runs. All 168 jobs across all three clients passed verification, including cold starts. The highest sampled warm memory use was 481 MiB for 5.3 and 504 MiB for Playwright. Each client returned 180 tokens per run with equivalent compact receipts. Raw results used 408 for Webpilot and 84 for Playwright, which returns no fill receipt.
 
 These are Node engine measurements. Budget separately for Python transport, account restoration, inference and your own queue. The Python service and Rust worker keep their existing Chromium interfaces. Use the [Node SDK](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md) for cross-browser testing, file pickers, traces and direct Playwright access.
 

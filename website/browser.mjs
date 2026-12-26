@@ -111,6 +111,14 @@ try {
   const workload = p.getByLabel("Compare a workflow");
   const options = await workload.locator("option").allTextContents();
   assert.equal(options.length, 15);
+  assert.equal(
+    await workload.locator("option:checked").innerText(),
+    "Open and fill a form",
+  );
+  assert.match(
+    await p.locator("[data-trial]:visible .metric-row").first().innerText(),
+    /259\.43 ms/,
+  );
   for (const label of options) {
     await workload.selectOption({ label });
     const visible = p.locator("[data-trial]:visible");

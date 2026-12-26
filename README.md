@@ -10,8 +10,6 @@ Webpilot runs browser workflows in Chromium, Firefox and WebKit for apps and AI 
 
 Attach a file, check the response to a click and save a receipt. Reuse your Playwright page, run screenshot tests and inspect an execution trace when a job fails. [Explore all 16 capabilities and their limits](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md).
 
-**9.66 ms to fill and verify an open form** in Webpilot 5.3, compared with 23.08 ms for direct Playwright and 91.97 ms for Puppeteer. All 16 Webpilot form actions finished in under 25 ms. [Compare full workflows, queue time and p95](https://webpilot.luckysolanki.com/benchmarks/).
-
 [Quick start](#quick-start) · [Node.js](#fill-a-form-from-nodejs) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python) · [MCP](#connect-an-ai-agent) · [Rust](#use-the-rust-worker) · [Comparisons](#browser-automation-benchmarks) · [Concurrency](#ten-account-benchmark)
 
 ![Webpilot 5 in macOS Terminal, opening example.org and extracting its title](https://raw.githubusercontent.com/luckysolanki902/webpilot/main/assets/webpilot-5-terminal.png)
@@ -35,23 +33,25 @@ The result is `Example Domain`. A named session keeps the browser open between c
 
 ### Webpilot 5.3 vs Playwright, Puppeteer and Webpilot 5.2
 
-**368 of 368 public-site trials passed** across all clients. Webpilot 5.3 cut median file selection time by 81% from 5.2 and was fastest at filling an open form. Playwright handled prompts faster and had lower p95 user latency in both queued runs.
+Opening and filling a form took **259.43 ms** at the median in 5.3, 15.2% longer than 5.2 and 7.6% longer than Playwright. With the page already open, 5.3 filled and checked the fields in **9.66 ms**. [See the breakdown for HTTPBin and Selenium](https://webpilot.luckysolanki.com/benchmarks/#form-timings-by-site).
+
+Playwright completed more jobs per second and had lower p95 user latency in both queued runs. All 368 public-site trials across all clients passed their correctness checks.
 
 | Median time (ms) | Webpilot 5.3 | Webpilot 5.2 | Playwright 1.66.1 | Puppeteer |
 |---|---:|---:|---:|---:|
-| Fill and check a loaded form | **9.66** | 10.13 | 23.08 | 91.97 |
-| Open and fill a form | 259.43 | **225.23** | 241.02 | 322.34 |
-| Open a page and follow a link | 884.86 | **879.50** | 894.00 | 951.65 |
-| Select a file | **4.87** | 25.55 | 14.06 | — |
-| Answer a JavaScript prompt | 63.97 | 92.85 | **51.46** | — |
-| Print a PDF with default settings | **46.38** | 49.28 | 158.39 | — |
-| Print a PDF with matched output | **45.21** | 47.87 | 45.41 | — |
-| Queued user latency · run 1 | 1,479.00 | 1,446.76 | **1,446.48** | — |
-| Queued user latency · run 2 | 1,321.32 | **1,291.86** | 1,323.89 | — |
+| Open and fill a form | 259.43 | 225.23 | 241.02 | 322.34 |
+| Fill and check a loaded form | 9.66 | 10.13 | 23.08 | 91.97 |
+| Open a page and follow a link | 884.86 | 879.50 | 894.00 | 951.65 |
+| Select a file | 4.87 | 25.55 | 14.06 | — |
+| Answer a JavaScript prompt | 63.97 | 92.85 | 51.46 | — |
+| Print a PDF with default settings | 46.38 | 49.28 | 158.39 | — |
+| Print a PDF with matched output | 45.21 | 47.87 | 45.41 | — |
+| Queued user latency · run 1 | 1,479.00 | 1,446.76 | 1,446.48 | — |
+| Queued user latency · run 2 | 1,321.32 | 1,291.86 | 1,323.89 | — |
 
 **What each timer covers**
 
-- **Forms and navigation.** Each client ran 16 trials per task in the same Chromium build. Webpilot batched named fields with `stableMs: 0`. Playwright and Puppeteer filled them sequentially. All clients read values back immediately and passed a separate check 100 ms later. Including page load changed the winner.
+- **Forms and navigation.** Each client ran 16 trials per task in the same Chromium build. Webpilot batched named fields with `stableMs: 0`. Playwright and Puppeteer filled them sequentially. All clients read values back immediately and passed a separate check 100 ms later.
 - **Files and prompts.** Six trials per client on loaded pages. A dash means the client did not participate. Default PDF output differs. With the same margins, accessibility tags and digest receipt, median times were within 0.20 ms of each other for Webpilot 5.3 and Playwright. The slowest matched print took 493 ms in Webpilot and 48 ms in Playwright.
 - **Queue and memory.** Four jobs shared two slots. Each run included 24 warm jobs per client. Webpilot 5.3 had lower median queue and processing times than Playwright in both runs, while Playwright completed more jobs per second. Peak sampled warm RSS reached 481 MiB for Webpilot 5.3 and 504 MiB for Playwright.
 - **Output tokens.** Equivalent compact receipts used 180 tokens per client per warm run. Raw replies used 408 for Webpilot and 84 for Playwright, whose fill returns no text. These counts exclude prompts, transport and model inference.

@@ -150,3 +150,64 @@ test("printed 5.3 timings match the public trial summaries", () => {
     );
   }
 });
+
+test("site medians and paired comparisons match individual 5.3 trials", () => {
+  const { rows } = JSON.parse(read("../bench/sdk53-libraries.json", "utf8"));
+  const report = contents("/benchmarks/index.md");
+  const [sites, pairs] = report.split("### Matched timings");
+  const names = ["Webpilot 5.3", "Webpilot 5.2", "Playwright", "Puppeteer"];
+  const trials = (name, group) => {
+    const records = rows.filter((r) => r.name === name && r.group === group);
+    assert.equal(records.length, 16);
+    assert(records.every((r) => r.pass));
+    return records;
+  };
+  for (const task of ["HTTPBin", "Selenium"]) {
+    for (const [label, key] of [
+      ["open", "openMs"],
+      ["fill and check", "actionMs"],
+      ["total", "totalMs"],
+    ]) {
+      const medians = names.map((name) => {
+        const us = trials(name, "forms")
+          .filter((r) => r.task === task)
+          .map((r) => Math.round(r[key] * 1000))
+          .sort((a, b) => a - b);
+        assert.equal(us.length, 8);
+        return ((us[3] + us[4]) / 2000).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      });
+      const row = [task + " · " + label, ...medians].join(" | ");
+      assert(sites.includes("| " + row + " |"), row);
+    }
+  }
+  for (const name of names.slice(1)) {
+    const counts = [];
+    for (const group of ["forms", "navigation"]) {
+      const other = trials(name, group);
+      const matched = trials(names[0], group).map((r) => {
+        const matches = other.filter(
+          (s) => s.task === r.task && s.round === r.round,
+        );
+        assert.equal(matches.length, 1);
+        return [r, matches[0]];
+      });
+      for (const key of ["actionMs", "totalMs"]) {
+        const faster = matched.filter(([r, s]) => r[key] < s[key]);
+        counts.push(faster.length + "/" + matched.length);
+      }
+      if (group === "forms" && name !== "Puppeteer") {
+        const slower = matched.filter(([r, s]) => r.totalMs > s.totalMs);
+        assert.equal(slower.length, name === "Playwright" ? 8 : 11);
+        assert.equal(slower.filter(([r]) => r.task === "HTTPBin").length, 7);
+        assert(slower.every(([r, s]) => r.openMs > s.openMs));
+        if (name === "Playwright")
+          assert(slower.every(([r, s]) => r.actionMs < s.actionMs));
+      }
+    }
+    const row = [name, ...counts].join(" | ");
+    assert(pairs.split("## File, prompt")[0].includes("| " + row + " |"), row);
+  }
+});

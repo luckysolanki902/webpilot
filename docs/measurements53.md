@@ -1,14 +1,18 @@
 # Webpilot 5.3 on public sites
 
+Opening and filling a form took **259.43 ms** at the median in Webpilot 5.3, compared with **225.23 ms** in 5.2 and **241.02 ms** in Playwright. On an already loaded page, filling and checking the same fields took 9.66, 10.13 and 23.08 ms respectively.
+
+## What the timings cover
+
+**Complete forms.** Across 16 trials per client, the median time to open and fill a form was 15.2% longer than in 5.2 and 7.6% longer than in Playwright. The difference varied by site. The [per-site breakdown](#form-timings-by-site) separates navigation from field edits.
+
+**Queued work.** Playwright completed more verified jobs per second in both runs and had lower p95 user latency. In the first run, p95 was 6.14 s for Webpilot 5.3 and 3.31 s for Playwright. In the second it was 4.40 s and 4.18 s. All 23 page opens above 2.5 seconds were on The Internet. Eight belonged to 5.3, ten to 5.2 and five to Playwright. A single slow page can delay a whole group of jobs.
+
+**Individual actions.** Median file selection time fell from 25.55 ms in 5.2 to 4.87 ms in 5.3. Playwright took 14.06 ms. Playwright answered prompts faster, at 51.46 ms against 63.97 ms for 5.3. On a local server the full workflow took 143.00 ms in 5.3, 171.45 ms in 5.2 and 133.93 ms in Playwright.
+
+**Correctness.** All 368 public-site trials across the participating clients passed their checks. The 180 loopback trials, 72 start trials and 18 instrumented calls are separate diagnostics. Times below are median / p95 in milliseconds unless indicated otherwise. With six or 16 trials, p95 is the slowest observation.
+
 [Burst run 1](../bench/sdk53-public.json) · [Burst run 2](../bench/sdk53-repeat.json) · [Library trials](../bench/sdk53-libraries.json) · [Browser actions](../bench/sdk53-actions.json) · [Phase timings](../bench/sdk53-phases.json) · [Loopback profile](../bench/sdk53-local.json) · [Cold and warm starts](../bench/sdk53-cold.json) · [Load test](../bench/sdk53-load.json)
-
-**368/368 comparisons passed** across all participating clients. The 180/180 loopback trials, 72/72 start trials and 18 instrumented calls are separate diagnostics and are not counted in that total. Times below are median / p95 in milliseconds unless indicated otherwise. Lower is better except for throughput, correct outcomes and wins.
-
-**What improved.** Selecting a file on a public page fell from 25.55 to 4.87 ms at the median, against 14.06 ms for direct Playwright. Webpilot filled and checked an open form in 9.66 ms against 23.08 ms and won 15 of 16 pairs. Reads were faster than Playwright's in both burst runs. The loopback workflow took 17% less time than in 5.2.
-
-**Where Playwright still leads.** It delivered more verified jobs per second in both burst runs, 0.983 against 0.807 and 1.240 against 1.120. Its warm p95 user latency was also lower in both. Median user latency was within 3% in both runs. Prompts remain slower, at 63.97 against 51.46 ms on the public page. On loopback, Playwright led on file selection by 0.65 ms, on prompts by 12.26 ms and on the whole workflow by 7%. Opening a page, following a link and cold starts were effectively level.
-
-**Why throughput varies.** All 23 page opens above 2.5 seconds, across every client, were on The Internet. Eight belonged to 5.3, ten to 5.2 and five to Playwright. Everything else in those jobs took between 8 and 19 ms. One slow response holds a whole wave, so these runs cannot separate the clients on throughput. We report the results as measured.
 
 **Costs we kept.** The upload path confirms that the page still holds the file after its handlers and a zero-delay timer run. The prompt path checks that the trigger is visible, enabled and unobstructed, and ties the prompt to that trusted press. Direct Playwright does neither. Matched PDF medians were level, while p95 depended on how recently the page had loaded.
 
@@ -75,9 +79,26 @@ The [library benchmark](../bench/sdk31.mjs) tests four clients over eight rounds
 | Playwright | 23.08 / 35.40 | 241.02 / 817.19 | 598.68 / 3,296.18 | 894.00 / 4,052.45 | 32/32 |
 | Puppeteer | 91.97 / 119.17 | 322.34 / 1,262.70 | 630.96 / 1,272.46 | 951.65 / 4,140.89 | 32/32 |
 
-### How often did Webpilot 5.3 win?
+### Form timings by site
 
-Each pair uses the same task and round. The count shows strictly lower time for Webpilot 5.3 among pairs where both checks passed. A client can win the median while losing most individual pairs.
+Each row shows the median in milliseconds for eight trials per client. Page opening includes network time through DOMContentLoaded. The total measures each complete visit, so the two stage medians need not add up to the total.
+
+| Site and stage | Webpilot 5.3 | Webpilot 5.2 | Playwright | Puppeteer |
+|---|---:|---:|---:|---:|
+| HTTPBin · open | 318.73 | 276.15 | 269.62 | 314.03 |
+| HTTPBin · fill and check | 9.66 | 9.68 | 22.67 | 115.04 |
+| HTTPBin · total | 328.23 | 286.38 | 291.82 | 431.02 |
+| Selenium · open | 74.86 | 68.58 | 72.90 | 64.50 |
+| Selenium · fill and check | 10.22 | 16.74 | 23.66 | 68.15 |
+| Selenium · total | 83.38 | 82.32 | 93.77 | 134.25 |
+
+Webpilot 5.3 took longer to open and fill the form than 5.2 in 11 of 16 matched trials and longer than Playwright in 8 of 16. In both comparisons, seven of the slower results came from HTTPBin. Page opening took longer in every slower pair. In all eight slower pairs against Playwright, 5.3 still filled the fields faster.
+
+Each client reused its own browser and page. Trial order rotated, but connections and browser state stayed with the same client. These measurements locate the delay in the open step. They cannot tell us how much came from the site, the connection or the client.
+
+### Matched timings
+
+Each cell counts how often Webpilot 5.3 took less time than the other client on the same task in the same round. All 16 trials in each column passed the correctness checks. For example, 5/16 means five faster visits and eleven slower visits.
 
 | Other client | Fill | Open and fill | Follow link | Open and follow |
 |---|---:|---:|---:|---:|
