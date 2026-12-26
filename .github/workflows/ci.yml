@@ -53,6 +53,15 @@ jobs:
           RESULTS=bench/cookies5-two.json node bench/cookies5.mjs --check
           RESULTS=bench/cli5-release.json node bench/cli5.mjs --check
           node bench/lean5.mjs --check
+          COMPACT_FORMS=1 node bench/profile5.mjs --check
+          STORAGE=full node bench/cookies5.mjs --check
+          STORAGE=full RESULTS=bench/storage5-isolated.json node bench/cookies5.mjs --check
+          RESULTS=bench/cookies5-isolated.json node bench/cookies5.mjs --check
+          RESULTS=bench/cli5-isolated.json node bench/cli5.mjs --check
+          COMPACT_FORMS=1 RESULTS=bench/profile5-isolated.json node bench/profile5.mjs --check
+          RESULTS=bench/sdk5-final.json node bench/sdk5.mjs --check
+          RESULTS=bench/cli5-final.json node bench/cli5.mjs --check
+          RESULTS=bench/cookies5-final.json node bench/cookies5.mjs --check
           RESULTS=bench/cookies5-extended.json node bench/cookies5.mjs --check
           RESULTS=bench/sdk5-extended.json node bench/sdk5.mjs --check
           test "$(node dist/index.js --version)" = "$(node -p "require('./package.json').version")"
@@ -90,11 +99,12 @@ jobs:
           BURST=1 REPEATS=5 SYNC_FORMS=1 BROWSERS=1 WAVES=10 CONCURRENCY=8 node scripts/load31.mjs
       - if: matrix.check == 'container'
         run: |
+          npm run native:build
           docker build -t webpilot:ci .
           docker run --init --rm webpilot:ci node dist/index.js doctor
           curl -fsSL --retry 3 https://raw.githubusercontent.com/microsoft/playwright/v1.66.1/utils/docker/seccomp_profile.json -o "$RUNNER_TEMP/seccomp.json"
           echo "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849  $RUNNER_TEMP/seccomp.json" | sha256sum -c -
-          IMAGE=webpilot:ci SECCOMP="$RUNNER_TEMP/seccomp.json" bash deploy/check.sh
+          WP_NATIVE_ENGINE="$PWD/native/target/release/webpilot-engine" IMAGE=webpilot:ci SECCOMP="$RUNNER_TEMP/seccomp.json" bash deploy/check.sh
 
   native:
     name: Rust / ${{ matrix.os }}
@@ -157,7 +167,9 @@ jobs:
           node scripts/compat5.mjs
           RESULTS=native/target/packages/cli5-linux.json node bench/cli5.mjs
           WAVES=4 WIDTH=2 RESULTS=native/target/packages/cookies5-linux.json node bench/cookies5.mjs
-      - name: Save preview packages and local benchmark data
+          STORAGE=full WAVES=6 WIDTH=2 RESULTS=native/target/packages/storage5-linux.json node bench/cookies5.mjs
+          STORAGE=full WAVES=6 WIDTH=1 RESULTS=native/target/packages/storage5-serial-linux.json node bench/cookies5.mjs
+      - name: Save native packages and local benchmark data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: native-${{ runner.os }}-${{ runner.arch }}

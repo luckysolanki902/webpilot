@@ -12,9 +12,9 @@ Use the private report thread to coordinate a fix and disclosure. For ordinary u
 
 Include reports for the current release and main. For an older version, identify the exact version and whether the issue persists on the latest release if you can safely check. Fixes for older releases are not guaranteed.
 
-## Webpilot 5 native preview
+## Webpilot 5 native worker
 
-The [Rust worker](docs/native5.md) processes trusted commands over private pipes. The caller must authorize the destination and account. Use an outbound firewall or proxy with explicit allowlists, including redirects and subresources. The URL check runs after navigation. The worker has no built-in tenant network boundary. Separate mutually untrusted customers in sandboxed workers with independent storage. Keep the browser sandbox enabled. The unsandboxed fixture mode checks the initial loopback URL only.
+The [Rust worker](docs/native5.md) processes trusted commands over private pipes. The caller must authorize the destination and account. Use an outbound firewall or proxy with explicit allowlists, including redirects and subresources. The URL check runs after navigation. Use the [isolated worker and network gateway](deploy/README.md) with the tenant credential in a read-only secret mount. A browser proxy option alone cannot enforce tenant isolation. Separate mutually untrusted customers in sandboxed workers with independent storage. Keep the browser sandbox enabled. The unsandboxed fixture mode checks the initial loopback URL only.
 
 An uncertain draft might already have triggered autosave. The native job adapter records the first edit attempt and quarantines the account after an uncertain outcome. Inspect the destination before resolving that job and reconnect the account. Never feed an agent a lease, key, cookie or profile snapshot. Review the [audit findings](docs/audits.md) before deploying. Build from a reviewed commit and verify artifacts through a trusted channel.
 

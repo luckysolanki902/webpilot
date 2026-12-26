@@ -75,12 +75,12 @@ class NativePoolTests(unittest.TestCase):
         with self.pool(
             "first = json.loads(input())\n"
             "assert first['url'] == 'https://example.org/' and first['fields'] == []\n"
-            "assert first['timeoutMs'] == 15000 and first['maxBytes'] == 4096\n"
+            "assert 0 < first['timeoutMs'] <= 15000 and first['maxBytes'] == 4096\n"
             "ok(first)\n"
             "second = json.loads(input())\n"
             "assert second['id'] != first['id'] and 'cookies' not in second\n"
             "assert second['fields'] == [['last', '🪷'], ['first', 'Ada']]\n"
-            "assert second['stableMs'] == 0 and second['timeoutMs'] == 300\n"
+            "assert second['stableMs'] == 0 and 0 < second['timeoutMs'] <= 300\n"
             "result['checked'] = 2\n"
             "ok(second)\n"
         ) as pool:
@@ -111,6 +111,42 @@ class NativePoolTests(unittest.TestCase):
                 pool.run(**JOB, expected="ok", fields={str(i): "x"*8192 for i in range(20)})
             self.assertEqual(pool.run(**JOB), RESULT)
 
+    def test_queued_timeout_does_not_dispatch_or_consume_an_id(self):
+        with self.pool("row = json.loads(input())\nassert row['id'] == 1\nok(row)\n") as pool:
+            with pool._lock:
+                with self.assertRaisesRegex(WebpilotError, "^TIMEOUT$"):
+                    pool.run(**JOB, timeout_ms=5)
+            self.assertEqual(pool.run(**JOB), RESULT)
+
+    def test_inherited_clients_cannot_consume_or_close_parent_requests(self):
+        with self.pool("ok(json.loads(input()))\n") as pool:
+            with patch("os.getpid", return_value=-1):
+                with self.assertRaisesRegex(WebpilotError, "^CLOSED$"):
+                    pool.run(**JOB)
+                pool.close()
+            self.assertEqual(pool.run(**JOB), RESULT)
+
+    def test_interrupted_read_retires_the_pipe(self):
+        with self.pool("input()\n") as pool:
+            with patch.object(pool, "_read", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    pool.run(**JOB)
+            with self.assertRaisesRegex(WebpilotError, "^CLOSED$"):
+                pool.run(**JOB)
+
+    def test_truncated_identity_receipt_is_uncertain(self):
+        with self.pool("result['truncated'] = True\nok(json.loads(input()))\n") as pool:
+            with self.assertRaisesRegex(WebpilotError, "^UNCONFIRMED$"):
+                pool.run(**JOB, expected=RESULT["text"])
+
+    def test_duplicate_fields_do_not_override_the_original_status(self):
+        body = """input()
+print('{"id":2,"id":1,"result":' + json.dumps(result) + '}')
+"""
+        with self.pool(body) as pool:
+            with self.assertRaisesRegex(WebpilotError, "^UNCONFIRMED$"):
+                pool.run(**JOB)
+
     def test_preserves_known_errors_and_recovers(self):
         with self.pool(
             "row = json.loads(input())\n"
@@ -138,6 +174,8 @@ class NativePoolTests(unittest.TestCase):
     def test_rejects_bad_welcome_or_engine(self):
         with self.assertRaisesRegex(WebpilotError, "^UNAVAILABLE$"):
             self.pool(greeting={"version": "4.0.0", "ready": True})
+        with self.assertRaisesRegex(WebpilotError, "^UNAVAILABLE$"):
+            self.pool(greeting={"version": "5.0.0", "ready": True, "error": "bad"})
         with self.assertRaisesRegex(WebpilotError, "^UNAVAILABLE$"):
             NativePool(self.engine, engine=self.folder / "missing")
         with self.assertRaises(ValueError):

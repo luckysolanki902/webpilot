@@ -13,9 +13,12 @@ import { promisify } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import { tree, metrics, writeComparison } from "./sdk4.mjs";
 
+const full = process.env.STORAGE === "full";
 const waves = Number(process.env.WAVES ?? 8),
   width = Number(process.env.WIDTH ?? 3);
-const file = process.env.RESULTS ?? "bench/cookies5-local.json";
+const file =
+  process.env.RESULTS ??
+  (full ? "bench/storage5-local.json" : "bench/cookies5-local.json");
 const baseline = resolve(process.env.WEBPILOT40 || "../b5-baseline");
 const now = () => performance.now();
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -60,6 +63,35 @@ async function fixture(native) {
         version +
         "; Path=/; HttpOnly; SameSite=Strict",
     });
+    if (full) {
+      // Publish the marker only once the stored identity and revision are
+      // validated independently by the fixture and all new state has committed.
+      res.end(`<!doctype html><body><form><input name=first><input type=email name=email><textarea name=memo></textarea></form>
+      <script>
+        const user="${subject}", version=${version}, previous=user+"."+(version-1);
+        const r=indexedDB.open("identity",2);
+        r.onupgradeneeded=()=>r.result.createObjectStore("profiles");
+        r.onsuccess=()=>{
+          const db=r.result;
+          const tx=db.transaction("profiles","readwrite");
+          const store=tx.objectStore("profiles");
+          const saved=store.get("active");
+          saved.onsuccess=()=>{
+            if(sessionStorage.length || (version===0 ? (saved.result!==undefined || localStorage.length) :
+                (saved.result?.owner!==previous || localStorage.getItem("owner")!==previous))) return;
+            const owner=user+"."+version;
+            sessionStorage.setItem("transient","drop");
+            localStorage.setItem("owner",owner);
+            store.put({owner},"active");
+            tx.oncomplete=()=>{
+              db.close();
+              document.body.insertAdjacentHTML("beforeend","<main>"+user+"</main>");
+            };
+          };
+        };
+      </script>`);
+      return;
+    }
     res.end(
       "<!doctype html><main>" +
         subject +
@@ -72,7 +104,11 @@ async function fixture(native) {
   const rows = [];
   async function run(first, end) {
     const store = new JobStore(config);
-    const options = { capacity: width, sandbox: false };
+    const options = {
+      capacity: width,
+      sandbox: false,
+      ...(native && full ? { compactForms: true } : {}),
+    };
     const pool = native
       ? new NativePool(options)
       : new ProfilePool({ ...options, restoreConcurrency: width });
@@ -117,7 +153,7 @@ async function fixture(native) {
                   stableMs: 0,
                   ...(enroll ? {} : { fields }),
                 },
-                { enroll },
+                { enroll, ...(full ? { storage: "full" } : {}) },
               );
               assert.equal(r.checked, enroll ? 0 : 3);
               wait = r.queueMs;
@@ -125,9 +161,14 @@ async function fixture(native) {
               const r = await pool.run(
                 {
                   origins: [origin],
+                  indexedDB: full,
                   state: c.state,
                   verify: async (app) => {
                     await app.open(url, { snapshot: false });
+                    if (full)
+                      await app.engine.current
+                        .locator("main")
+                        .waitFor({ state: "attached" });
                     return (
                       (await app.extract({ selector: "main" })).text ===
                       c.account
@@ -241,6 +282,7 @@ function summarize({ runs, meta }) {
 }
 if (process.argv[2] === "--check") {
   const j = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(j.meta.full ?? false, full);
   assert.deepEqual(j.summary, summarize(j));
   console.log("Cookie benchmark validated.");
 } else if (process.argv[2] === "--fixture") {
@@ -261,8 +303,10 @@ if (process.argv[2] === "--check") {
       width,
       waves,
       jobsPerWave: 10,
-      notes:
-        "Matched synthetic, synchronous form. Cookie-only encrypted disk jobs, same-server account check, no submit, no IDB or model. First wave enrolls, second restarts. RSS includes both plus controller and Chromium.",
+      full,
+      notes: full
+        ? "Cookie, local storage and IndexedDB revision checks before three draft edits. Ten independent encrypted jobs, no sessionStorage persistence, same-origin local fixture. Chromium restarted after enrollment. Native uses compactForms."
+        : "Matched synthetic, synchronous form. Cookie-only encrypted disk jobs, same-server account check, no submit, no IDB or model. First wave enrolls, second restarts. RSS includes both plus controller and Chromium.",
     },
     runs: [],
   };

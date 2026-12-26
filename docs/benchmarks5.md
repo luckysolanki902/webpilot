@@ -1,5 +1,62 @@
 # Webpilot 5.0 versus 4.0
 
+## Release tests
+
+Tests used Node 22.17.0, Chromium with Playwright 1.66.1 and macOS arm64. The 4.0 comparator is [12a585b](https://github.com/luckysolanki902/webpilot/commit/12a585b8d54f2eda10154e71c5611a16a6fc4a5e). The deadline fix later merged into 4.0 affects BrowserWorker, outside these direct pool comparisons. Times in the tables are milliseconds. All measurements include client overhead. Queue and processing divide the job at dispatch. Peak process-tree RSS is sampled approximately every 100 ms and can double-count shared pages or miss short spikes. It is an observation on this host, never a memory limit.
+
+### Durable accounts
+
+The single-origin test uses ten simultaneous arrivals, two slots, encrypted SQLite and a fresh context for each task. The server requires a rotating HttpOnly cookie. In full mode, the page must also read the correct revision from local storage and IndexedDB, confirm session storage is empty and write the next revision before displaying the account marker. The worker verifies that marker before filling and checking three fields. The synchronous local fixture uses immediate readback. No real account credentials, model calls or form submissions are involved.
+
+Each comparison runs 4.0, 5.0, 5.0, 4.0 in separate processes. Each process enrolls ten synthetic identities, restarts the browser and store and runs a cold wave. The warm results exclude enrollment and cold startup. Memory includes them. The Rust full-profile worker uses `compactForms` for HTML and supports JSON-compatible records. The 4.0 reference uses ProfilePool. Full mode passed 520 jobs over twelve waves plus enrollment per trial. Cookie-only passed 360 over eight waves plus enrollment.
+
+| Measurement | 4.0 full | 5.0 full | 4.0 cookies | 5.0 cookies |
+|---|---:|---:|---:|---:|
+| First of ten, median | 220 | 97 | 119 | 90 |
+| All ten finished, median | 1,127 | 494 | 634 | 459 |
+| User median | 674 | 297 | 379 | 268 |
+| User p95 | 1,210 | 522 | 674 | 471 |
+| Queue p95 | 989 | 424 | 528 | 377 |
+| Processing median | 220 | 96 | 123 | 89 |
+| Jobs/s | 8.61 | 19.80 | 15.21 | 21.50 |
+| Peak RSS, MiB | 695 | 432 | 686 | 393 |
+
+The five burst goals are first result under 150 ms, user median under 400 ms, queue p95 under 500 ms, throughput above 15/s and peak RSS below 500 MiB. Both Rust configurations met those in the isolated run. They are sensitive to competing work. During concurrent service builds and scans, Rust full-profile median reached 407 ms and queue p95 reached 575 ms. The cookie-only Rust run regressed to 10.0 jobs/s versus 13.4 for 4.0.
+
+The separate Playwright compatibility workload includes a second navigation and a different queue. The new compact mode on that path reached 531 MiB, 546 ms median latency and 10.26 jobs/s versus 653 MiB, 744 ms and 8.46 jobs/s in 4.0. Complex profiles requiring the compatibility path remain above the memory goal.
+
+[Full raw data](../bench/storage5-isolated.json) · [Cookies](../bench/cookies5-isolated.json) · [Playwright profiles](../bench/profile5-isolated.json) · [Contended full profiles](../bench/storage5-local.json) · [Contended cookies](../bench/cookies5-final.json) · [Contended Playwright profiles](../bench/profile5-compact.json)
+
+### Public sites and commands
+
+All 108 jobs on four public demo sites passed. Each of the three clients had one cold burst and eight warm bursts of four jobs. The measured public run overlapped service build and scan activity. Rust cut median latency but had worse p95 and throughput than 4.0. The same compact receipt contains the same information across clients.
+
+| Warm comparison | 4.0 SDK | 5.0 SDK | 5.0 Rust |
+|---|---:|---:|---:|
+| User median | 1,944 | 1,647 | 1,541 |
+| User p95 | 4,824 | 3,427 | 5,340 |
+| Queue p95 | 1,751 | 1,477 | 1,584 |
+| Processing median | 1,052 | 1,047 | 1,030 |
+| Jobs/s | 1.08 | 1.28 | 1.06 |
+| Warm peak RSS, MiB | 464 | 476 | 393 |
+| Compact output tokens | 240 | 240 | 240 |
+
+A fresh command on an already open 5.0 session took a median of 5.83 ms for Rust and 52.42 ms for Node 4.0, with p95 of 6.85 and 55.47 ms. The sixth goal was a median below 5 ms. It was missed on macOS. All 320 reads were verified. The comparisons below describe the earlier implementation and the measurement method.
+
+[Public data](../bench/sdk5-final.json) · [Fresh processes](../bench/cli5-isolated.json) · [Earlier release trial](../bench/cli5-final.json)
+
+Use the setup under [Reproduce](#reproduce). For the additional full-profile cases, run these commands from the repository root with WEBPILOT40 set. CI also records results on Linux.
+
+```sh
+STORAGE=full WIDTH=2 WAVES=12 RESULTS=bench/runs/full-native.json node bench/cookies5.mjs
+WIDTH=2 WAVES=8 RESULTS=bench/runs/cookie-native.json node bench/cookies5.mjs
+COMPACT_FORMS=1 WAVES=6 RESTORES=2 RESULTS=bench/runs/compact-sdk.json node bench/profile5.mjs
+```
+
+---
+
+# Development comparisons before the release
+
 The 5.0 preview adds a Rust command client and an optional Chromium worker. Full profiles still run through Playwright. Pick a path by the state and controls your task needs. The [native guide](native5.md) describes the supported subset.
 
 Tests ran on macOS arm64 with Node 22.17.0, Playwright 1.66.1 and a local Chromium headless shell. The reference is [the 4.0 candidate](https://github.com/luckysolanki902/webpilot/commit/12a585b8d54f2eda10154e71c5611a16a6fc4a5e). All latencies below are milliseconds. The ten-account goals apply to warm bursts on a loopback fixture, with the memory goal covering the entire trial. A warm browser still creates a fresh context per job. Samples are descriptive and timing varies with the host and network.

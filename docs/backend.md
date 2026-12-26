@@ -2,11 +2,11 @@
 
 A user sends a task and can close the app immediately. A worker prepares its plan, restores one authorized account, verifies the identity, executes the task, saves changed state and records a receipt. Independent accounts can run in parallel. Tasks for one account take turns.
 
-**Scope.** Version 4 adds an opt-in Node backend and an optional Python client. It runs on your infrastructure. The package supplies no hosted browser fleet, provider account or model. Run only on destinations where you have permission to automate. Keep the CLI, MCP and backend credentials separate. This branch is a release candidate.
+**Scope.** Version 4 adds an opt-in Node backend and an optional Python client. It runs on your infrastructure. The package supplies no hosted browser fleet, provider account or model. Run only on destinations where you have permission to automate. Keep the CLI, MCP and backend credentials separate. The [5.0 guide](native5.md) covers the optional Rust worker.
 
 ## Choose a worker in version 5
 
-Use the existing Playwright path for interactive flows or full profiles. When accounts require only same-host cookies and known page markers, the [Rust worker](native5.md) can run a trusted claim in a fresh Chromium context. Keep its cookie checkpoints separate from full-profile accounts. For predictable full-profile traffic, `ProfilePool.prime()` can prepare a single-use context with a short expiry. The [measurements including preparation](benchmarks5.md) explain the latency and memory tradeoff.
+Use the existing Playwright path for interactive flows or full profiles. For single-origin accounts with cookies, supported IndexedDB records and known page markers, the [Rust worker](native5.md) can run a trusted claim in a fresh Chromium context. Use separate account bindings for different checkpoint formats. For predictable full-profile traffic, `ProfilePool.prime()` can prepare a single-use context with a short expiry. The [measurements including preparation](benchmarks5.md) explain the latency and memory tradeoff.
 
 ## Try ten isolated accounts
 

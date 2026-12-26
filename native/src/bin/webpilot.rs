@@ -66,8 +66,10 @@ fn main() -> ExitCode {
 
 #[cfg(unix)]
 mod session {
+    use serde::Deserialize;
     use serde_json::{json, Value};
     use std::{
+        borrow::Cow,
         env, fs,
         io::{self, Read, Write},
         net::Shutdown,
@@ -290,22 +292,98 @@ mod session {
         Ok(true)
     }
 
-    fn request(mut stream: UnixStream, data: &[u8]) -> io::Result<Vec<u8>> {
+    // Check the connected peer as well as the path, before sending anything.
+    #[cfg(target_os = "macos")]
+    fn same_user(stream: &UnixStream) -> bool {
+        use std::os::fd::AsRawFd;
+        let (mut user, mut group) = (0, 0);
+        // SAFETY: the stream owns a live descriptor and both outputs are valid.
+        let status = unsafe { libc::getpeereid(stream.as_raw_fd(), &mut user, &mut group) };
+        status == 0 && user == uid()
+    }
+    #[cfg(target_os = "linux")]
+    fn same_user(stream: &UnixStream) -> bool {
+        use std::{mem::size_of, os::fd::AsRawFd};
+        let mut cred = libc::ucred {
+            pid: 0,
+            uid: 0,
+            gid: 0,
+        };
+        let size = size_of::<libc::ucred>() as libc::socklen_t;
+        let mut len = size;
+        // SAFETY: the descriptor is live, with a writable, correctly sized ucred.
+        let status = unsafe {
+            libc::getsockopt(
+                stream.as_raw_fd(),
+                libc::SOL_SOCKET,
+                libc::SO_PEERCRED,
+                (&mut cred as *mut libc::ucred).cast(),
+                &mut len,
+            )
+        };
+        status == 0 && len == size && cred.uid == uid()
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    fn same_user(_: &UnixStream) -> bool {
+        // Native binaries are only distributed for the verified platforms.
+        false
+    }
+
+    fn request(stream: UnixStream, data: &[u8]) -> io::Result<Vec<u8>> {
+        request_until(stream, data, Instant::now() + Duration::from_secs(95))
+    }
+
+    fn request_until(
+        mut stream: UnixStream,
+        mut data: &[u8],
+        deadline: Instant,
+    ) -> io::Result<Vec<u8>> {
+        use std::os::fd::AsRawFd;
         let mut body = Vec::new();
-        let timeout = Duration::from_secs(95);
-        // Set both timeouts before writing. A local server can close its end
-        // immediately after sending the receipt, even before the first read.
-        stream.set_write_timeout(Some(timeout))?;
-        stream.set_read_timeout(Some(timeout))?;
-        stream.write_all(data)?;
+        // Never set socket options after writing. Darwin can reject those
+        // operations when the peer has closed but unread reply bytes remain.
+        stream.set_nonblocking(true)?;
+        let fd = stream.as_raw_fd();
+        let ready = |events, op: &mut dyn FnMut() -> io::Result<usize>| {
+            let mut poll = libc::pollfd {
+                fd,
+                events,
+                revents: 0,
+            };
+            loop {
+                let now = Instant::now();
+                if now >= deadline {
+                    return Err(io::ErrorKind::TimedOut.into());
+                }
+                match op() {
+                    Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
+                    Err(err) if err.kind() == io::ErrorKind::WouldBlock => {}
+                    result => return result,
+                }
+                let ms = (deadline - now)
+                    .as_millis()
+                    .saturating_add(1)
+                    .min(i32::MAX as u128) as i32;
+                // SAFETY: a single valid pollfd refers to the live stream.
+                if unsafe { libc::poll(&mut poll, 1, ms) } < 0 {
+                    let err = io::Error::last_os_error();
+                    if err.kind() != io::ErrorKind::Interrupted {
+                        return Err(err);
+                    }
+                }
+            }
+        };
+        while !data.is_empty() {
+            let count = ready(libc::POLLOUT, &mut || stream.write(data))?;
+            if count == 0 {
+                return Err(io::ErrorKind::WriteZero.into());
+            }
+            data = &data[count..];
+        }
         stream.shutdown(Shutdown::Write)?;
-        let start = Instant::now();
         let mut chunk = [0u8; 8192];
         loop {
-            if start.elapsed() >= timeout {
-                return Err(io::ErrorKind::TimedOut.into());
-            }
-            let count = stream.read(&mut chunk)?;
+            let count = ready(libc::POLLIN, &mut || stream.read(&mut chunk))?;
             if count == 0 {
                 return Ok(body);
             }
@@ -316,12 +394,24 @@ mod session {
         }
     }
 
+    // Borrow plain text directly and skip optional metadata. A typed receipt
+    // also rejects duplicate status or text fields instead of accepting the last.
+    #[derive(Deserialize)]
+    struct Receipt<'a> {
+        #[serde(borrow)]
+        status: Cow<'a, str>,
+        #[serde(borrow)]
+        text: Cow<'a, str>,
+    }
+
     fn reply(body: &[u8], json: bool, mut output: impl Write) -> io::Result<ExitCode> {
-        let parsed: Value = serde_json::from_slice(body)?;
-        let text = parsed["text"].as_str().ok_or(io::ErrorKind::InvalidData)?;
-        let status = parsed["status"]
-            .as_str()
-            .ok_or(io::ErrorKind::InvalidData)?;
+        let raw = std::str::from_utf8(body).map_err(|_| io::ErrorKind::InvalidData)?;
+        if !raw.trim_start().starts_with('{') {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        let parsed: Receipt = serde_json::from_str(raw)?;
+        let text = parsed.text.as_ref();
+        let status = parsed.status.as_ref();
         let code = match status {
             "ok" | "verified" => ExitCode::SUCCESS,
             "failed" | "unconfirmed" => ExitCode::FAILURE,
@@ -359,6 +449,9 @@ mod session {
             };
         }
         let stream = UnixStream::connect(path).map_err(|_| OFFLINE)?;
+        if !same_user(&stream) {
+            return Err(UNSAFE);
+        }
         // From here on, even a timeout or malformed reply may follow a write.
         let body = request(stream, &data).map_err(|_| UNCERTAIN)?;
         reply(&body, call.json, io::stdout().lock())
@@ -542,8 +635,11 @@ mod session {
                 "",
                 "null",
                 "malformed",
+                r#"["ok","secret"]"#,
                 r#"{"status":"ok"}"#,
                 r#"{"status":"fake","text":"secret"}"#,
+                r#"{"status":"failed","status":"ok","text":"secret"}"#,
+                r#"{"status":"ok","text":"ok","text":"secret"}"#,
                 r#"{"status":"ok","text":"secret"}{}"#,
                 "{\n\"status\":\"ok\",\"text\":\"secret\"}",
             ] {
@@ -551,6 +647,29 @@ mod session {
                 assert!(reply(data.as_bytes(), true, &mut out).is_err());
                 assert!(out.is_empty());
             }
+        }
+        #[test]
+        fn silent_open_peer_cannot_extend_the_deadline() {
+            let (a, _b) = UnixStream::pair().unwrap();
+            let result = request_until(a, b"test", Instant::now() + Duration::from_millis(5));
+            assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+        }
+        #[test]
+        fn expired_request_is_never_sent() {
+            let (a, mut b) = UnixStream::pair().unwrap();
+            assert!(same_user(&a));
+            let result = request_until(a, b"cancelled", Instant::now());
+            assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+            let mut data = Vec::new();
+            b.read_to_end(&mut data).unwrap();
+            assert!(data.is_empty());
+        }
+        #[test]
+        fn accepts_optional_metadata_and_escaped_text() {
+            let raw = br#"{"status":"ok","text":"A\nB","metadata":{"value":[1,false]}}"#;
+            let mut output = vec![];
+            assert_eq!(reply(raw, false, &mut output).unwrap(), ExitCode::SUCCESS);
+            assert_eq!(output, b"A\nB\n");
         }
         #[test]
         fn receives_last_chunk_after_immediate_disconnect() {

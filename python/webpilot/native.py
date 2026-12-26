@@ -49,7 +49,14 @@ def _id(value: str) -> bool:
     return isinstance(value, str) and _IDENTIFIER.fullmatch(value) is not None
 
 
-def _receipt(msg: dict, request_id: int, fields: int, budget: int) -> dict:
+def _unique_object(pairs: list[tuple[str, object]]) -> dict:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError
+    return obj
+
+
+def _receipt(msg: dict, request_id: int, fields: int, budget: int, *, exact: bool = False) -> dict:
     if type(msg.get("id")) is not int or msg["id"] != request_id:
         raise ValueError
     if set(msg) == {"id", "error"} and msg["error"] in _ERRORS:
@@ -60,7 +67,7 @@ def _receipt(msg: dict, request_id: int, fields: int, budget: int) -> dict:
     if (not isinstance(row, dict) or set(row) != _TIMINGS | {"text", "truncated", "checked"}
             or not _text(row["text"], budget) or type(row["truncated"]) is not bool
             or type(row["checked"]) is not int or row["checked"] != fields
-            or (fields and row["truncated"])
+            or ((fields or exact) and row["truncated"])
             or any(type(row[k]) not in (int, float) or not math.isfinite(row[k])
                    or row[k] < 0 for k in _TIMINGS)):
         raise ValueError
@@ -96,6 +103,7 @@ class NativePool:
             raise ValueError("Expected absolute paths and a boolean fixture flag")
         if any(not path.is_file() or not os.access(path, os.X_OK) for path in (worker, chrome)):
             raise WebpilotError("UNAVAILABLE")
+        self._pid = os.getpid()
         self._fixture = fixture_no_sandbox
         self._next = 0
         self._lock = threading.Lock()
@@ -118,14 +126,14 @@ class NativePool:
             os.set_blocking(self._input, False)
             os.set_blocking(self._output, False)
             msg = self._read(time.monotonic() + 10)
-            if msg.get("ready") is not True or msg.get("version") != _VERSION:
+            if set(msg) != {"ready", "version"} or msg.get("ready") is not True or msg.get("version") != _VERSION:
                 raise ValueError
         except Exception:
             self.close()
             raise WebpilotError("UNAVAILABLE") from None
 
     def __enter__(self) -> NativePool:
-        if self._closed:
+        if self._closed or self._pid != os.getpid():
             raise WebpilotError("CLOSED")
         return self
 
@@ -143,7 +151,7 @@ class NativePool:
             if b"\n" in block:
                 if not data.endswith(b"\n") or data.count(b"\n") != 1:
                     raise ValueError
-                msg = json.loads(data.decode())
+                msg = json.loads(data.decode(), object_pairs_hook=_unique_object)
                 if not isinstance(msg, dict):
                     raise ValueError
                 return msg
@@ -174,9 +182,20 @@ class NativePool:
         except ValueError:
             raise ValueError("Invalid native task") from None
 
-        with self._lock:
+        # A fork copies file descriptors and lock state. One process must own
+        # both directions of this pipe to avoid consuming another job’s reply.
+        if self._closed or self._pid != os.getpid():
+            raise WebpilotError("CLOSED")
+        start = time.monotonic()
+        if not self._lock.acquire(timeout=timeout_ms / 1000):
+            raise WebpilotError("TIMEOUT")
+        try:
             if self._closed:
                 raise WebpilotError("CLOSED")
+            remaining_ms = timeout_ms - int((time.monotonic() - start) * 1000)
+            if remaining_ms <= 0:
+                raise WebpilotError("TIMEOUT")
+            task["timeoutMs"] = remaining_ms
             self._next += 1
             task["id"] = self._next
             data = memoryview((json.dumps(task, ensure_ascii=False, separators=(",", ":")) + "\n").encode())
@@ -184,17 +203,27 @@ class NativePool:
                 raise WebpilotError("TOO_LARGE")
             # The worker enforces the job deadline. Leave time for browser
             # creation and disposal before treating a silent pipe as uncertain.
-            deadline = time.monotonic() + timeout_ms / 1000 + 9
+            deadline = start + timeout_ms / 1000 + 9
             try:
                 while data:
                     _wait(self._input, selectors.EVENT_WRITE, deadline)
-                    data = data[os.write(self._input, data):]
-                return _receipt(self._read(deadline), self._next, len(draft), max_bytes)
+                    count = os.write(self._input, data)
+                    if not count:
+                        raise EOFError
+                    data = data[count:]
+                return _receipt(self._read(deadline), self._next, len(draft), max_bytes,
+                                exact=expected is not None)
             except WebpilotError:
                 raise
             except Exception:
                 self._stop()
                 raise WebpilotError("UNCONFIRMED") from None
+            except BaseException:
+                # An interrupt after dispatch must retire the pipe too.
+                self._stop()
+                raise
+        finally:
+            self._lock.release()
 
     def _stop(self) -> None:
         if self._closed:
@@ -214,5 +243,7 @@ class NativePool:
 
     def close(self) -> None:
         """Request normal engine shutdown, then reap an unresponsive process group."""
+        if self._pid != os.getpid():
+            return
         with self._lock:
             self._stop()

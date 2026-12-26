@@ -215,11 +215,17 @@ async fn schedule(cdp: Cdp, capacity: usize, sandbox: bool) -> io::Result<()> {
     }
 }
 
-pub fn serve(path: &str, capacity: usize, sandbox: bool) -> io::Result<()> {
+pub fn serve(
+    path: &str,
+    capacity: usize,
+    sandbox: bool,
+    proxy: Option<&str>,
+    compact: bool,
+) -> io::Result<()> {
     if !(1..=32).contains(&capacity) {
         return Err(io::ErrorKind::InvalidInput.into());
     }
-    let (_chrome, cdp) = cdp::launch(path, sandbox)?;
+    let (_chrome, cdp) = cdp::launch(path, sandbox, proxy, compact)?;
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_time()

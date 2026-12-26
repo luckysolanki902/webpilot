@@ -23,6 +23,8 @@ pub struct Task {
     // Session state travels only on the trusted pipe to the encrypted store.
     #[serde(skip_serializing)]
     pub cookies: Option<Vec<Value>>,
+    #[serde(skip_serializing)]
+    storage: Option<Value>,
 }
 fn clean_id(s: &str) -> bool {
     !s.is_empty()
@@ -67,6 +69,10 @@ impl Task {
                     && v.len() <= 8192
                     && !v.contains('\0')
             })
+            && self
+                .storage
+                .as_ref()
+                .is_none_or(|v| v.is_object() && self.cookies.is_some())
             && self
                 .cookies
                 .as_ref()
@@ -187,10 +193,30 @@ pub async fn perform(
             .await?;
         }
     }
+    if let Some(snapshot) = &t.storage {
+        if !snapshot.as_object().is_some_and(|o| o.is_empty()) {
+            let origin = t.url.split('/').take(3).collect::<Vec<_>>().join("/");
+            let stub = format!("{origin}/.well-known/webpilot-local-check");
+            let world = cdp.open(&tab.session, &stub, true).await?;
+            if cdp
+                .eval(
+                    &tab.session,
+                    world,
+                    include_str!("restore.js"),
+                    json!({"stub":stub,"snapshot":snapshot}),
+                )
+                .await?
+                != true
+            {
+                return Err("UNCONFIRMED");
+            }
+            authorize(t, false, &mut permit).await?;
+        }
+    }
     let acquire = ms(begin);
     let s = &tab.session;
     let start = Instant::now();
-    let world = cdp.open(s, &t.url).await?;
+    let world = cdp.open(s, &t.url, false).await?;
     let open = ms(start);
     let read = Instant::now();
     let v = cdp
@@ -249,6 +275,20 @@ pub async fn perform(
     }
     let mut result = json!({"text":text,"truncated":truncated,"checked":t.fields.len(),
         "acquireMs":acquire,"openMs":open,"readMs":read,"fillMs":fill});
+    if t.storage.is_some() {
+        let storage = cdp
+            .eval(
+                s,
+                world,
+                include_str!("capture.js"),
+                json!({"url":t.url,"selector":t.selector,"expected":t.expected}),
+            )
+            .await?;
+        if !storage.is_object() || storage.to_string().len() > 98304 {
+            return Err("UNCONFIRMED");
+        }
+        result["storage"] = storage;
+    }
     if t.cookies.is_some() {
         let mut state = cdp
             .call(

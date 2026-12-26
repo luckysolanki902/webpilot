@@ -27,7 +27,11 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-function fake(capacity = 2, preparedConcurrency?: number) {
+function fake(
+  capacity = 2,
+  preparedConcurrency?: number,
+  compactForms?: boolean,
+) {
   const captures: ReturnType<typeof context>[] = [];
   function context(initial: ProfileState = { cookies: [], origins: [] }) {
     const x = Object.assign(new EventEmitter(), {
@@ -51,7 +55,7 @@ function fake(capacity = 2, preparedConcurrency?: number) {
   const launch = vi
     .spyOn(chromium, "launch")
     .mockResolvedValue(browser as unknown as Browser);
-  const pool = new ProfilePool({ capacity, preparedConcurrency });
+  const pool = new ProfilePool({ capacity, preparedConcurrency, compactForms });
   poolList.push(pool);
   return { pool, captures, browser, launch };
 }
@@ -353,4 +357,70 @@ it("a reserved context that closed is replaced and checked before work", async (
   expect(result.timings.primed).toBeUndefined();
   expect(captures).toHaveLength(2);
   expect([pool.active, pool.mounted, pool.prepared]).toEqual([0, 0, 0]);
+});
+
+it("compact forms reject incompatible options and keep Chromium sandboxed", async () => {
+  expect(() => new ProfilePool({ compactForms: "yes" as never })).toThrow(
+    "Invalid profile configuration",
+  );
+  expect(
+    () =>
+      new ProfilePool({ compactForms: true, provider: { acquire: vi.fn() } }),
+  ).toThrow("Invalid profile configuration");
+  const { pool, browser, launch } = fake(3, undefined, true);
+  await expect(pool.prime(request)).rejects.toMatchObject({ code: "INVALID" });
+  await pool.run({ origins, verify }, verify);
+  expect(launch).toHaveBeenCalledWith(
+    expect.objectContaining({ chromiumSandbox: true }),
+  );
+  expect(browser.newContext).toHaveBeenCalledWith(
+    expect.objectContaining({ viewport: { width: 800, height: 600 } }),
+  );
+});
+
+it("compact forms limit the entire context lifetime and time every queued job", async () => {
+  const { pool, captures } = fake(5, undefined, true);
+  const stop = new AbortController();
+  let release!: () => void;
+  const barrier = new Promise<void>((r) => {
+    release = r;
+  });
+  let started = 0;
+  const block = async () => {
+    started++;
+    await barrier;
+    return true;
+  };
+  const first = pool.run({ origins, verify: block }, verify);
+  const second = pool.run({ origins, verify: block }, verify);
+  await vi.waitFor(() => expect(started).toBe(2));
+  const enter = vi.fn(async () => {});
+  const third = pool.run(
+    { origins, verify, beforeAcquire: enter, signal: stop.signal },
+    verify,
+  );
+  const options = {
+    origins: [...origins],
+    state,
+    verify,
+    beforeAcquire: enter,
+  };
+  const final = pool.run(options, verify);
+  options.origins[0] = "https://untrusted.invalid";
+  options.beforeAcquire = vi.fn(async () => {
+    throw Error("mutated");
+  });
+  stop.abort();
+  await expect(third).rejects.toMatchObject({ code: "CANCELLED" });
+  await new Promise((r) => setTimeout(r, 20));
+  expect(enter).not.toHaveBeenCalled();
+  expect(pool.mounted).toBe(2);
+  expect(captures).toHaveLength(2);
+  release();
+  const out = await Promise.all([first, second, final]);
+  expect(out[2].timings.queueMs).toBeGreaterThan(10);
+  expect(enter).toHaveBeenCalledOnce();
+  expect(captures).toHaveLength(3);
+  expect(captures.every((c) => c.close.mock.calls.length === 1)).toBe(true);
+  expect(pool.mounted).toBe(0);
 });

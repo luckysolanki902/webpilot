@@ -82,99 +82,116 @@ function checkpoint(owner: string): ProfileState {
   } as unknown as ProfileState;
 }
 
-it("prepares ten scoped fresh profiles offline and checks identities before first edits", async () => {
-  const pool = new ProfilePool({
-    capacity: 10,
-    restoreConcurrency: 2,
-    sandbox: false,
-  });
-  const keys = Array.from({ length: 10 }, (_, i) => "account" + i);
-  const options = (binding: string) => ({
-    binding,
-    origins: [origin],
-    indexedDB: true,
-    state: checkpoint(binding),
-  });
-  const count = requests;
-  try {
-    await Promise.all(keys.map((key) => pool.prime(options(key))));
-    expect(requests).toBe(count);
-    expect([pool.active, pool.prepared, pool.mounted]).toEqual([0, 10, 10]);
-    const jobs = [...keys].reverse().map((key) =>
-      pool.run(
-        {
-          ...options(key),
-          verify: async (app, ctx) => {
-            await app.open(origin + "/account", { snapshot: false });
-            const identity = await ctx.pages()[0].evaluate(async (owner) => {
-              const db = await new Promise<IDBDatabase>((resolve, reject) => {
-                const req = indexedDB.open("app", 2);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(Error("open failed"));
-              });
-              const tx = db.transaction(["notes", "plain"]);
-              const tags = tx.objectStore("notes").index("tags").get("b");
-              const topic = tx
-                .objectStore("notes")
-                .index("topic")
-                .get(["draft", owner]);
-              const plain = tx.objectStore("plain").get(1);
-              await new Promise<void>((resolve, reject) => {
-                tx.oncomplete = () => resolve();
-                tx.onabort = () => reject(Error("transaction failed"));
-              });
-              db.close();
-              sessionStorage.setItem("tmp", "one tab");
-              return [
-                document.querySelector("main")?.textContent,
-                localStorage.owner,
-                tags.result.account,
-                topic.result.account,
-                plain.result,
-              ];
-            }, key);
-            expect(identity).toEqual(["user=" + key, key, key, key, key]);
-            return true;
+it.each([false, true])(
+  "checks ten fresh identities before edits with compactForms=%s",
+  async (compactForms) => {
+    const pool = new ProfilePool({
+      compactForms,
+      capacity: 10,
+      restoreConcurrency: 2,
+      sandbox: false,
+    });
+    const keys = Array.from({ length: 10 }, (_, i) => "account" + i);
+    const options = (binding: string) => ({
+      binding,
+      origins: [origin],
+      indexedDB: true,
+      state: checkpoint(binding),
+    });
+    const count = requests;
+    try {
+      if (!compactForms)
+        await Promise.all(keys.map((key) => pool.prime(options(key))));
+      expect(requests).toBe(count);
+      expect([pool.active, pool.prepared, pool.mounted]).toEqual(
+        compactForms ? [0, 0, 0] : [0, 10, 10],
+      );
+      const jobs = [...keys].reverse().map((key) =>
+        pool.run(
+          {
+            ...options(key),
+            verify: async (app, ctx) => {
+              await app.open(origin + "/account", { snapshot: false });
+              const identity = await ctx.pages()[0].evaluate(async (owner) => {
+                const db = await new Promise<IDBDatabase>((resolve, reject) => {
+                  const req = indexedDB.open("app", 2);
+                  req.onsuccess = () => resolve(req.result);
+                  req.onerror = () => reject(Error("open failed"));
+                });
+                const tx = db.transaction(["notes", "plain"]);
+                const tags = tx.objectStore("notes").index("tags").get("b");
+                const topic = tx
+                  .objectStore("notes")
+                  .index("topic")
+                  .get(["draft", owner]);
+                const plain = tx.objectStore("plain").get(1);
+                await new Promise<void>((resolve, reject) => {
+                  tx.oncomplete = () => resolve();
+                  tx.onabort = () => reject(Error("transaction failed"));
+                });
+                db.close();
+                sessionStorage.setItem("tmp", "one tab");
+                return [
+                  document.querySelector("main")?.textContent,
+                  localStorage.owner,
+                  tags.result.account,
+                  topic.result.account,
+                  plain.result,
+                ];
+              }, key);
+              expect(identity).toEqual(["user=" + key, key, key, key, key]);
+              return true;
+            },
           },
-        },
-        async (_, ctx) => {
-          expect(ctx.pages()).toHaveLength(1);
-          return key;
-        },
-      ),
-    );
-    const outputs = await Promise.all(jobs);
-    expect(outputs.map((o) => o.value)).toEqual([...keys].reverse());
-    expect(outputs.every((o) => o.timings.primed === true)).toBe(true);
-    expect([pool.active, pool.prepared, pool.mounted]).toEqual([0, 0, 0]);
-    expect(requests).toBe(count + 10);
-    const active = outputs[0];
-    const opts = { ...options(active.value), state: active.state };
-    await pool.prime(opts);
-    const work = vi.fn(async () => true);
-    await expect(
-      pool.run(
-        {
-          ...opts,
-          verify: async (app, ctx) => {
-            await app.open(origin + "/account", { snapshot: false });
-            expect(
-              await ctx
-                .pages()[0]
-                .evaluate(() => sessionStorage.getItem("tmp")),
-            ).toBeNull();
-            return false;
+          async (_, ctx) => {
+            expect(ctx.pages()).toHaveLength(1);
+            if (compactForms) {
+              expect(pool.mounted + pool.mounting).toBeLessThanOrEqual(2);
+              expect(ctx.pages()[0].viewportSize()).toEqual({
+                width: 800,
+                height: 600,
+              });
+            }
+            return key;
           },
-        },
-        work,
-      ),
-    ).rejects.toMatchObject({ code: "UNCONFIRMED" });
-    expect(work).not.toHaveBeenCalled();
-    expect(pool.mounted).toBe(0);
-  } finally {
-    await pool.close();
-  }
-}, 45000);
+        ),
+      );
+      const outputs = await Promise.all(jobs);
+      expect(outputs.map((o) => o.value)).toEqual([...keys].reverse());
+      expect(outputs.every((o) => !!o.timings.primed === !compactForms)).toBe(
+        true,
+      );
+      expect([pool.active, pool.prepared, pool.mounted]).toEqual([0, 0, 0]);
+      expect(requests).toBe(count + 10);
+      const active = outputs[0];
+      const opts = { ...options(active.value), state: active.state };
+      if (!compactForms) await pool.prime(opts);
+      const work = vi.fn(async () => true);
+      await expect(
+        pool.run(
+          {
+            ...opts,
+            verify: async (app, ctx) => {
+              await app.open(origin + "/account", { snapshot: false });
+              expect(
+                await ctx
+                  .pages()[0]
+                  .evaluate(() => sessionStorage.getItem("tmp")),
+              ).toBeNull();
+              return false;
+            },
+          },
+          work,
+        ),
+      ).rejects.toMatchObject({ code: "UNCONFIRMED" });
+      expect(work).not.toHaveBeenCalled();
+      expect(pool.mounted).toBe(0);
+    } finally {
+      await pool.close();
+    }
+  },
+  45000,
+);
 
 it("requires the full Playwright serializer for encoded IndexedDB records and still performs live verification", async () => {
   const pool = new ProfilePool({ capacity: 1, sandbox: false });

@@ -2,6 +2,17 @@
 
 Use the optional Rust engine for a known URL and a single CSS target. It keeps Chromium running and creates a fresh context per task. Use the [existing SDK](apps.md) for interactive browsing, multi-page flows and other controls. Existing Node, Python and MCP clients can keep their current entry points.
 
+## Build from an npm installation
+
+The standard package ships the locked Rust source. In a writable local project on macOS or glibc Linux with Rust 1.87+ and Cargo, run the following. Rebuild when the package version or host architecture changes. No install hook downloads binaries.
+
+```sh
+npm install webpilot-cli@5
+npx wpilot install
+npm explore webpilot-cli -- npm run native:build
+./node_modules/webpilot-cli/native/target/release/webpilot --version
+```
+
 ## Build from this checkout
 
 Use Node.js 22.13+, Rust 1.87+ with Cargo and a sandbox-capable Chromium installation. Run these commands at the repository root on macOS or Linux.
@@ -42,7 +53,7 @@ try {
 - Supply up to 32 uniquely named, writable fields with the same form owner. Supported controls are textareas and text, search, email, telephone and URL inputs. The engine edits in sequence and checks values immediately and again after `stableMs` (default 100). It never clicks submit. Input events can still trigger autosave.
 - `checked` counts verified fields. `text` is compacted to `maxBytes` (default 4,096 UTF-8 bytes). Check `truncated` on reads. A truncated identity check fails. The default `timeoutMs` is 15,000. Engine queue and processing times exclude client startup and any upstream job queue. Measure end-to-end latency separately.
 
-## Resume a cookie-only account
+## Resume a connected account
 
 Use `runClaim` inside a trusted Node worker with a dedicated [JobStore](backend.md). Enqueue each approved intent with its own idempotency key. Supply a server-side `approvedPlan` lookup that validates the claimed job and returns an independently known account marker, or nothing if access is denied.
 
@@ -57,13 +68,15 @@ async function processNext(pool, store, approvedPlan) {
     selector: "[data-account-id]",
     expected: plan.accountId,
     fields: plan.enroll ? undefined : plan.approvedFields
-  }, { enroll: plan.enroll })
+  }, { enroll: plan.enroll, storage: "full" })
 }
 ```
 
 Enrollment requires an empty checkpoint and an authorized page that sets a usable host cookie and displays the expected account ID as text. It cannot perform an interactive sign-in. Later jobs must use the same origin and a live cookie. The controller checks the lease before navigation and each edit. A successful job saves the receipt and scoped cookies together in the encrypted store. The receipt excludes cookie state. An edit that loses confirmation can leave the account quarantined with status `outcome_unknown`. Reconcile externally before calling `store.resolve(tenant, jobId)` and reconnecting the account.
 
-Use a separate account binding for profiles that need local storage, IndexedDB or a provider. Keep claims, checkpoints and encryption keys out of model inputs and logs. A page marker alone cannot authenticate a user.
+Omit `storage` throughout enrollment and use for cookies alone. Set `storage: "full"` consistently to include local storage and JSON-compatible IndexedDB in a single-origin checkpoint. The worker restores the snapshot in an intercepted document with no application request. The real page can then load its data before presenting the expected identity. Session storage is discarded. The worker fails closed on unsupported records, auto-incrementing stores or snapshots above 96 KiB. The complete request must fit 128 KiB. Use the Playwright provider path for larger or multi-origin state. Keep separate bindings for different modes. Keep claims, checkpoints and encryption keys out of model inputs and logs. A page marker alone cannot authenticate a user.
+
+For plain HTML forms, `new NativePool({ compactForms: true })` uses up to two contexts with an 800×600 window and WebGL disabled. `new ProfilePool({ compactForms: true })` also limits simultaneous contexts to two, including teardown, and cannot use idle preparation or a remote provider. Measure on your own hardware before sizing capacity. Both pools support noncompact rendering by default.
 
 ## Prepare a full profile during idle time
 
@@ -98,7 +111,7 @@ wp=./native/target/release/webpilot
 "$wp" --session demo close
 ```
 
-Start stdio MCP with `node dist/index.js --mcp --native` to add `native_read` alongside the existing tools. Call it with `{"url":"https://example.org/","selector":"h1"}`. It returns text and a truncation flag. The default budget is 1,024 bytes and the maximum is 16,384. The tool has no saved login or draft access. HTTP MCP and default stdio tool lists remain unchanged.
+Start stdio MCP with `node dist/index.js --mcp --native` to add `native_read` alongside the existing tools. Call it with `{"url":"https://example.org/","selector":"title"}`. It returns text and a truncation flag. The default budget is 1,024 bytes and the maximum is 16,384. The tool has no saved login or draft access. HTTP MCP and default stdio tool lists remain unchanged.
 
 ## Python
 
@@ -111,7 +124,7 @@ from webpilot.native import NativePool
 
 engine = Path("native/target/release/webpilot-engine").resolve()
 with NativePool(os.environ["WP_CHROMIUM"], engine=engine) as pool:
-    result = pool.run(account="demo", url="https://example.org/", selector="h1")
+    result = pool.run(account="demo", url="https://example.org/", selector="title")
     print(result["text"])
 ```
 
@@ -119,4 +132,4 @@ One Python pool runs calls serially. It supports reads and checked drafts. Use t
 
 ## Deployment boundaries
 
-Keep Chromium sandboxed. Allow only approved destinations and enforce outbound policy outside the browser, including redirects and subresources. Block private networks and cloud metadata. An exact final URL check happens after navigation. Separate unrelated tenants at the worker or VM boundary. Treat page text as untrusted and redact receipts. Reconcile a cancelled, timed-out or unconfirmed edit with the destination before retrying. See [backend isolation](backend.md#loopback-api-and-isolation).
+Keep Chromium sandboxed. In a networkless worker namespace, set `proxy: "http://127.0.0.1:8788"` to use the [isolated gateway](../deploy/README.md). Allow only approved destinations and enforce outbound policy outside the browser, including redirects and subresources. Block private networks and cloud metadata. An exact final URL check happens after navigation. Separate unrelated tenants at the worker or VM boundary. Treat page text as untrusted and redact receipts. Reconcile a cancelled, timed-out or unconfirmed edit with the destination before retrying. See [backend isolation](backend.md#loopback-api-and-isolation).

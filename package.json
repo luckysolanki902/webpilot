@@ -1,7 +1,7 @@
 {
   "name": "webpilot-cli",
   "version": "5.0.0",
-  "description": "Browser automation for Node.js apps and AI agents. Run verified Chromium workflows from TypeScript, the CLI, MCP or a private service.",
+  "description": "Automate Chromium from Node.js, the CLI or MCP. Queue work across signed-in accounts, verify form edits and return concise results to AI agents.",
   "main": "./dist/sdk.js",
   "bin": {
     "webpilot": "dist/index.js",
@@ -64,7 +64,12 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "scripts/build-native.mjs",
+    "native/README.md",
+    "native/Cargo.toml",
+    "native/Cargo.lock",
+    "native/src"
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

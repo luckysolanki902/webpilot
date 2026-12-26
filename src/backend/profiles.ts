@@ -142,6 +142,9 @@ export type ProfileOptions = {
   restoreConcurrency?: number;
   /** Limit simultaneous use of prepared renderers. Defaults to restoreConcurrency. */
   preparedConcurrency?: number;
+  /** Local HTML forms only. Limit live contexts to two, use an 800x600 viewport
+   * and software compositing without WebGL. Incompatible with idle preparation. */
+  compactForms?: boolean;
   sandbox?: boolean;
   timeout?: number;
   /** Maximum time to wait for teardown including remote checkpoint confirmation. */
@@ -383,6 +386,7 @@ export class ProfilePool {
   private readonly options: ProfileOptions;
   private readonly gate: RestoreGate;
   private readonly activation: RestoreGate;
+  private readonly live?: RestoreGate;
   private readonly jobs = new Map<AbortController, Promise<unknown>>();
   private held = 0;
   private starting = 0;
@@ -401,6 +405,9 @@ export class ProfilePool {
     const timeout = options.timeout ?? 10000;
     const cleanup = options.cleanupTimeoutMs ?? 15000;
     if (
+      (options.compactForms !== undefined &&
+        (typeof options.compactForms !== "boolean" ||
+          (options.compactForms && !!options.provider))) ||
       !Number.isInteger(this.limit) ||
       this.limit < 1 ||
       this.limit > 32 ||
@@ -430,6 +437,8 @@ export class ProfilePool {
     };
     this.gate = new RestoreGate(restores);
     this.activation = new RestoreGate(checkouts);
+    if (options.compactForms)
+      this.live = new RestoreGate(Math.min(2, this.limit));
   }
   get active() {
     return this.jobs.size;
@@ -463,6 +472,7 @@ export class ProfilePool {
     if (this.closing) throw new WebpilotError("CLOSED", "Profile pool closed");
     if (
       this.options.provider ||
+      this.live ||
       !opaque(binding) ||
       typeof indexedDB !== "boolean" ||
       !Number.isSafeInteger(ttlMs) ||
@@ -561,6 +571,15 @@ export class ProfilePool {
     if (!this.browser) {
       const starting = chromium.launch({
         chromiumSandbox: this.options.sandbox ?? true,
+        ...(this.options.compactForms
+          ? {
+              args: [
+                "--disable-gpu",
+                "--disable-software-rasterizer",
+                "--disable-gpu-compositing",
+              ],
+            }
+          : {}),
         env: Object.fromEntries(
           Object.entries(process.env).filter(([key]) =>
             [
@@ -691,7 +710,9 @@ export class ProfilePool {
           storageState: seed ? { cookies: state!.cookies, origins: [] } : state,
           serviceWorkers: "block",
           acceptDownloads: false,
-          viewport: { width: 1440, height: 900 },
+          viewport: this.options.compactForms
+            ? { width: 800, height: 600 }
+            : { width: 1440, height: 900 },
         });
         let ready = false;
         try {
@@ -768,21 +789,29 @@ export class ProfilePool {
       : controller.signal;
     check(signal);
     if (reference) this.refs.add(reference);
-    const job = this.execute(
-      {
-        ...opts,
-        origins: [...opts.origins],
-        verify,
-        indexedDB,
-        profileRef,
-        binding,
-        state,
-      },
-      work,
-      allowed,
-      signal,
-      start,
-    );
+    const request = {
+      ...opts,
+      origins: [...opts.origins],
+      verify,
+      indexedDB,
+      profileRef,
+      binding,
+      state,
+    };
+    const execute = () => this.execute(request, work, allowed, signal, start);
+    // Admit all arrivals up to capacity, but hold a renderer permit through
+    // account verification, work, checkpoint and close. No warm idle pages.
+    const live = this.live;
+    const job = live
+      ? live.take(signal).then(async () => {
+          try {
+            check(signal);
+            return await execute();
+          } finally {
+            live.leave();
+          }
+        })
+      : execute();
     this.jobs.set(controller, job);
     try {
       return await job;
@@ -800,12 +829,14 @@ export class ProfilePool {
     start: number,
   ) {
     const timings = emptyTimings();
+    const admission = this.live ? performance.now() - start : 0;
     const lease = await this.mount(
       opts,
       signal,
       timings,
       this.take(opts.binding),
     );
+    timings.queueMs += admission;
     const ctx = lease.context;
     const local = this.browser;
     let released: Promise<void> | undefined;

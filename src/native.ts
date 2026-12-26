@@ -33,6 +33,10 @@ export type NativeOptions = {
   executablePath?: string;
   workerPath?: string;
   sandbox?: boolean;
+  /** Loopback relay to a trusted gateway. Also enforce network isolation at the host. */
+  proxy?: string;
+  /** Two or fewer active HTML contexts. No WebGL or GPU compositing. */
+  compactForms?: boolean;
 };
 export class NativeError extends Error {
   constructor(public readonly code: string) {
@@ -175,7 +179,25 @@ function scoped(cookies: Cookie[], url: URL) {
       ...(expires !== undefined && expires > 0 ? { expires } : {}),
     }));
 }
-type Wire = NativeResult & { cookies?: Cookie[] };
+type StorageSnapshot = { local: [string, string][]; databases: unknown[] };
+type Wire = NativeResult & { cookies?: Cookie[]; storage?: StorageSnapshot };
+const metrics = [
+  "queueMs",
+  "processingMs",
+  "acquireMs",
+  "openMs",
+  "readMs",
+  "fillMs",
+] as const;
+const errorCodes = new Set([
+  "INVALID",
+  "CANCELLED",
+  "CLOSED",
+  "FAILED",
+  "UNCONFIRMED",
+  "BUSY",
+  "TIMEOUT",
+]);
 type Pending = {
   authorize?: (edit: boolean) => boolean;
   finish: (result?: Wire, error?: string) => void;
@@ -187,13 +209,24 @@ export class NativePool {
   private closed = false;
   private readonly ended: Promise<void>;
   constructor(options: NativeOptions = {}) {
-    const capacity = limit(options.capacity ?? 4, 1, 32);
+    const capacity = limit(
+      options.capacity ?? (options.compactForms ? 2 : 4),
+      1,
+      options.compactForms ? 2 : 32,
+    );
     const installed = join(root, "native-bin", "webpilot-engine");
     const worker =
       options.workerPath ??
       (existsSync(installed)
         ? installed
         : join(root, "native", "target", "release", "webpilot-engine"));
+    if (
+      options.proxy !== undefined &&
+      (typeof options.proxy !== "string" ||
+        !/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(options.proxy) ||
+        Number(options.proxy.split(":").at(-1)) > 65535)
+    )
+      invalid();
     const chrome = options.executablePath ?? executable();
     if (!isAbsolute(worker) || !isAbsolute(chrome)) invalid();
     if (!existsSync(worker) || !existsSync(chrome))
@@ -204,6 +237,8 @@ export class NativePool {
         chrome,
         String(capacity),
         options.sandbox === false ? "fixture-no-sandbox" : "sandbox",
+        ...(options.proxy ? [options.proxy] : []),
+        ...(options.compactForms ? ["compact-forms"] : []),
       ],
       {
         stdio: "pipe",
@@ -264,12 +299,13 @@ export class NativePool {
     signal?: AbortSignal,
     cookies?: unknown[],
     authorize?: (edit: boolean) => boolean,
+    storage?: StorageSnapshot | Record<string, never>,
   ): Promise<Wire> {
     if (this.closed) throw new NativeError("CLOSED");
     if (signal?.aborted) throw new NativeError("CANCELLED");
     if (this.pending.size >= 128) throw new NativeError("BUSY");
     const id = ++this.next;
-    const line = JSON.stringify({ ...input, id, cookies }) + "\n";
+    const line = JSON.stringify({ ...input, id, cookies, storage }) + "\n";
     if (
       Buffer.byteLength(line) > 131072 ||
       /[\ud800-\udfff]/u.test(input.selector) ||
@@ -288,8 +324,32 @@ export class NativePool {
         clearTimeout(timer);
         signal?.removeEventListener("abort", cancel);
         if (signal?.aborted) reject(new NativeError("CANCELLED"));
-        else if (error || !result)
-          reject(new NativeError(error ?? "UNCONFIRMED"));
+        else if (typeof error === "string" && errorCodes.has(error) && !result)
+          reject(new NativeError(error));
+        else if (
+          error !== undefined ||
+          !result ||
+          !result.text ||
+          typeof result.truncated !== "boolean" ||
+          result.checked !== input.fields.length ||
+          (input.expected && result.truncated) ||
+          Buffer.byteLength(result.text) > input.maxBytes ||
+          metrics.some((k) => !Number.isFinite(result[k]) || result[k] < 0) ||
+          (cookies === undefined) !== (result.cookies === undefined) ||
+          (storage === undefined) !== (result.storage === undefined) ||
+          Object.keys(result).some(
+            (k) =>
+              ![
+                ...metrics,
+                "checked",
+                "truncated",
+                "text",
+                "cookies",
+                "storage",
+              ].includes(k),
+          )
+        )
+          reject(new NativeError("UNCONFIRMED"));
         else resolve(result);
       };
       this.pending.set(id, { finish, authorize });
@@ -301,13 +361,13 @@ export class NativePool {
   async run(task: NativeTask, signal?: AbortSignal): Promise<NativeResult> {
     return this.dispatch(prepare(task), signal);
   }
-  /** Trusted backend only. The caller claims a cookie-only account and supplies
+  /** Trusted backend only. The caller claims a single-origin account and supplies
    * an independent identity check. Never pass the claim to an agent. */
   async runClaim(
     store: JobStore,
     claim: Claim,
     task: Omit<NativeTask, "account"> & { expected: string },
-    options: { enroll?: boolean; signal?: AbortSignal } = {},
+    options: { enroll?: boolean; signal?: AbortSignal; storage?: "full" } = {},
   ): Promise<NativeResult> {
     const timeout = task?.timeoutMs ?? 15000;
     const leaseMs =
@@ -321,10 +381,14 @@ export class NativePool {
       const input = prepare({ ...task, account: claim.id });
       const url = new URL(input.url);
       const state = claim.state as
-        { native?: string; cookies?: Cookie[] } | undefined;
+        | { native?: string; cookies?: Cookie[]; storage?: StorageSnapshot }
+        | undefined;
       if (
         !input.expected ||
-        (state !== undefined && state?.native !== url.origin) ||
+        (options.storage !== undefined && options.storage !== "full") ||
+        (state !== undefined &&
+          (state?.native !== url.origin ||
+            !!state.storage !== !!options.storage)) ||
         (options.enroll && (state !== undefined || input.fields.length))
       )
         invalid();
@@ -337,7 +401,7 @@ export class NativePool {
       if (left < 1) throw new NativeError("CANCELLED");
       input.timeoutMs = Math.min(left, input.timeoutMs);
       let attempted = false;
-      const { cookies, ...receipt } = await this.dispatch(
+      const { cookies, storage, ...receipt } = await this.dispatch(
         input,
         options.signal,
         scoped(state?.cookies ?? [], url),
@@ -351,7 +415,15 @@ export class NativePool {
           }
           return store.owns(claim);
         },
+        options.storage === "full" ? (state?.storage ?? {}) : undefined,
       );
+      if (
+        options.storage === "full" &&
+        (!storage ||
+          !Array.isArray(storage.local) ||
+          !Array.isArray(storage.databases))
+      )
+        throw new NativeError("UNCONFIRMED");
       if (!cookies?.length) throw new NativeError("UNCONFIRMED");
       const saved = scoped(cookies, url).map(({ url: _, ...c }) => ({
         ...c,
@@ -359,7 +431,11 @@ export class NativePool {
       }));
       if (!saved.length) throw new NativeError("UNCONFIRMED");
       if (
-        !store.complete(claim, receipt, { native: url.origin, cookies: saved })
+        !store.complete(claim, receipt, {
+          native: url.origin,
+          cookies: saved,
+          ...(storage ? { storage } : {}),
+        })
       )
         throw new NativeError("CANCELLED");
       return receipt;

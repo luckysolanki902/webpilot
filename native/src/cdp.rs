@@ -45,7 +45,12 @@ pub fn frame(r: &mut impl BufRead, delim: u8, limit: usize) -> io::Result<Option
     }
     Ok(Some(buf))
 }
-pub fn launch(path: &str, sandbox: bool) -> io::Result<(Chrome, Cdp)> {
+pub fn launch(
+    path: &str,
+    sandbox: bool,
+    proxy: Option<&str>,
+    compact: bool,
+) -> io::Result<(Chrome, Cdp)> {
     if !std::path::Path::new(path).is_absolute() {
         return Err(io::ErrorKind::InvalidInput.into());
     }
@@ -76,6 +81,30 @@ pub fn launch(path: &str, sandbox: bool) -> io::Result<(Chrome, Cdp)> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    if compact {
+        cmd.args([
+            "--disable-software-rasterizer",
+            "--disable-gpu-compositing",
+            "--window-size=800,600",
+            "--disable-webgl",
+        ]);
+    }
+    if let Some(proxy) = proxy {
+        let Some(port) = proxy
+            .strip_prefix("http://127.0.0.1:")
+            .filter(|v| v.bytes().all(|c| c.is_ascii_digit()))
+            .and_then(|v| v.parse::<u16>().ok())
+            .filter(|v| *v > 0)
+        else {
+            return Err(io::ErrorKind::InvalidInput.into());
+        };
+        cmd.arg(format!("--proxy-server=http://127.0.0.1:{port}"))
+            .args([
+                "--proxy-bypass-list=<-loopback>",
+                "--disable-quic",
+                "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+            ]);
+    }
     if !sandbox {
         cmd.arg("--no-sandbox");
     }
@@ -117,8 +146,9 @@ pub fn launch(path: &str, sandbox: bool) -> io::Result<(Chrome, Cdp)> {
                 if let Some(reply) = shared.lock().unwrap().pending.remove(&id) {
                     let _ = reply.send(v);
                 }
-            } else if v["method"] == "Page.lifecycleEvent"
-                && v["params"]["name"] == "DOMContentLoaded"
+            } else if v["method"] == "Fetch.requestPaused"
+                || (v["method"] == "Page.lifecycleEvent"
+                    && v["params"]["name"] == "DOMContentLoaded")
             {
                 let _ = tx.send(Arc::new(v));
             }
@@ -169,7 +199,7 @@ impl Cdp {
         }
         Ok(response["result"].take())
     }
-    pub async fn open(&self, session: &str, url: &str) -> Result<u64> {
+    pub async fn open(&self, session: &str, url: &str, local: bool) -> Result<u64> {
         self.call(session, "Page.enable", json!({})).await?;
         self.call(
             session,
@@ -178,9 +208,44 @@ impl Cdp {
         )
         .await?;
         let mut events = self.events.subscribe();
-        let r = self
-            .call(session, "Page.navigate", json!({"url":url}))
+        let r = if local {
+            // Never load the application during restore. This fresh context
+            // cannot have an existing service worker or cached documents.
+            self.call(
+                session,
+                "Fetch.enable",
+                json!({"patterns":[{"urlPattern":"*"}]}),
+            )
             .await?;
+            let driver = self.clone();
+            let target = session.to_owned();
+            let params = json!({"url":url});
+            let pending =
+                tokio::spawn(async move { driver.call(&target, "Page.navigate", params).await });
+            loop {
+                let event = events.recv().await.map_err(|_| "UNCONFIRMED")?;
+                if event["sessionId"] != session || event["method"] != "Fetch.requestPaused" {
+                    continue;
+                }
+                if event["params"]["request"]["url"] != url
+                    || event["params"]["resourceType"] != "Document"
+                {
+                    return Err("UNCONFIRMED");
+                }
+                self.call(session, "Fetch.fulfillRequest",json!({
+                    "requestId":event["params"]["requestId"], "responseCode":200,
+                    "responseHeaders":[{"name":"Content-Type","value":"text/html"},{"name":"Cache-Control","value":"no-store"},{"name":"Content-Security-Policy","value":"default-src 'none'"}],
+                    "body":"PCFkb2N0eXBlIGh0bWw+PGJvZHk+"
+                })).await?;
+                break;
+            }
+            let response = pending.await.map_err(|_| "CLOSED")??;
+            self.call(session, "Fetch.disable", json!({})).await?;
+            response
+        } else {
+            self.call(session, "Page.navigate", json!({"url":url}))
+                .await?
+        };
         let frame = r["frameId"].as_str().ok_or("UNCONFIRMED")?;
         let loader = r["loaderId"].as_str().ok_or("UNCONFIRMED")?;
         if r.get("errorText").is_some() || r["isDownload"] == true {
@@ -213,7 +278,7 @@ impl Cdp {
     ) -> Result<Value> {
         let mut reply=self.call(session,"Runtime.callFunctionOn",json!({
             "executionContextId":world,"functionDeclaration":script.trim().trim_end_matches(';'),"arguments":[{"value":data}],
-            "returnByValue":true,"silent":true
+            "returnByValue":true,"silent":true,"awaitPromise":true
         })).await?;
         if reply.get("exceptionDetails").is_some() {
             return Err("UNCONFIRMED");

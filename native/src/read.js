@@ -1,4 +1,23 @@
-(job) => {
+async (job) => {
+  // A restored app can render its account marker after IndexedDB resolves.
+  if (!document.querySelector(job.selector)) {
+    await new Promise((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (document.querySelector(job.selector)) done();
+      });
+      const timer = setTimeout(done, Math.min(1000, job.timeoutMs));
+      function done() {
+        clearTimeout(timer);
+        observer.disconnect();
+        resolve();
+      }
+      observer.observe(document, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+      });
+    });
+  }
   if (location.href !== job.url) return null;
   const nodes = document.querySelectorAll(job.selector);
   if (nodes.length !== 1) return null;

@@ -7,23 +7,22 @@ import assert from "node:assert/strict";
 import { writeComparison } from "./sdk4.mjs";
 import { sample, summary, checkRuns } from "./profile4.mjs";
 
-const path = process.env.RESULTS || "bench/profile5-local.json";
+const compact = process.env.COMPACT_FORMS === "1";
+const path =
+  process.env.RESULTS ||
+  (compact ? "bench/profile5-compact.json" : "bench/profile5-local.json");
 const baseline = resolve(
   process.env.WEBPILOT40 || "bench/node_modules/webpilot40",
 );
-const order = [
-  "baseline",
-  "candidate",
-  "primed",
-  "primed",
-  "candidate",
-  "baseline",
-];
+const order = compact
+  ? ["baseline", "compact", "compact", "baseline"]
+  : ["baseline", "candidate", "primed", "primed", "candidate", "baseline"];
 const check = (report) => {
   const { meta, runs } = report;
   assert.equal(meta.baseline, "4.0.0");
   assert.match(meta.candidate, /^5\.0\./);
   assert.equal(meta.accounts, 10);
+  assert.equal(meta.compactForms ?? false, compact);
   assert.ok(
     Number.isInteger(meta.waves) && meta.waves >= 2 && meta.waves <= 32,
   );
@@ -42,7 +41,7 @@ const check = (report) => {
 };
 if (process.argv[2] === "--check") {
   check(JSON.parse(readFileSync(path, "utf8")));
-  console.log("Validated ten-account comparison, including idle preparation.");
+  console.log("Validated ten-account comparison.");
 } else {
   const release = (dir) => createRequire(join(dir, "package.json"));
   const build = (dir) => release(dir)("./package.json").version;
@@ -66,10 +65,14 @@ if (process.argv[2] === "--check") {
     waves,
     restores,
     accounts: 10,
+    ...(compact ? { compactForms: true } : {}),
     notes: [
-      "A B C C B A. Each process enrolls ten synthetic users, closes Chromium, then starts with a cold wave. Warm results exclude the first wave.",
+      (compact ? "A B B A." : "A B C C B A.") +
+        " Each process enrolls ten synthetic users, closes Chromium, then starts with a cold wave. Warm results exclude the first wave.",
       "All modes use the same fixture, cookie rotation, IndexedDB, local storage and expected transient storage checks. Verify active account before editing a draft. No external requests or submissions.",
-      "baseline and candidate restore fresh contexts after arrival. primed prepares one fresh single-use context per identity before each warm wave, using that account's latest state. The prepared activation cap equals the restore cap, and time awaiting activation counts against the queue. Inclusive timing and throughput charge all preparation time to the burst.",
+      compact
+        ? "Compare the 4.0 default to the 5.0 opt-in compactForms preset with at most two live contexts, 800x600 viewport and WebGL disabled. No preparation. Different viewport and graphics settings make this a configuration comparison."
+        : "baseline and candidate restore fresh contexts after arrival. primed prepares one fresh single-use context per identity before each warm wave, using that account's latest state. The prepared activation cap equals the restore cap, and time awaiting activation counts against the queue. Inclusive timing and throughput charge all preparation time to the burst.",
       "Queue measures waiting to begin restore after dispatch. Elapsed includes dispatch and return. Processing excludes queue. RSS samples the client process and descendants about every 100 ms, including seeding and idle preparation. Peak is per complete trial and may count shared memory repeatedly.",
       "No durable queue, provider login, inference or external network. All 5.0 profile modes use the SDK compatibility path. Aborted trials fail without generating a successful report.",
     ],

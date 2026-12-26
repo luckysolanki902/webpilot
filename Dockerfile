@@ -8,20 +8,36 @@ COPY scripts/build.mjs scripts/
 COPY src src
 RUN npm run build
 
-FROM base
+FROM base AS assets
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/browsers NODE_ENV=production
 WORKDIR /app
 COPY package.json package-lock.json ./
-# The service only needs Node, its locked runtime dependencies and Chromium.
 RUN npm ci --omit=dev --ignore-scripts \
-    && ./node_modules/.bin/playwright install --with-deps chromium --only-shell \
-    && npm cache clean --force \
-    && rm -rf /var/lib/apt/lists/* /root/.npm /usr/local/lib/node_modules/npm \
-        /usr/local/lib/node_modules/corepack /opt/yarn-* \
-    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
-        /usr/local/bin/yarn /usr/local/bin/yarnpkg
+    && ./node_modules/.bin/playwright install chromium --only-shell
+
+# Install only libraries and fonts for the headless shell. Keep the distribution's
+# package database intact so operators can audit the complete runtime.
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/browsers NODE_ENV=production
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates libstdc++6 libatomic1 libasound2t64 libatk1.0-0t64 libatspi2.0-0t64 \
+        libdbus-1-3 libdrm2 libgbm1 libglib2.0-0t64 libnspr4 libnss3 libudev1 \
+        libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
+        fontconfig fonts-noto-color-emoji fonts-unifont fonts-liberation fonts-ipafont-gothic \
+        fonts-wqy-zenhei fonts-tlwg-loma-otf fonts-freefont-ttf \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir /run/webpilot && chown 1000:1000 /run/webpilot
+# Ubuntu ships a standalone Pebble supervisor outside the package manager.
+# Compose already supplies init. Do not ship an unused second process manager.
+RUN rm -f /usr/bin/pebble
+WORKDIR /app
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
+COPY --from=assets /opt/browsers /opt/browsers
+COPY --from=assets /app/package.json /app/package-lock.json ./
+COPY --from=assets /app/node_modules node_modules
 COPY --from=compile /app/dist dist
 COPY deploy/isolated.mjs deploy/
-RUN mkdir /run/webpilot && chown node:node /run/webpilot
-USER node
+USER 1000:1000
 CMD ["node","dist/service.js"]

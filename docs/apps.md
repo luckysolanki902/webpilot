@@ -1,11 +1,11 @@
-# Webpilot 3 application guide
+# Webpilot 5 application guide
 
 Node 22.13+ or 24 and ESM are required. The package root now imports the SDK without opening stdin. Use the installed binaries for shell automation. Code that previously launched the file returned by require.resolve("webpilot-cli") must resolve "webpilot-cli/cli" instead.
 
 ## Install
 
 ```sh
-npm install webpilot-cli@3
+npm install webpilot-cli@5
 npx wpilot install
 npx wpilot doctor
 ```
@@ -14,7 +14,7 @@ For hosting, start with [a separate networkless worker per tenant](../deploy/REA
 
 ## Known forms
 
-In 3.1, use `fillNamed` when your app knows the HTML names. The example uses a public test form and never submits it. Use Node.js on the server.
+Use `fillNamed` when your app knows the HTML names. The example uses a public test form and never submits it. Use Node.js on the server.
 
 ```js
 import { Webpilot } from "webpilot-cli";
@@ -139,7 +139,7 @@ Each tenant gets a separate browser process on demand. The service blocks servic
 
 - [React](../examples/Heading.tsx) calls a same-origin app route. Install React 18+ separately. The hook prevents duplicate in-flight dispatches and discards stale results. Client cancellation cannot roll back a dispatched job.
 - [Next.js](../examples/route.js), [Express](../examples/express.mjs) and [Fastify](../examples/fastify.mjs) use [a server-owned workflow](../examples/job.mjs). Supply your own session checks. The Next.js example uses a separate server bearer credential for testing. Replace it with session authorization before connecting the React component.
-- Install the [Python client](https://pypi.org/project/webpilot-cli-client/) with `python3 -m pip install webpilot-cli-client==3.1.0`. It uses the standard library and requires the private service. [Run the example](../python/README.md#run-a-workflow).
+- Install the [Python client](https://pypi.org/project/webpilot-cli-client/) with `python3 -m pip install webpilot-cli-client==5.0.0`. Use the loopback service or optional Rust worker. [Run the example](../python/README.md#run-a-workflow).
 - Webpilot emits OpenTelemetry spans named webpilot.OPERATION and a webpilot.operation.duration histogram in milliseconds. Register providers before importing Webpilot. Only operation and outcome labels are attached by this integration. Review application logs separately.
 
 ```python

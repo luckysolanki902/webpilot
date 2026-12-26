@@ -1,6 +1,6 @@
 # Native Webpilot builds
 
-The portable npm package keeps the JavaScript entry points. A separate, private npm tarball bundles a Rust command client and a Chromium worker for the build host. Both expose the same package name, so install one variant per project. The platform tarball requires Node.js, a matching Playwright Chromium install and compatible system libraries. Consumers of the prebuilt tarball do not need Cargo.
+The portable npm package keeps the JavaScript entry points and includes the locked Rust sources. To compile them after a local install, run `npm explore webpilot-cli -- npm run native:build`. A separate, private npm tarball bundles a Rust command client and a Chromium worker for the build host. Both expose the same package name, so install one variant per project. The platform tarball requires Node.js, a matching Playwright Chromium install and compatible system libraries. Consumers of the prebuilt tarball do not need Cargo.
 
 ## Build from this checkout
 

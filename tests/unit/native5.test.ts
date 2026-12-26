@@ -29,7 +29,7 @@ beforeEach(() => {
       if (t.account==="die") return process.exit(11);
       if (t.account==="malformed") return console.log("not-json");
       if (t.account==="unknown") return emit({id:0,result:{text:"other"}});
-      setTimeout(()=>emit({id:t.id,result:{text:t.url,checked:t.fields.length}}),t.account==="late"?40:0);
+      setTimeout(()=>emit({id:t.id,result:{text:t.url,checked:t.fields.length,truncated:false,queueMs:0,processingMs:1,acquireMs:0,openMs:0,readMs:0,fillMs:0}}),t.account==="late"?40:0);
     });
   `,
   );

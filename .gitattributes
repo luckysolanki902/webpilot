@@ -5,3 +5,4 @@ bench/sdk5-*.json linguist-generated=true
 bench/profile5-*.json linguist-generated=true
 bench/cookies5-*.json linguist-generated=true
 bench/lean5-*.json linguist-generated=true
+bench/storage5-*.json linguist-generated=true

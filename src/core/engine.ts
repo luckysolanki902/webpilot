@@ -696,13 +696,22 @@ export class Engine {
         // For missing or ambiguous targets preserve the usual strict wait.
         const ready =
           !s.type || s.type === "text"
-            ? await root
-                .evaluateAll((nodes) =>
-                  nodes.length === 1
-                    ? (nodes[0] as HTMLElement).innerText?.split("\n")
-                    : undefined,
-                )
-                .catch(() => undefined)
+            ? !s.selector
+              ? await p
+                  .evaluate(() =>
+                    document.body?.tagName === "BODY" &&
+                    document.querySelectorAll("body").length === 1
+                      ? document.body.innerText.split("\n")
+                      : undefined,
+                  )
+                  .catch(() => undefined)
+              : await root
+                  .evaluateAll((nodes) =>
+                    nodes.length === 1
+                      ? (nodes[0] as HTMLElement).innerText?.split("\n")
+                      : undefined,
+                  )
+                  .catch(() => undefined)
             : undefined;
         const values =
           ready ??

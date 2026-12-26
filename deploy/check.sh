@@ -1,10 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export HOSTS='["example.org"]'
-export TENANT="{\"token\":\"$(openssl rand -hex 32)\",\"capacity\":1,\"hosts\":$HOSTS}"
+# The mode 0700 directory protects the host secret. The read-only bind must
+# also work when the CI host UID differs from the image's fixed UID.
+umask 077
+private="$(mktemp -d)"
+export TENANT_FILE="$private/tenant.json"
 stack() { docker compose -p "wp-test-$id" -f deploy/compose.yaml "$@"; }
 id=$(openssl rand -hex 8)
-trap 'stack down -v' EXIT
+cleanup() {
+  local result=0
+  stack down -v || result=$?
+  rm -f "$TENANT_FILE"
+  rmdir "$private"
+  return "$result"
+}
+trap cleanup EXIT
+printf '{"token":"%s","capacity":1,"hosts":%s}' "$(openssl rand -hex 32)" "$HOSTS" > "$TENANT_FILE"
+chmod 0444 "$TENANT_FILE"
 stack up -d --wait --wait-timeout 60 || { stack logs; exit 1; }
 for service in gateway worker; do
   container=$(stack ps -q "$service")
@@ -13,36 +26,45 @@ for service in gateway worker; do
   test "$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$container")" = 0
   test "$(docker inspect -f '{{.HostConfig.Memory}}' "$container")" -gt 0
   test "$(docker inspect -f '{{.HostConfig.PidsLimit}}' "$container")" -gt 0
+  if docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$container" | grep -q '^TENANT='; then
+    echo "Tenant credentials present in container environment" >&2
+    exit 1
+  fi
 done
 stack exec -T gateway node --input-type=module <<'JS'
 import assert from 'node:assert/strict'
 assert.notEqual(process.getuid(),0)
 assert.equal(process.env.TENANT,undefined)
+assert.equal(process.env.TENANT_FILE,undefined)
+assert.equal((await import('node:fs')).existsSync('/run/secrets/webpilot-tenant'),false)
 JS
 stack exec -T -e LIVE="${LIVE:-0}" worker node --input-type=module <<'JS'
 import assert from 'node:assert/strict'
 import {networkInterfaces} from 'node:os'
 import {connect} from 'node:net'
 import {once} from 'node:events'
-import {statSync,writeFileSync} from 'node:fs'
+import {readFileSync,statSync,writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {chromium} from 'playwright'
 import {Webpilot} from './dist/sdk.js'
-const {token}=JSON.parse(process.env.TENANT)
-delete process.env.TENANT
+assert.equal(process.env.TENANT,undefined)
+assert.equal(process.env.TENANT_FILE,'/run/secrets/webpilot-tenant')
+const {token}=JSON.parse(readFileSync(process.env.TENANT_FILE,'utf8'))
+assert.ok(token.length===64)
+assert.throws(()=>writeFileSync(process.env.TENANT_FILE,'',{flag:'a'}),e=>['EROFS','EACCES'].includes(e.code))
 assert.notEqual(process.getuid(),0)
 for(const [value,expected] of [
   ['{"token":"private-fixture"', 'Invalid TENANT JSON'],
   [JSON.stringify({token:'private-fixture',hosts:['example.net']}), 'Worker and gateway hosts must match']
 ]){
   const child=spawnSync(process.execPath,['deploy/isolated.mjs'],{
-    env:{...process.env,TENANT:value},encoding:'utf8',timeout:8000
+    env:{...process.env,TENANT_FILE:undefined,TENANT:value},encoding:'utf8',timeout:8000
   })
   assert.equal(child.status,1)
   assert.ok(child.stderr.includes(expected))
   assert.ok(!child.stderr.includes('private-fixture'))
 }
-for (const tool of ['npm','npx','corepack','yarn']) {
+for (const tool of ['npm','npx','corepack','yarn','pebble']) {
   assert.equal(spawnSync(tool,['--version']).error?.code,'ENOENT')
 }
 const path='/run/webpilot/connect.sock'
@@ -68,11 +90,13 @@ const run=(host,t=token)=>fetch('http://127.0.0.1:8787/v1/run',{method:'POST',he
 assert.equal((await run('example.org','x'.repeat(32))).status,401)
 assert.equal((await run('example.net')).status,400)
 for (const address of ['example.net:443','example.org:80']){
- const peer=connect(path)
- peer.setTimeout(5000,()=>peer.destroy(Error('Gateway denial timed out')))
- await once(peer,'connect')
- peer.write('CONNECT '+address+' HTTP/1.1\r\nHost: '+address+'\r\n\r\n')
- for await (const chunk of peer) assert.equal(chunk.length,0)
+  for (const target of [path,{host:"127.0.0.1",port:8788}]) {
+    const peer=connect(target)
+    peer.setTimeout(5000,()=>peer.destroy(Error('Gateway denial timed out')))
+    await once(peer,'connect')
+    peer.write('CONNECT '+address+' HTTP/1.1\r\nHost: '+address+'\r\n\r\n')
+    for await (const chunk of peer) assert.equal(chunk.length,0)
+  }
 }
 if(process.env.LIVE==='1'){
  const reply=await run('example.org')
@@ -80,11 +104,21 @@ if(process.env.LIVE==='1'){
  assert.match((await reply.json()).results[0].text,/Example Domain/)
 }
 JS
+if [[ -n "${WP_NATIVE_ENGINE:-}" ]]; then
+  test -x "$WP_NATIVE_ENGINE"
+  docker run -i --init --rm --read-only --cap-drop=ALL --cap-add=SYS_CHROOT \
+    --security-opt no-new-privileges:true --security-opt "seccomp=$SECCOMP" \
+    --network "container:$(stack ps -q worker)" --memory=2g --pids-limit=256 --cpus=2 \
+    --tmpfs /tmp:rw,nosuid,nodev,noexec,size=256m --shm-size=512m \
+    --mount "type=bind,src=$WP_NATIVE_ENGINE,dst=/usr/local/bin/webpilot-engine,readonly" \
+    -e HOME=/tmp -e LIVE="${LIVE:-0}" "$IMAGE" node --input-type=module < deploy/native-check.mjs
+fi
 # Losing the only approved gateway must fail closed without a direct retry.
 stack stop -t 5 gateway
 stack exec -T worker node --input-type=module <<'JS'
 import assert from 'node:assert/strict'
-const {token}=JSON.parse(process.env.TENANT)
+import {readFileSync} from 'node:fs'
+const {token}=JSON.parse(readFileSync(process.env.TENANT_FILE,'utf8'))
 const reply=await fetch('http://127.0.0.1:8787/v1/run',{
   method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
   body:JSON.stringify({steps:[{op:'navigate',url:'https://example.org/'}]}),
