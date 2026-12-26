@@ -1,4 +1,6 @@
-# Webpilot 5.2
+# Webpilot
+
+## [Documentation](https://webpilot.luckysolanki.com/) · [Quickstart](https://webpilot.luckysolanki.com/#install-webpilot) · [API reference](https://webpilot.luckysolanki.com/api/) · [Examples](https://webpilot.luckysolanki.com/examples/)
 
 **Give your app a browser that remembers the right account and checks its work.**
 
@@ -187,7 +189,7 @@ try {
 ## Python
 
 ```sh
-python -m pip install webpilot-cli-client==5.2.0
+python -m pip install 'webpilot-cli-client>=5.2,<6'
 ```
 
 The Python 3.10+ client uses the standard library. Send workflows to a private Webpilot service, enqueue durable jobs or connect directly to a locally built Rust worker. [Run your first Python workflow](https://github.com/luckysolanki902/webpilot/tree/main/python#run-a-workflow).

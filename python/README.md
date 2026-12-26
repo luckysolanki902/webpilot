@@ -1,4 +1,6 @@
-# Webpilot 5.2 for Python
+# Webpilot for Python
+
+## [Documentation](https://webpilot.luckysolanki.com/python/) · [Quickstart](https://webpilot.luckysolanki.com/#install-webpilot) · [API reference](https://webpilot.luckysolanki.com/api/) · [Examples](https://webpilot.luckysolanki.com/examples/)
 
 **Run a browser workflow from Python and get a verified result for each step.**
 
@@ -19,7 +21,7 @@ The Python package requires Python 3.10+ and uses the standard library. The port
 ## Install
 
 ```sh
-python -m pip install webpilot-cli-client==5.2.0
+python -m pip install 'webpilot-cli-client>=5.2,<6'
 ```
 
 ## How the browser engine performed
@@ -52,7 +54,7 @@ In a separate Node.js test, filling and checking a form on an open page took a m
 On a machine with Node.js 22.13+ or 24, install Webpilot and the matching headless Chromium build. These commands start a loopback service with a randomly generated token and allow one HTTPS host. Use a POSIX shell and keep it open for the Python command.
 
 ```sh
-npm install webpilot-cli@5.2.0
+npm install webpilot-cli@5
 npx wpilot install
 export WEBPILOT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 export WEBPILOT_TENANTS="$(node -p 'JSON.stringify([{token:process.env.WEBPILOT_TOKEN,hosts:["example.org"],capacity:2}])')"
