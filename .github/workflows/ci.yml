@@ -50,6 +50,7 @@ jobs:
           node bench/report31.mjs
           node bench/report31.mjs bench/sdk5-libraries.json
           node bench/report31.mjs bench/sdk52-libraries.json
+          node bench/verify54.mjs
           node bench/sdk53.mjs --check
           node bench/agent54.mjs --check bench/agent53.json
           node bench/report31.mjs bench/sdk53-libraries.json

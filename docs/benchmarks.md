@@ -1,16 +1,31 @@
 # Browser benchmarks
 
-Opening a form and checking the completed draft took **259.43 ms** at the median in Webpilot 5.3, **241.02 ms** in Playwright and **322.34 ms** in Puppeteer. On an open page, the same edits took 9.66, 23.08 and 91.97 ms respectively. These measurements use warm Node.js sessions.
+In warm sessions, opening a form and checking the draft took **249.69 ms** at the median with Webpilot 5.4, **255.92 ms** with Playwright and **411.23 ms** with Puppeteer. In a new process, the first Webpilot edit alone took **28.75 ms** with immediate readback or **133.63 ms** with the default stability check.
 
 ## Reading the results
 
-For browser libraries, compare the [SDK measurements](#form-edits-and-navigation-without-queueing). For an agent that discovers fields and checks its work through tools, use the [Agent Browser and Webpilot MCP comparison](#agent-browser-and-webpilot-mcp). The tool calls include extra work, so the two experiments use separate timers.
+Choose the timer closest to your application. The [first visit](#first-visit-to-a-form) includes a fresh browser. The [library test](#form-edits-and-navigation-without-queueing) reuses a tab. The [agent test](#agent-browser-and-webpilot-mcp) includes tool calls. The [queue test](#user-latency-with-two-slots-and-four-arrivals) includes waiting for a slot.
 
-Choose the workflow that matches your application. The tables report median / p95 in milliseconds unless indicated otherwise. With six or 16 samples, p95 is the slowest observation. Displayed pass counts cover correctness checks. A faster response only helps if the resulting state is correct.
+Times are **median / p95 in milliseconds** unless labeled otherwise. With fewer than 20 observations, nearest-rank p95 is the slowest observation. Public-site results vary with network and renderer load. Counts show verified outcomes for the clients displayed.
 
-**Session lifetime matters.** The library test visits other pages before filling a form. A new process can spend extra time loading the tokenizer for its first detailed receipt. See [how to measure first-use latency](https://webpilot.luckysolanki.com/performance/#measure-the-first-fill).
+## First visit to a form
 
-**Concurrency changes the result.** Direct Playwright completed more verified jobs per second and had lower p95 user latency in both queued runs. The first run measured 6.14 seconds for Webpilot and 3.31 seconds for Playwright at p95. The second measured 4.40 and 4.18 seconds respectively.
+The [first-fill test](../bench/first54.mjs) starts a fresh Node process and Chromium browser for each visit. Six visits per client and mode used two fields on Selenium and six used three on HTTPBin. Each mode passed all 12 checks per client. A separate reference encoder confirmed the exact token counts of all 24 Webpilot receipts.
+
+| Median / p95 (ms) | Webpilot 5.4 | Playwright 1.66.1 |
+|---|---:|---:|
+| First fill · immediate | 28.75 / 33.17 | 45.37 / 57.32 |
+| First fill · default | 133.63 / 140.32 | 146.79 / 155.15 |
+| Launch through first fill · immediate | 1,000.11 / 1,108.45 | 868.31 / 1,159.51 |
+| Launch through first fill · default | 1,133.78 / 11,726.12 | 1,179.05 / 4,042.51 |
+
+**Immediate readback.** Webpilot finished 5 of 12 first edits in under 25 ms. All five were on Selenium. Its median first edit was 19.08 ms on Selenium and 30.36 ms on HTTPBin. The faster edit did not translate into a faster overall median from launch. Playwright completed that workflow in 868.31 ms, compared with 1,000.11 ms for Webpilot.
+
+**Default verification.** Webpilot monitors the filled values for 100 ms. The Playwright comparison reads the values, waits 100 ms and checks again. A Webpilot page open took 11.42 seconds in the slowest visit, accounting for most of its 11.73-second total.
+
+The fill timer starts after DOMContentLoaded and includes immediate verification and any configured stability window. The launch timer starts after SDK import and includes browser setup, navigation and the fill. An independent check verifies the URL, unique field names, exact values, validity and ARIA validation state 100 ms after each timer stops. No form was submitted.
+
+[Immediate visits](../bench/sdk54-first.json) · [Default visits](../bench/sdk54-default.json) · [Measure the first fill](https://webpilot.luckysolanki.com/performance/#measure-the-first-fill)
 
 ## Form edits and navigation without queueing
 
@@ -18,24 +33,24 @@ The [library test](../bench/sdk31.mjs) rotates client order for eight rounds. Ea
 
 | Client | Fill | Open and fill | Follow link | Open and follow | Passed |
 |---|---:|---:|---:|---:|---:|
-| Webpilot 5.3 | 9.66 / 20.85 | 259.43 / 878.16 | 589.58 / 1,460.45 | 884.86 / 6,115.75 | 32/32 |
-| Playwright | 23.08 / 35.40 | 241.02 / 817.19 | 598.68 / 3,296.18 | 894.00 / 4,052.45 | 32/32 |
-| Puppeteer | 91.97 / 119.17 | 322.34 / 1,262.70 | 630.96 / 1,272.46 | 951.65 / 4,140.89 | 32/32 |
+| Webpilot 5.4 | 7.50 / 21.94 | 249.69 / 964.95 | 442.63 / 1,276.23 | 853.61 / 2,969.20 | 32/32 |
+| Playwright | 23.86 / 32.02 | 255.92 / 894.47 | 445.10 / 1,161.62 | 885.52 / 2,361.53 | 32/32 |
+| Puppeteer | 92.66 / 111.24 | 411.23 / 961.28 | 607.83 / 1,668.57 | 977.63 / 2,991.58 | 32/32 |
 
 ### Form timings by site
 
 Each row shows the median in milliseconds for eight trials per client. Page opening includes network time through DOMContentLoaded. The total measures each complete visit, so the two stage medians need not add up to the total.
 
-| Site and stage | Webpilot 5.3 | Playwright | Puppeteer |
+| Site and stage | Webpilot 5.4 | Playwright | Puppeteer |
 |---|---:|---:|---:|
-| HTTPBin · open | 318.73 | 269.62 | 314.03 |
-| HTTPBin · fill and check | 9.66 | 22.67 | 115.04 |
-| HTTPBin · total | 328.23 | 291.82 | 431.02 |
-| Selenium · open | 74.86 | 72.90 | 64.50 |
-| Selenium · fill and check | 10.22 | 23.66 | 68.15 |
-| Selenium · total | 83.38 | 93.77 | 134.25 |
+| HTTPBin · open | 313.68 | 272.71 | 317.45 |
+| HTTPBin · fill and check | 7.20 | 23.48 | 104.44 |
+| HTTPBin · total | 320.88 | 296.08 | 420.49 |
+| Selenium · open | 76.99 | 81.50 | 71.68 |
+| Selenium · fill and check | 14.72 | 27.90 | 82.57 |
+| Selenium · total | 90.74 | 103.97 | 148.37 |
 
-Webpilot took longer than Playwright to open and fill the form in eight of 16 pairs. Seven of those eight came from HTTPBin. Page opening took longer in all eight, while field editing was faster in all eight. Browser connections stayed with the same client. The samples cannot separate the effects of the site, network and client.
+All 16 Webpilot edits on open pages finished in under 25 ms. In seven of the 16 paired visits, Playwright completed the full workflow sooner. All seven were on HTTPBin, where opening the page took longer for Webpilot in those rounds. Each client retained its own browser connections, so the test cannot isolate the source of the delay.
 
 ### Matched timings
 
@@ -43,8 +58,8 @@ Each cell counts the trials in which Webpilot took less time than the named clie
 
 | Other client | Fill | Open and fill | Follow link | Open and follow |
 |---|---:|---:|---:|---:|
-| Playwright | 15/16 | 8/16 | 12/16 | 10/16 |
-| Puppeteer | 16/16 | 16/16 | 14/16 | 12/16 |
+| Playwright | 16/16 | 9/16 | 7/16 | 9/16 |
+| Puppeteer | 16/16 | 15/16 | 15/16 | 14/16 |
 
 ## Agent Browser and Webpilot MCP
 
@@ -52,23 +67,23 @@ Both clients opened the same public forms, located the fields from a page observ
 
 | Agent client | Verified | Median / p95 (ms) | Median / p95 reply tokens |
 |---|---:|---:|---:|
-| Webpilot MCP 5.3.0 | 8/8 | 447 / 1,601 | 170.5 / 182 |
-| Agent Browser 0.45.1 | 8/8 | 498 / 1,083 | 279.5 / 319 |
+| Webpilot MCP 5.4.0 | 8/8 | 437 / 991 | 170.5 / 182 |
+| Agent Browser 0.45.1 | 8/8 | 418 / 966 | 279.5 / 319 |
 
-Agent Browser finished the Selenium draft in 240 ms at the median, compared with 256 ms for Webpilot. On HTTPBin, Webpilot took 467 ms and Agent Browser took 508 ms. Webpilot used fewer reply tokens in this sample, while Agent Browser had a lower p95. With eight attempts per client, p95 is the maximum.
+Agent Browser had lower overall median and p95 latency. Webpilot returned fewer tokens. On Selenium the median was 243 ms for Webpilot and 234 ms for Agent Browser. On HTTPBin it was 443.5 ms for Webpilot and 605 ms for Agent Browser.
 
-The [agent harness](../bench/agent54.mjs) alternated client order across four rounds per site in warm sessions with the same Chromium build. Timing starts before opening the page and ends after the readback. It includes command or MCP overhead and excludes initial browser launch. Reply tokens count only returned text using `o200k_base`. Tool schemas, prompts, model output and billing are outside this count. [Inspect all 16 trials](../bench/agent53.json).
+The [agent harness](../bench/agent54.mjs) alternated client order across four rounds per site in warm sessions with the same Chromium build. Timing starts before opening the page and ends after the readback. It includes command or MCP overhead and excludes initial browser launch. Reply tokens count only returned text using `o200k_base`. Tool schemas, prompts, model output and billing are outside this count. [Inspect all 16 trials](../bench/sdk54-agent.json).
 
 ## File, prompt and PDF workloads
 
 These calls start on loaded pages in fresh contexts. Each cell represents six attempts. Client order rotates. Pass counts cover the two clients shown. Independent checks run outside the timer. A p95 based on six or 16 successful observations is simply the slowest observation.
 
-| Action | Webpilot 5.3.0 | Playwright | Passed |
+| Action | Webpilot 5.4 | Playwright | Passed |
 |---|---:|---:|---:|
-| Select one file | 4.87 / 7.50 | 14.06 / 18.50 | 12/12 |
-| Answer prompt | 63.97 / 69.30 | 51.46 / 65.24 | 12/12 |
-| PDF, client defaults | 46.38 / 2,087.67 | 158.39 / 424.43 | 12/12 |
-| PDF, matched output | 45.21 / 493.44 | 45.41 / 47.95 | 12/12 |
+| Select one file | 6.72 / 152.04 | 18.79 / 38.59 | 12/12 |
+| Answer prompt | 62.92 / 117.58 | 63.32 / 70.84 | 12/12 |
+| PDF, client defaults | 50.47 / 286.37 | 277.26 / 434.56 | 12/12 |
+| PDF, matched output | 180.13 / 585.19 | 257.53 / 322.46 | 12/12 |
 
 The upload check reads the selected file’s name, type and synthetic content on Selenium. The [prompt](https://the-internet.herokuapp.com/javascript_alerts) must produce the exact answer. Both PDF paths verify the header, end marker, size and presence of pages. Webpilot includes a digest and base64, while Playwright’s default returns a buffer. The matched test asks Playwright for 1 cm margins, tagging, digest and encoding. All matched outputs must have the same page count per round and a structural tree marker. This does not certify accessibility or visual identity.
 
@@ -80,43 +95,45 @@ The [burst harness](../bench/sdk53.mjs) runs one Chromium process per client in 
 
 ### Run 1
 
-| Measurement | Webpilot 5.3.0 | Playwright 1.66.1 |
+| Measurement | Webpilot 5.4 | Playwright 1.66.1 |
 |---|---:|---:|
 | Warm checks passed | 24/24 | 24/24 |
-| User latency | 1,479.00 / 6,136.27 | 1,446.48 / 3,310.88 |
-| Queue | 174.72 / 1,548.64 | 196.86 / 1,398.32 |
-| Processing | 957.26 / 5,215.46 | 1,001.78 / 2,664.95 |
-| Acquire | 3.32 / 6.56 | 3.04 / 6.20 |
-| Open | 889.37 / 5,207.93 | 932.79 / 2,646.18 |
-| Read | 8.50 / 25.57 | 18.63 / 45.85 |
-| Fill with 100 ms stability | 112.40 / 136.10 | 111.56 / 133.69 |
-| First verified job in a wave | 940.30 / 1,022.90 | 992.48 / 1,071.58 |
-| Finish all four | 5,590.62 / 6,723.84 | 2,952.35 / 10,396.56 |
-| Sampled peak RSS per wave, MiB | 465.09 / 480.97 | 466.61 / 503.05 |
-| Verified jobs/s | 0.807 | 0.983 |
+| User latency | 1,319.77 / 3,081.71 | 1,376.42 / 4,459.92 |
+| Queue | 174.35 / 1,300.59 | 203.17 / 1,324.78 |
+| Processing | 926.60 / 2,603.48 | 953.77 / 3,598.54 |
+| Acquire | 2.76 / 6.57 | 2.62 / 5.09 |
+| Open | 852.93 / 2,588.53 | 854.12 / 3,577.11 |
+| Read | 7.60 / 28.06 | 20.60 / 56.53 |
+| Fill with 100 ms stability | 112.71 / 118.80 | 113.77 / 133.06 |
+| First verified job in a wave | 917.42 / 974.13 | 895.40 / 986.82 |
+| Finish all four | 2,813.21 / 3,912.95 | 3,225.63 / 4,483.02 |
+| Sampled peak RSS per wave, MiB | 510.39 / 516.95 | 491.04 / 509.91 |
+| Verified jobs/s | 1.382 | 1.194 |
 | Raw / normalized output tokens | 408 / 180 | 84 / 180 |
-| Cold wave, all four (ms) | 3,404.53 | 3,374.98 |
+| Cold wave, all four (ms) | 6,708.63 | 3,716.59 |
 | Cold checks passed | 4/4 | 4/4 |
 
 ### Run 2
 
-| Measurement | Webpilot 5.3.0 | Playwright 1.66.1 |
+| Measurement | Webpilot 5.4 | Playwright 1.66.1 |
 |---|---:|---:|
 | Warm checks passed | 24/24 | 24/24 |
-| User latency | 1,321.32 / 4,400.39 | 1,323.89 / 4,178.18 |
-| Queue | 158.03 / 1,345.87 | 162.47 / 1,352.52 |
-| Processing | 905.39 / 3,413.81 | 922.50 / 2,913.56 |
-| Acquire | 2.18 / 7.22 | 2.74 / 4.03 |
-| Open | 866.09 / 3,404.52 | 881.60 / 2,898.77 |
-| Read | 3.12 / 19.28 | 13.72 / 25.05 |
-| Fill with 100 ms stability | 110.98 / 118.35 | 110.77 / 118.03 |
-| First verified job in a wave | 877.01 / 1,015.87 | 886.37 / 1,264.61 |
-| Finish all four | 3,348.59 / 5,186.76 | 3,037.80 / 4,600.39 |
-| Sampled peak RSS per wave, MiB | 462.36 / 477.83 | 462.77 / 504.36 |
-| Verified jobs/s | 1.120 | 1.240 |
+| User latency | 1,306.36 / 3,139.12 | 1,398.35 / 8,498.63 |
+| Queue | 171.00 / 1,322.09 | 189.07 / 1,405.92 |
+| Processing | 921.88 / 2,429.52 | 948.52 / 6,578.34 |
+| Acquire | 2.66 / 5.50 | 3.26 / 5.50 |
+| Open | 875.22 / 2,416.91 | 872.19 / 6,536.13 |
+| Read | 9.77 / 24.99 | 19.23 / 36.82 |
+| Fill with 100 ms stability | 111.93 / 113.21 | 112.50 / 113.81 |
+| First verified job in a wave | 888.95 / 1,250.09 | 917.75 / 1,000.67 |
+| Finish all four | 2,811.97 / 3,288.48 | 3,014.92 / 9,099.06 |
+| Sampled peak RSS per wave, MiB | 529.67 / 553.88 | 511.03 / 528.44 |
+| Verified jobs/s | 1.410 | 1.021 |
 | Raw / normalized output tokens | 408 / 180 | 84 / 180 |
-| Cold wave, all four (ms) | 6,326.74 | 6,474.93 |
+| Cold wave, all four (ms) | 3,525.89 | 4,441.59 |
 | Cold checks passed | 4/4 | 4/4 |
+
+Webpilot had lower median and p95 user latency and higher throughput in both warm runs. Playwright used less peak memory at the median and p95. The first verified job arrived sooner with Playwright in run 1 and Webpilot in run 2.
 
 The jobs read an exact target on [Selenium](https://www.selenium.dev/selenium/web/web-form.html), [HTTPBin](https://httpbin.org/forms/post), [Quotes to Scrape](https://quotes.toscrape.com/) and [The Internet](https://the-internet.herokuapp.com/). Selenium and HTTPBin receive synthetic drafts. Webpilot uses its built-in scheduler, `compactView` and `fillNamed`. Direct Playwright uses a two-slot FIFO, `innerText` and sequential field fills. Each client checks field values over 100 ms. A separate check verifies the URL, unique target, exact text, field values and browser validity. No form was submitted.
 
@@ -124,92 +141,71 @@ We sample the worker and descendant processes roughly every 100 ms. Shared pages
 
 Raw output tokens use `o200k_base` on returned text and successful form receipts. Playwright's fill call returns no text. Normalization uses the same checked-field count for both clients and adds an equivalent receipt to Playwright. These are text counts. Prompts, tool definitions, transport, images, inference and billing are outside this measurement.
 
-## Where time goes inside 5.3
+## Where time goes inside 5.4
 
-The [diagnostic](../bench/phases52.mjs) ran six more iterations per operation with timing hooks. Times for repeated calls to the same method are added within a sample. Concurrent stages overlap. Totals include SDK validation, browser work and receipt creation. Dashes indicate a method was not observed in that operation.
+The [instrumented run](../bench/sdk54-phases.json) recorded six additional calls per operation. It adds repeated protocol calls within each sample. Concurrent stages can overlap. The whole call includes validation, browser work and creation of the receipt. A dash means that method was absent.
 
 | Measured call | File | Prompt | PDF |
 |---|---:|---:|---:|
-| `Page.getFrameTree` | 0.71 / 1.27 | 3.87 / 10.53 | — |
-| `Page.createIsolatedWorld` | 0.86 / 1.12 | 11.55 / 14.22 | — |
-| `Runtime.evaluate` | 0.50 / 0.56 | 0.71 / 1.15 | — |
-| `Runtime.callFunctionOn` | 1.99 / 3.47 | 1.81 / 3.29 | — |
-| `Runtime.releaseObject` | 0.44 / 0.82 | 0.30 / 0.34 | — |
-| **Whole call** | 5.06 / 9.52 | 62.93 / 72.06 | 48.73 / 306.75 |
-| `Runtime.addBinding` | — | 1.49 / 1.91 | — |
-| `lookup` | — | 21.29 / 28.85 | — |
-| `ownerFrame` | — | 8.68 / 10.59 | — |
-| `click` | — | 30.26 / 38.96 | — |
-| `Runtime.removeBinding` | — | 0.56 / 0.95 | — |
-| `Page.printToPDF` | — | — | 43.96 / 299.29 |
-| `IO.read` | — | — | 2.90 / 3.88 |
-| `IO.close` | — | — | 0.27 / 0.58 |
+| `Page.createIsolatedWorld` | 1.63 / 2.90 | 3.56 / 8.20 | — |
+| `Runtime.evaluate` | 0.79 / 2.84 | 10.46 / 13.57 | — |
+| `Runtime.callFunctionOn` | 2.01 / 2.60 | 2.43 / 3.79 | — |
+| `Runtime.releaseObject` | 0.58 / 0.85 | 0.35 / 0.47 | — |
+| **Whole call** | 5.84 / 83.98 | 59.08 / 87.90 | 50.22 / 51.88 |
+| `Runtime.addBinding` | — | 10.39 / 12.98 | — |
+| `lookup` | — | 20.10 / 25.58 | — |
+| `ownerFrame` | — | 9.22 / 11.59 | — |
+| `click` | — | 23.50 / 43.35 | — |
+| `Runtime.removeBinding` | — | 0.74 / 1.59 | — |
+| `Page.printToPDF` | — | — | 44.63 / 46.70 |
+| `IO.read` | — | — | 2.51 / 3.41 |
+| `IO.close` | — | — | 0.36 / 0.53 |
 
 ## Loopback profile
 
-Public timings include the network, which varies more than the clients do. The [loopback profile](../bench/local53.mjs) serves one small local page and runs every phase in a fresh context, 60 times per client with rotating order. Both PDF paths use 1 cm margins, tagging, digest and base64. The form check has no stability window. An independent check reads the fields, file and prompt answer outside the timers.
+The local test removes public network latency. The [loopback profile](../bench/local53.mjs) serves one small local page and runs every phase in a fresh context, 60 times per client with rotating order. Both PDF paths use 1 cm margins, tagging, digest and base64. The form check has no stability window. An independent check reads the fields, file and prompt answer outside the timers.
 
-| Phase | Webpilot 5.3.0 | Playwright |
+| Measurement | Webpilot 5.4 | Playwright |
 |---|---:|---:|
-| Acquire a context | 1.17 / 1.76 | 1.10 / 1.58 |
-| Create a page and open | 38.25 / 45.97 | 38.17 / 43.77 |
-| Read one target | 10.55 / 11.88 | 14.55 / 16.65 |
-| Fill three fields and check | 3.75 / 4.20 | 6.18 / 8.19 |
-| Select a file | 2.06 / 2.73 | 1.41 / 3.46 |
-| Answer a prompt | 41.39 / 51.94 | 29.13 / 35.49 |
-| PDF, matched output | 5.94 / 6.93 | 5.52 / 6.66 |
-| Follow a link | 36.57 / 39.86 | 35.93 / 38.15 |
-| Close | 1.69 / 2.90 | 1.79 / 2.81 |
-| **All phases** | 143.00 / 157.58 | 133.93 / 151.50 |
+| Acquire a context | 1.56 / 1.91 | 1.51 / 1.87 |
+| Create a page and open | 59.71 / 67.66 | 58.69 / 68.87 |
+| Read one target | 17.25 / 18.86 | 24.32 / 25.88 |
+| Fill three fields and check | 5.17 / 6.70 | 10.12 / 11.42 |
+| Select a file | 3.18 / 4.76 | 2.18 / 3.43 |
+| Answer a prompt | 55.18 / 58.50 | 27.24 / 38.43 |
+| PDF, matched output | 9.57 / 11.55 | 8.76 / 9.83 |
+| Follow a link | 34.75 / 47.60 | 33.36 / 35.58 |
+| Close | 2.18 / 2.67 | 2.10 / 2.86 |
+| **All phases** | 189.08 / 203.06 | 168.68 / 186.56 |
 
 ## Cold, warm and reserved starts
 
 Each of 24 rounds per client starts a new browser process and times acquire, open and read on a one-line local page. It then repeats the visit in a fresh context, and once more after opening one unused page during idle time. Webpilot reserves that page with `warmPages: 1` and an explicit `prime()`. Playwright opens an equivalent page in advance. Cold runs still benefit from the operating system's file cache. The [start benchmark](../bench/cold53.mjs) also samples browser memory before and after reserving.
 
-| Measurement | Webpilot 5.3.0 | Playwright |
+| Measurement | Webpilot 5.4 | Playwright |
 |---|---:|---:|
-| New browser process (ms) | 150.82 / 189.78 | 151.24 / 163.66 |
-| Fresh context (ms) | 47.36 / 65.10 | 50.67 / 69.67 |
-| Reserved page (ms) | 16.57 / 19.00 | 21.60 / 26.08 |
-| Idle browser RSS (MiB) | 186.30 / 190.80 | 190.70 / 191.10 |
-| RSS with one reserved page (MiB) | 262.60 / 267.00 | 267.00 / 267.40 |
+| New browser process (ms) | 182.75 / 200.62 | 194.04 / 233.12 |
+| Fresh context (ms) | 76.14 / 109.47 | 82.84 / 91.20 |
+| Reserved page (ms) | 19.73 / 25.44 | 28.09 / 32.17 |
+| Idle browser RSS (MiB) | 186.40 / 186.50 | 190.90 / 191.50 |
+| RSS with one reserved page (MiB) | 262.70 / 262.80 | 267.20 / 267.70 |
 
-Reserving is opt-in because each unused page holds memory until checkout. A reserved context is used once and never passes between accounts.
+Reserving a page shifts work to idle time and costs about 76 MiB in this test. Use each reserved context once. Never recycle it across accounts.
 
 ## Queued load test
 
-The [load test](../scripts/load53.mjs) sends 16 jobs at once to 8 slots on loopback, for 50 waves. Each job opens a page, reads a target, fills a draft, selects a file, answers a prompt, waits for a client-side route to hold, prints a PDF and follows a link. The same page is shared by all users and each job must see only its own values. One upload per job goes to a control that discards the file, which must be refused as unconfirmed.
-
-| Measurement | Result |
-|---|---:|
-| Jobs verified | 800/800 |
-| Discarded uploads refused | 800/800 |
-| Contexts closed | 800/800 |
-| Overflow jobs refused, queued jobs cancelled | 50/50, 50/50 |
-| Queue, median / p95 (ms) | 4.47 / 684.70 |
-| Processing, median / p95 (ms) | 550.13 / 711.80 |
-| Total, median / p95 (ms) | 790.76 / 1,365.37 |
-| Verified jobs/s | 13.71 |
-| Node heap after first and last wave (MiB) | 44.09 / 42.99 |
+The [local load test](../scripts/load53.mjs) sends 16 jobs to eight slots. It checks per-job field values, discarded uploads, prompts, PDF generation, navigation, cancellation and cleanup. This local workload is separate from the [public queue runs](#user-latency-with-two-slots-and-four-arrivals).
 
 ## Reproduce
 
-The library, browser action and queue tests ran on Apple Silicon macOS with Node 22.17.0, Chromium 161.0.8219.4, Playwright 1.66.1 and Puppeteer 26.3.0, using a 1440 × 900 viewport. No model calls were made. The complete raw files retain the internal control runs. Only the clients named in each table contribute to its counts.
+The public trials ran on Apple Silicon macOS with Node 22.17.0, Chromium 161.0.8219.4, Playwright 1.66.1 and Puppeteer 26.3.0. The SDK uses exact token accounting. No model calls were made. The raw files include internal regression controls. The tables show only the listed clients.
 
-[Burst run 1](../bench/sdk53-public.json) · [Burst run 2](../bench/sdk53-repeat.json) · [Library trials](../bench/sdk53-libraries.json) · [Browser actions](../bench/sdk53-actions.json) · [Phase timings](../bench/sdk53-phases.json) · [Loopback profile](../bench/sdk53-local.json) · [Cold and warm starts](../bench/sdk53-cold.json) · [Load test](../bench/sdk53-load.json)
+[Library trials](../bench/sdk54-libraries.json) · [Browser actions](../bench/sdk54-actions.json) · [Queue run 1](../bench/sdk54-public.json) · [Queue run 2](../bench/sdk54-repeat.json) · [Loopback](../bench/sdk54-local.json) · [Browser starts](../bench/sdk54-cold.json)
 
-To check the agent results offline, run `node bench/agent54.mjs --check bench/agent53.json` from the repository root after installing both lockfiles. For a fresh comparison, create `bench/runs` with `mkdir -p bench/runs`. Set `WP_CHROMIUM` to the absolute path of the shared Chrome headless shell and `WEBPILOT_BIN` to the installed Webpilot 5.3.0 `dist/index.js`. Run `node bench/agent54.mjs`.
-
-To check the saved library measurements offline, start from the [tested checkout](https://github.com/luckysolanki902/webpilot/tree/c7a7009bca9cdbdfd47af1fa7f1e110282048ccf) and install both lockfiles. These commands read the existing samples.
+The [release checks](../bench/sdk54-gate.json) recorded 110 of 283 performance targets met. The release proceeded with a maintainer exception. To verify the recorded measurements offline, start from the repository root with both lockfiles installed and the SDK built.
 
 ```sh
-npm ci --ignore-scripts
-npm ci --prefix bench --ignore-scripts
-npm run build
-node bench/sdk53.mjs --check
-node bench/report31.mjs bench/sdk53-libraries.json
-node bench/local53.mjs --check
-node bench/cold53.mjs --check
+node bench/verify54.mjs
 ```
 
-For a fresh run, use the [original reproduction instructions](https://github.com/luckysolanki902/webpilot/blob/c7a7009bca9cdbdfd47af1fa7f1e110282048ccf/docs/measurements53.md#reproduce) with the same browser build. Report all attempts. Public-site performance varies with server response time, connection reuse and machine load.
+For a fresh live run, follow the [benchmark setup](../bench/README.md) and use the [measurement runner](../bench/run54.mjs) with a new empty output directory. Preserve every attempt, including failures. Compare only equivalent browser configurations and verification windows.

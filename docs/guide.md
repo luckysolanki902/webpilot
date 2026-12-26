@@ -12,7 +12,7 @@ See [multitasking](multitasking.md) for fill_form, parallel_read, drag, gesture,
 
 [Quick start](../README.md#quick-start) · [Commands](#controls) · [Expectations](#ask-for-evidence) · [Workflows](#reusable-workflows) · [MCP](#mcp-setup) · [Migration](#upgrading-from-v1)
 
-The examples below use `wpilot` after installing the CLI. You can substitute `node dist/index.js` from the checkout. Webpilot 5.3 installs missing Chromium at first use. To preinstall full Chromium for visible windows, run `wpilot install --browser chromium --headed`.
+The examples below use `wpilot` after installing the CLI. You can substitute `node dist/index.js` from the checkout. Webpilot installs missing Chromium at first use. To preinstall full Chromium for visible windows, run `wpilot install --browser chromium --headed`.
 
 Run `wpilot`, then type `goto https://example.org/` in the interactive prompt. For files, use [download with a new output path](files.md#save-a-download-from-the-terminal).
 

@@ -79,12 +79,12 @@ for (const source of ["README.md", "python/README.md", "native/README.md"]) {
     }
   });
 }
-test("printed 5.3 timings match the public trial summaries", () => {
+test("printed 5.4 timings match the public trial summaries", () => {
   const report = (id) =>
-    JSON.parse(read("../bench/sdk53-" + id + ".json", "utf8")).summary;
+    JSON.parse(read("../bench/sdk54-" + id + ".json", "utf8")).summary;
   const readme = read("../README.md", "utf8");
   const client = read("../python/README.md", "utf8");
-  const names = ["Webpilot 5.3", "Playwright", "Puppeteer"];
+  const names = ["Webpilot 5.4", "Playwright", "Puppeteer"];
   const ms = (n) =>
     n.toLocaleString("en-US", {
       minimumFractionDigits: 2,
@@ -137,7 +137,7 @@ test("printed 5.3 timings match the public trial summaries", () => {
     );
   for (const [index, run] of ["public", "repeat"].entries()) {
     const warm = report(run).filter((s) => s.phase === "warm");
-    const metrics = ["5.3-compact", "Playwright-native"].map(
+    const metrics = ["5.4-compact", "Playwright-native"].map(
       (name) => warm.find((s) => s.variant === name).elapsedMs,
     );
     check("Queued user latency · run " + (index + 1), [...metrics, null]);
@@ -149,11 +149,11 @@ test("printed 5.3 timings match the public trial summaries", () => {
   }
 });
 
-test("site medians and paired comparisons match individual 5.3 trials", () => {
-  const { rows } = JSON.parse(read("../bench/sdk53-libraries.json", "utf8"));
+test("site medians and paired comparisons match individual 5.4 trials", () => {
+  const { rows } = JSON.parse(read("../bench/sdk54-libraries.json", "utf8"));
   const report = contents("/benchmarks/index.md");
   const [sites, pairs] = report.split("### Matched timings");
-  const names = ["Webpilot 5.3", "Playwright", "Puppeteer"];
+  const names = ["Webpilot 5.4", "Playwright", "Puppeteer"];
   const trials = (name, group) => {
     const records = rows.filter((r) => r.name === name && r.group === group);
     assert.equal(records.length, 16);
@@ -198,7 +198,7 @@ test("site medians and paired comparisons match individual 5.3 trials", () => {
       }
       if (group === "forms" && name === "Playwright") {
         const slower = matched.filter(([r, s]) => r.totalMs > s.totalMs);
-        assert.equal(slower.length, 8);
+        assert.equal(slower.length, 7);
         assert.equal(slower.filter(([r]) => r.task === "HTTPBin").length, 7);
         assert(slower.every(([r, s]) => r.openMs > s.openMs));
         assert(slower.every(([r, s]) => r.actionMs < s.actionMs));
@@ -215,7 +215,7 @@ test("public benchmark pages only compare the released SDK to external clients",
       const page = contents("/" + id + "/" + suffix);
       assert.doesNotMatch(
         page,
-        /Webpilot (?:[234]\.|5\.[012])|\b5\.2-compact\b|Playwright (?:CLI|MCP)/,
+        /Webpilot (?:[234]\.|5\.[0123])|\b5\.[0123]-compact\b|Playwright (?:CLI|MCP)/,
       );
     }
   }
@@ -243,7 +243,7 @@ test("public benchmark pages only compare the released SDK to external clients",
 
 test("agent workflow table and chart agree with the recorded trials", () => {
   const { clients, rows, rounds } = JSON.parse(
-    read("../bench/agent53.json", "utf8"),
+    read("../bench/sdk54-agent.json", "utf8"),
   );
   const markdown = contents("/benchmarks/index.md");
   const chart = contents("/benchmarks/")
@@ -252,7 +252,7 @@ test("agent workflow table and chart agree with the recorded trials", () => {
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
   assert.deepEqual(clients, [
-    { name: "Webpilot MCP", version: "5.3.0" },
+    { name: "Webpilot MCP", version: "5.4.0" },
     { name: "Agent Browser", version: "0.45.1" },
   ]);
   assert.equal(rounds, 4);
@@ -275,5 +275,98 @@ test("agent workflow table and chart agree with the recorded trials", () => {
       assert(chart.includes(expected), expected);
     }
     assert(markdown.includes("| " + row.join(" | ") + " |"), name);
+    const [median, p95] = row[2].split(" / ");
+    const sdkRow = [
+      name + " " + version.replace(/\.0$/, ""),
+      median + " ms",
+      p95 + " ms",
+      row[3].split(" / ")[0],
+      row[1],
+    ];
+    assert(
+      read("../README.md", "utf8").includes("| " + sdkRow.join(" | ") + " |"),
+      name,
+    );
+  }
+});
+
+test("first-fill charts distinguish fresh processes, stability and full launch costs", () => {
+  const chart = contents("/benchmarks/")
+    .split('<section class="comparison"')[1]
+    .split("</section>")[0];
+  const markdown = contents("/benchmarks/index.md");
+  const readme = read("../README.md", "utf8");
+  const printed = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const compact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  const panels = [
+    ...chart.matchAll(
+      /<div data-trial="(\d+)"[^>]*>([\s\S]+?)<\/small><\/div>(?=<div data-trial|<\/div>)/g,
+    ),
+  ];
+  for (const [id, mode, stableMs] of [
+    ["first", "immediate", 0],
+    ["default", "default", 100],
+  ]) {
+    const { meta, rows } = JSON.parse(
+      read("../bench/sdk54-" + id + ".json", "utf8"),
+    );
+    assert.equal(meta.stableMs, stableMs);
+    assert.equal(meta.versions.candidate, "5.4.0");
+    assert.equal(meta.versions.playwright, "1.66.1");
+    assert.equal(meta.postCheckMs, 100);
+    assert.equal(meta.tokenAccounting, "exact");
+    assert.equal(meta.rounds, 6);
+    for (const [title, key] of [
+      ["First fill", "actionMs"],
+      ["Launch through first fill", "workflowMs"],
+    ]) {
+      const label = title + " · " + mode;
+      const option = [
+        ...chart.matchAll(/<option value="(\d+)">([^<]+)<\/option>/g),
+      ].find(([, , text]) => text === label);
+      assert(option, label);
+      const panel = panels.find(([, index]) => index === option[1]);
+      assert(panel, label);
+      const body = panel[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+      const expected = [label];
+      for (const name of ["Webpilot 5.4", "Playwright"]) {
+        const samples = rows.filter((r) => r.name === name);
+        for (const task of ["Selenium", "HTTPBin"])
+          assert.deepEqual(
+            samples
+              .filter((r) => r.task === task)
+              .map((r) => r.round)
+              .sort(),
+            [1, 2, 3, 4, 5, 6],
+          );
+        assert.equal(samples.length, 12);
+        assert(
+          samples.every(
+            (r) =>
+              r.pass &&
+              r.actionMs >= stableMs &&
+              (name === "Playwright" || r.exact),
+          ),
+        );
+        const us = samples
+          .map((r) => Math.round(1000 * r[key]))
+          .sort((a, b) => a - b);
+        const median = (us[5] + us[6]) / 2000;
+        const p95 = us[11] / 1000;
+        const pair = [median, p95];
+        expected.push(pair.map((n) => printed.format(n)).join(" / "));
+        const value =
+          name +
+          " 12/12 verified " +
+          pair.map((n) => compact.format(n) + " ms").join(" ");
+        assert(body.includes(value), label + " " + value);
+      }
+      const line = "| " + expected.join(" | ") + " |";
+      assert(markdown.includes(line), "guide " + line);
+      assert(readme.includes(line), "readme " + line);
+    }
   }
 });

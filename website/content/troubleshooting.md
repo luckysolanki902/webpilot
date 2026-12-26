@@ -10,7 +10,7 @@ npx wpilot doctor
 
 ## Browser will not start
 
-Use Node 22.13+ or 24. In Webpilot 5.3, the CLI, Node SDK and local stdio MCP server install missing Chromium on the first browser operation. `doctor` only checks an existing installation. To prepare a service or provision Chromium manually, run these commands as the user who runs the browser. For a global installation omit `npx`.
+Use Node 22.13+ or 24. The CLI, Node SDK and local stdio MCP server install missing Chromium on the first browser operation. `doctor` only checks an existing installation. To prepare a service or provision Chromium manually, run these commands as the user who runs the browser. For a global installation omit `npx`.
 
 ```sh
 npx wpilot install --browser chromium

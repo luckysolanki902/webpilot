@@ -1,17 +1,19 @@
-# Webpilot 5.3 release review
+# Webpilot 5.4 release review
 
-These are maintainer assessments for the configurations below. A+ means all checks for a named contract passed with direct evidence. A indicates a deployment or coverage limit. B means a measurable target remains unmet. These grades do not certify a production deployment or replace an independent security review.
+The [tested revision](https://github.com/luckysolanki902/webpilot/commit/defdbc12a40afdf13fbe4ca5ad82a048af81e6da) passed all 14 CI checks. It met 110 of 283 performance checks. The maintainer approved the release with those misses recorded. The [full decision](../bench/sdk54-gate.json) includes slower runs, ties and failed timing targets.
+
+These grades summarize the evidence for each configuration. A+ indicates that the named checks all passed. A indicates a coverage or deployment limit. B indicates a missed target. The grades are maintainer assessments and do not certify a production deployment.
 
 | Review | Grade | Evidence and limits |
 |---|---|---|
-| 1. Dependencies and build | A | npm reported zero known advisories across full, production and benchmark trees and verified 169 signatures and 50 attestations. The package keeps its 82-file [allowlist](../scripts/package.mjs) and has no install script. First use now downloads Chromium through the pinned Playwright installer. That download relies on HTTPS and Playwright's host, and Webpilot does not check a separate digest. |
-| 2. Transport and isolation | A | The hosted service, HTTP MCP and durable worker never download a browser. [First-run tests](../tests/e2e/firstrun53.test.ts) check this for HTTP MCP. The [boundary tests](../tests/unit/isolation52.test.ts) still pass. Trusted Playwright callbacks can access the browser process, so untrusted code still needs infrastructure isolation. |
-| 3. Sensitive data | A | Launch and install errors omit paths, mirror addresses and proxy credentials. Tests place a credential in the mirror URL and look for it in all output. Installer output is reduced to download percentages. Saved files are never overwritten, and duplicate matches are reported without the selector or page text. Operators still configure retention and disk quotas. |
-| 4. Target identity and accuracy | A+ | All 368 public trials passed across the complete test matrix, including internal controls and no form was submitted. During this work, 5.3 briefly reported some discarded uploads as verified. Fixtures now cover files cleared in a microtask, a zero-delay timer or a change handler. Three engines passed the [upload, prompt and destination checks](../tests/e2e/engines53.test.ts). A page that discards a file later is outside this check. |
-| 5. Concurrency and reliability | A+ | The [queued load test](../scripts/load53.mjs) [verified 800/800 jobs](../bench/sdk53-load.json) with 16 arrivals on eight slots. It refused all 800 discarded uploads, all 50 overflow jobs and all 50 cancelled jobs, and closed every context. Separate processes starting together shared one browser download. This covers one host and does not establish fleet capacity. |
-| 6. Latency and resources | B | Direct Playwright delivered 22% and 11% more warm jobs per second in the two public runs, had lower p95 user latency in both, and answered prompts faster. One slow public site drove the variance. Peak sampled warm RSS was 481 and 478 MiB. A reserved page cuts a fresh visit from 47 to 17 ms and adds about 76 MiB. [Measurements](benchmarks.md). |
-| 7. Tokens and omissions | A | MCP definitions use 386 tokens for compact discovery and 9,257 for the default 43 tools when the full definitions are serialized. Raw warm workflow output used 408 tokens against 84 for direct Playwright, which returns no fill receipt. Matching compact receipts used 180 each. Counts exclude inference, images, prompts and transport. |
-| 8. Packaging and compatibility | A | A packed global install with an empty cache [completed its first navigation](../scripts/firstrun53.mjs) in 43 seconds, including a 103 MiB download, and then started in 0.7 seconds. The [adapter](../scripts/parity52.mjs) and [interface compatibility](../scripts/compat5.mjs) checks passed. Windows and headed first use were not run end to end. |
+| 1. Dependencies and build | A | The [CI workflow](../.github/workflows/ci.yml) passed the high-severity dependency checks and moderate-severity production check. The [package allowlist](../scripts/package.mjs) verifies 82 files and excludes install hooks. The first-use browser download depends on Playwright and its distribution infrastructure. |
+| 2. Transport and isolation | A | The [isolation tests](../tests/unit/isolation52.test.ts) and container job passed. Trusted Playwright callbacks can access the browser process. Restrict untrusted jobs with separate infrastructure and egress controls. |
+| 3. Sensitive data | A | The [receipt lookup](../src/core/view.ts) uses fixed status strings and field counts. It contains no customer-entered values. Browser storage, logs and downloaded files still require application-level access controls and retention limits. |
+| 4. Target identity and accuracy | A+ | [Fresh browser tests](../tests/e2e/first54.test.ts) check navigation changes, resets, replacement controls, cancellation and concurrent contexts. All 24 first visits and 32 warm SDK visits passed independent checks. A delayed change after the last check can still invalidate an edit. |
+| 5. Concurrency and reliability | A | Webpilot verified all 56 queued jobs in the [first run](../bench/sdk54-public.json) and [repeat](../bench/sdk54-repeat.json). A preliminary development run had navigation failures. The release runs cover four arrivals on two slots. They do not establish a production concurrency limit. |
+| 6. Latency and resources | B | Five of 12 immediate first edits took less than 25 ms. All 16 warm edits did. Warm queue latency improved over direct Playwright in both runs, while Webpilot used more peak memory. [Read the results and limits](benchmarks.md). |
+| 7. Tokens and omissions | A | All 24 fresh form receipts matched the reference o200k_base count. [Tests](../tests/unit/receipts54.test.ts) cover 128 canonical successful receipts and variations, including reordered fields and invalid outcomes. Very large or pathological output may use a conservative byte bound. Visible reply tokens exclude model prompts, images and transport overhead. |
+| 8. Packaging and compatibility | A | The [CI run](https://github.com/luckysolanki902/webpilot/actions/runs/51926873459) checked Node 22 and 24, three browser engines, Python packaging and Rust on Linux and macOS. Windows and headed first use were outside the matrix. |
 
 ## Automatic browser installation
 
@@ -24,11 +26,12 @@ The first browser action from the CLI, a named session, the local SDK or stdio M
 
 ## Test evidence
 
-The local three-engine run passed **979 tests** in 50 files, including 701 unit tests, plus two latency tests that ran three times on their own. Line coverage was **84.55%** overall, **89.71%** in core and **96.17%** in the backend. Coverage does not count code that runs inside the page or in the CLI subprocesses that test installation. All Rust checks, 21 native browser tests and 24 Python tests passed, with one Python test skipped. An earlier parallel run failed one Firefox test because its 1.5-second upload limit was too short under load. We removed that limit and the complete suite then passed twice.
+Each Node version passed 879 unit tests and 275 browser tests. The separate coverage job passed 1,156 tests across 56 files and reported 84.46% line coverage. The parity job passed 20 tests. These jobs have overlapping coverage. The [documentation build](https://github.com/luckysolanki902/webpilot/actions/runs/51926873381) checks the rendered guides, examples and browser interactions.
 
 ```sh
 npm run typecheck
 npm run lint
+node bench/verify54.mjs
 WP_ALL_BROWSERS=1 npm run coverage
 node scripts/firstrun53.mjs
 node scripts/visual52.mjs

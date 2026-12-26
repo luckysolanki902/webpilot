@@ -1,0 +1,1990 @@
+{
+  "pass": false,
+  "failed": 173,
+  "total": 283,
+  "candidate": "5.4.0",
+  "baseline": "5.2.0",
+  "playwright": "1.66.1",
+  "checks": [
+    {
+      "metric": "first.actionMs.max",
+      "max": 33.167,
+      "limitExclusive": 25,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.openMs.p50",
+      "candidate": 392.653,
+      "baseline": 725.529,
+      "playwright": 260.952,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.openMs.p95",
+      "candidate": 456.694,
+      "baseline": 1315.188,
+      "playwright": 427.238,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.actionMs.p50",
+      "candidate": 19.08,
+      "baseline": 26.525,
+      "playwright": 40.892,
+      "pass": true
+    },
+    {
+      "metric": "first.Selenium.actionMs.p95",
+      "candidate": 33.167,
+      "baseline": 44.033,
+      "playwright": 57.315,
+      "pass": true
+    },
+    {
+      "metric": "first.Selenium.totalMs.p50",
+      "candidate": 411.732,
+      "baseline": 762.296,
+      "playwright": 301.843,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.totalMs.p95",
+      "candidate": 489.861,
+      "baseline": 1339.836,
+      "playwright": 467.499,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.readyMs.p50",
+      "candidate": 190.619,
+      "baseline": 179.47,
+      "playwright": 186.836,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.readyMs.p95",
+      "candidate": 443.388,
+      "baseline": 206.023,
+      "playwright": 191.441,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.workflowMs.p50",
+      "candidate": 618.803,
+      "baseline": 950.344,
+      "playwright": 480.957,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.workflowMs.p95",
+      "candidate": 933.249,
+      "baseline": 1517.393,
+      "playwright": 654.492,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.openMs.paired",
+      "pairs": 6,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 2,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.actionMs.paired",
+      "pairs": 6,
+      "fasterThan52": 5,
+      "fasterThanPlaywright": 6,
+      "pass": true
+    },
+    {
+      "metric": "first.Selenium.totalMs.paired",
+      "pairs": 6,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 2,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.readyMs.paired",
+      "pairs": 6,
+      "fasterThan52": 2,
+      "fasterThanPlaywright": 2,
+      "pass": false
+    },
+    {
+      "metric": "first.Selenium.workflowMs.paired",
+      "pairs": 6,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 2,
+      "pass": false
+    },
+    {
+      "metric": "first.HTTPBin.openMs.p50",
+      "candidate": 868.022,
+      "baseline": 1347.853,
+      "playwright": 858.896,
+      "pass": false
+    },
+    {
+      "metric": "first.HTTPBin.openMs.p95",
+      "candidate": 884.408,
+      "baseline": 1872.333,
+      "playwright": 918.654,
+      "pass": true
+    },
+    {
+      "metric": "first.HTTPBin.actionMs.p50",
+      "candidate": 30.364,
+      "baseline": 27.701,
+      "playwright": 47.485,
+      "pass": false
+    },
+    {
+      "metric": "first.HTTPBin.actionMs.p95",
+      "candidate": 32.647,
+      "baseline": 41.371,
+      "playwright": 49.668,
+      "pass": true
+    },
+    {
+      "metric": "first.HTTPBin.totalMs.p50",
+      "candidate": 898.92,
+      "baseline": 1377.716,
+      "playwright": 906.342,
+      "pass": true
+    },
+    {
+      "metric": "first.HTTPBin.totalMs.p95",
+      "candidate": 915.047,
+      "baseline": 1898.686,
+      "playwright": 965.97,
+      "pass": true
+    },
+    {
+      "metric": "first.HTTPBin.readyMs.p50",
+      "candidate": 187.339,
+      "baseline": 183.859,
+      "playwright": 194.33,
+      "pass": false
+    },
+    {
+      "metric": "first.HTTPBin.readyMs.p95",
+      "candidate": 193.398,
+      "baseline": 200.63,
+      "playwright": 202.39,
+      "pass": true
+    },
+    {
+      "metric": "first.HTTPBin.workflowMs.p50",
+      "candidate": 1084.903,
+      "baseline": 1562.235,
+      "playwright": 1105.686,
+      "pass": true
+    },
+    {
+      "metric": "first.HTTPBin.workflowMs.p95",
+      "candidate": 1108.445,
+      "baseline": 2083.735,
+      "playwright": 1159.507,
+      "pass": true
+    },
+    {
+      "metric": "first.HTTPBin.openMs.paired",
+      "pairs": 6,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 3,
+      "pass": false
+    },
+    {
+      "metric": "first.HTTPBin.actionMs.paired",
+      "pairs": 6,
+      "fasterThan52": 2,
+      "fasterThanPlaywright": 6,
+      "pass": false
+    },
+    {
+      "metric": "first.HTTPBin.totalMs.paired",
+      "pairs": 6,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 4,
+      "pass": true
+    },
+    {
+      "metric": "first.HTTPBin.readyMs.paired",
+      "pairs": 6,
+      "fasterThan52": 3,
+      "fasterThanPlaywright": 6,
+      "pass": false
+    },
+    {
+      "metric": "first.HTTPBin.workflowMs.paired",
+      "pairs": 6,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 4,
+      "pass": true
+    },
+    {
+      "metric": "first.openMs.p50",
+      "candidate": 649.624,
+      "baseline": 1316.844,
+      "playwright": 639.255,
+      "pass": false
+    },
+    {
+      "metric": "first.openMs.p95",
+      "candidate": 884.408,
+      "baseline": 1872.333,
+      "playwright": 918.654,
+      "pass": true
+    },
+    {
+      "metric": "first.actionMs.p50",
+      "candidate": 28.746,
+      "baseline": 26.658,
+      "playwright": 45.372,
+      "pass": false
+    },
+    {
+      "metric": "first.actionMs.p95",
+      "candidate": 33.167,
+      "baseline": 44.033,
+      "playwright": 57.315,
+      "pass": true
+    },
+    {
+      "metric": "first.totalMs.p50",
+      "candidate": 682.532,
+      "baseline": 1343.692,
+      "playwright": 683.212,
+      "pass": true
+    },
+    {
+      "metric": "first.totalMs.p95",
+      "candidate": 915.047,
+      "baseline": 1898.686,
+      "playwright": 965.97,
+      "pass": true
+    },
+    {
+      "metric": "first.readyMs.p50",
+      "candidate": 190.101,
+      "baseline": 182.026,
+      "playwright": 190.099,
+      "pass": false
+    },
+    {
+      "metric": "first.readyMs.p95",
+      "candidate": 443.388,
+      "baseline": 206.023,
+      "playwright": 202.39,
+      "pass": false
+    },
+    {
+      "metric": "first.workflowMs.p50",
+      "candidate": 1000.105,
+      "baseline": 1517.45,
+      "playwright": 868.306,
+      "pass": false
+    },
+    {
+      "metric": "first.workflowMs.p95",
+      "candidate": 1108.445,
+      "baseline": 2083.735,
+      "playwright": 1159.507,
+      "pass": true
+    },
+    {
+      "metric": "first.openMs.paired",
+      "pairs": 12,
+      "fasterThan52": 12,
+      "fasterThanPlaywright": 5,
+      "pass": false
+    },
+    {
+      "metric": "first.actionMs.paired",
+      "pairs": 12,
+      "fasterThan52": 7,
+      "fasterThanPlaywright": 12,
+      "pass": true
+    },
+    {
+      "metric": "first.totalMs.paired",
+      "pairs": 12,
+      "fasterThan52": 12,
+      "fasterThanPlaywright": 6,
+      "pass": false
+    },
+    {
+      "metric": "first.readyMs.paired",
+      "pairs": 12,
+      "fasterThan52": 5,
+      "fasterThanPlaywright": 8,
+      "pass": false
+    },
+    {
+      "metric": "first.workflowMs.paired",
+      "pairs": 12,
+      "fasterThan52": 12,
+      "fasterThanPlaywright": 6,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.openMs.p50",
+      "candidate": 552.262,
+      "baseline": 934.09,
+      "playwright": 398.444,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.openMs.p95",
+      "candidate": 11423.782,
+      "baseline": 4412.345,
+      "playwright": 1062.47,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.actionMs.p50",
+      "candidate": 126.759,
+      "baseline": 139.479,
+      "playwright": 143.121,
+      "pass": true
+    },
+    {
+      "metric": "default.Selenium.actionMs.p95",
+      "candidate": 131.003,
+      "baseline": 153.665,
+      "playwright": 148.954,
+      "pass": true
+    },
+    {
+      "metric": "default.Selenium.totalMs.p50",
+      "candidate": 678.803,
+      "baseline": 1087.217,
+      "playwright": 540.077,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.totalMs.p95",
+      "candidate": 11550.554,
+      "baseline": 4547.732,
+      "playwright": 1210.125,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.readyMs.p50",
+      "candidate": 183.857,
+      "baseline": 189.132,
+      "playwright": 194.357,
+      "pass": true
+    },
+    {
+      "metric": "default.Selenium.readyMs.p95",
+      "candidate": 199.778,
+      "baseline": 194.684,
+      "playwright": 213.584,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.workflowMs.p50",
+      "candidate": 870.248,
+      "baseline": 1273.016,
+      "playwright": 727.396,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.workflowMs.p95",
+      "candidate": 11726.122,
+      "baseline": 4742.416,
+      "playwright": 1423.709,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.openMs.paired",
+      "pairs": 6,
+      "fasterThan52": 4,
+      "fasterThanPlaywright": 2,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.actionMs.paired",
+      "pairs": 6,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 6,
+      "pass": true
+    },
+    {
+      "metric": "default.Selenium.totalMs.paired",
+      "pairs": 6,
+      "fasterThan52": 4,
+      "fasterThanPlaywright": 2,
+      "pass": false
+    },
+    {
+      "metric": "default.Selenium.readyMs.paired",
+      "pairs": 6,
+      "fasterThan52": 4,
+      "fasterThanPlaywright": 4,
+      "pass": true
+    },
+    {
+      "metric": "default.Selenium.workflowMs.paired",
+      "pairs": 6,
+      "fasterThan52": 4,
+      "fasterThanPlaywright": 2,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.openMs.p50",
+      "candidate": 1103.454,
+      "baseline": 1553.712,
+      "playwright": 881.115,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.openMs.p95",
+      "candidate": 3178.88,
+      "baseline": 1859.841,
+      "playwright": 3692.707,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.actionMs.p50",
+      "candidate": 138.179,
+      "baseline": 135.459,
+      "playwright": 150.172,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.actionMs.p95",
+      "candidate": 140.321,
+      "baseline": 140.05,
+      "playwright": 155.152,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.totalMs.p50",
+      "candidate": 1242.256,
+      "baseline": 1685.99,
+      "playwright": 1029.619,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.totalMs.p95",
+      "candidate": 3315.13,
+      "baseline": 1995.389,
+      "playwright": 3844.303,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.readyMs.p50",
+      "candidate": 183.307,
+      "baseline": 184.411,
+      "playwright": 190.74,
+      "pass": true
+    },
+    {
+      "metric": "default.HTTPBin.readyMs.p95",
+      "candidate": 197.275,
+      "baseline": 207.089,
+      "playwright": 198.207,
+      "pass": true
+    },
+    {
+      "metric": "default.HTTPBin.workflowMs.p50",
+      "candidate": 1432.011,
+      "baseline": 1875.101,
+      "playwright": 1215.479,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.workflowMs.p95",
+      "candidate": 3499.51,
+      "baseline": 2174.036,
+      "playwright": 4042.51,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.openMs.paired",
+      "pairs": 6,
+      "fasterThan52": 4,
+      "fasterThanPlaywright": 3,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.actionMs.paired",
+      "pairs": 6,
+      "fasterThan52": 1,
+      "fasterThanPlaywright": 6,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.totalMs.paired",
+      "pairs": 6,
+      "fasterThan52": 4,
+      "fasterThanPlaywright": 3,
+      "pass": false
+    },
+    {
+      "metric": "default.HTTPBin.readyMs.paired",
+      "pairs": 6,
+      "fasterThan52": 4,
+      "fasterThanPlaywright": 4,
+      "pass": true
+    },
+    {
+      "metric": "default.HTTPBin.workflowMs.paired",
+      "pairs": 6,
+      "fasterThan52": 4,
+      "fasterThanPlaywright": 3,
+      "pass": false
+    },
+    {
+      "metric": "default.openMs.p50",
+      "candidate": 813.764,
+      "baseline": 1376.213,
+      "playwright": 841.833,
+      "pass": true
+    },
+    {
+      "metric": "default.openMs.p95",
+      "candidate": 11423.782,
+      "baseline": 4412.345,
+      "playwright": 3692.707,
+      "pass": false
+    },
+    {
+      "metric": "default.actionMs.p50",
+      "candidate": 133.627,
+      "baseline": 137.301,
+      "playwright": 146.792,
+      "pass": true
+    },
+    {
+      "metric": "default.actionMs.p95",
+      "candidate": 140.321,
+      "baseline": 153.665,
+      "playwright": 155.152,
+      "pass": true
+    },
+    {
+      "metric": "default.totalMs.p50",
+      "candidate": 946.824,
+      "baseline": 1515.137,
+      "playwright": 992.373,
+      "pass": true
+    },
+    {
+      "metric": "default.totalMs.p95",
+      "candidate": 11550.554,
+      "baseline": 4547.732,
+      "playwright": 3844.303,
+      "pass": false
+    },
+    {
+      "metric": "default.readyMs.p50",
+      "candidate": 183.307,
+      "baseline": 186.361,
+      "playwright": 192.298,
+      "pass": true
+    },
+    {
+      "metric": "default.readyMs.p95",
+      "candidate": 199.778,
+      "baseline": 207.089,
+      "playwright": 213.584,
+      "pass": true
+    },
+    {
+      "metric": "default.workflowMs.p50",
+      "candidate": 1133.784,
+      "baseline": 1700.152,
+      "playwright": 1179.054,
+      "pass": true
+    },
+    {
+      "metric": "default.workflowMs.p95",
+      "candidate": 11726.122,
+      "baseline": 4742.416,
+      "playwright": 4042.51,
+      "pass": false
+    },
+    {
+      "metric": "default.openMs.paired",
+      "pairs": 12,
+      "fasterThan52": 8,
+      "fasterThanPlaywright": 5,
+      "pass": false
+    },
+    {
+      "metric": "default.actionMs.paired",
+      "pairs": 12,
+      "fasterThan52": 7,
+      "fasterThanPlaywright": 12,
+      "pass": true
+    },
+    {
+      "metric": "default.totalMs.paired",
+      "pairs": 12,
+      "fasterThan52": 8,
+      "fasterThanPlaywright": 5,
+      "pass": false
+    },
+    {
+      "metric": "default.readyMs.paired",
+      "pairs": 12,
+      "fasterThan52": 8,
+      "fasterThanPlaywright": 8,
+      "pass": true
+    },
+    {
+      "metric": "default.workflowMs.paired",
+      "pairs": 12,
+      "fasterThan52": 8,
+      "fasterThanPlaywright": 5,
+      "pass": false
+    },
+    {
+      "metric": "library.navigation.openMs.p50",
+      "candidate": 457.201,
+      "baseline": 454.743,
+      "playwright": 450.038,
+      "pass": false
+    },
+    {
+      "metric": "library.navigation.openMs.p95",
+      "candidate": 2657.102,
+      "baseline": 4427.777,
+      "playwright": 2073.783,
+      "pass": false
+    },
+    {
+      "metric": "library.navigation.actionMs.p50",
+      "candidate": 442.625,
+      "baseline": 540.732,
+      "playwright": 445.098,
+      "pass": true
+    },
+    {
+      "metric": "library.navigation.actionMs.p95",
+      "candidate": 1276.231,
+      "baseline": 1552.635,
+      "playwright": 1161.616,
+      "pass": false
+    },
+    {
+      "metric": "library.navigation.totalMs.p50",
+      "candidate": 853.606,
+      "baseline": 891.359,
+      "playwright": 885.517,
+      "pass": true
+    },
+    {
+      "metric": "library.navigation.totalMs.p95",
+      "candidate": 2969.199,
+      "baseline": 4921.909,
+      "playwright": 2361.531,
+      "pass": false
+    },
+    {
+      "metric": "library.navigation.openMs.paired",
+      "pairs": 16,
+      "fasterThan52": 12,
+      "fasterThanPlaywright": 9,
+      "pass": true
+    },
+    {
+      "metric": "library.navigation.actionMs.paired",
+      "pairs": 16,
+      "fasterThan52": 12,
+      "fasterThanPlaywright": 7,
+      "pass": false
+    },
+    {
+      "metric": "library.navigation.totalMs.paired",
+      "pairs": 16,
+      "fasterThan52": 11,
+      "fasterThanPlaywright": 9,
+      "pass": true
+    },
+    {
+      "metric": "library.Login.openMs.p50",
+      "candidate": 283.221,
+      "baseline": 295.37,
+      "playwright": 293.879,
+      "pass": true
+    },
+    {
+      "metric": "library.Login.openMs.p95",
+      "candidate": 1578.569,
+      "baseline": 884.862,
+      "playwright": 955.983,
+      "pass": false
+    },
+    {
+      "metric": "library.Login.actionMs.p50",
+      "candidate": 602.622,
+      "baseline": 627.506,
+      "playwright": 609.735,
+      "pass": true
+    },
+    {
+      "metric": "library.Login.actionMs.p95",
+      "candidate": 1276.231,
+      "baseline": 1552.635,
+      "playwright": 1161.616,
+      "pass": false
+    },
+    {
+      "metric": "library.Login.totalMs.p50",
+      "candidate": 883.654,
+      "baseline": 919.562,
+      "playwright": 921.286,
+      "pass": true
+    },
+    {
+      "metric": "library.Login.totalMs.p95",
+      "candidate": 2854.8,
+      "baseline": 2437.497,
+      "playwright": 2000.084,
+      "pass": false
+    },
+    {
+      "metric": "library.Login.openMs.paired",
+      "pairs": 8,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 6,
+      "pass": true
+    },
+    {
+      "metric": "library.Login.actionMs.paired",
+      "pairs": 8,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 4,
+      "pass": false
+    },
+    {
+      "metric": "library.Login.totalMs.paired",
+      "pairs": 8,
+      "fasterThan52": 5,
+      "fasterThanPlaywright": 6,
+      "pass": true
+    },
+    {
+      "metric": "library.Checkboxes.openMs.p50",
+      "candidate": 504.862,
+      "baseline": 497.255,
+      "playwright": 491.161,
+      "pass": false
+    },
+    {
+      "metric": "library.Checkboxes.openMs.p95",
+      "candidate": 2657.102,
+      "baseline": 4427.777,
+      "playwright": 2073.783,
+      "pass": false
+    },
+    {
+      "metric": "library.Checkboxes.actionMs.p50",
+      "candidate": 306.938,
+      "baseline": 313.795,
+      "playwright": 304.292,
+      "pass": false
+    },
+    {
+      "metric": "library.Checkboxes.actionMs.p95",
+      "candidate": 322.627,
+      "baseline": 494.132,
+      "playwright": 309.438,
+      "pass": false
+    },
+    {
+      "metric": "library.Checkboxes.totalMs.p50",
+      "candidate": 811.847,
+      "baseline": 810.377,
+      "playwright": 788.245,
+      "pass": false
+    },
+    {
+      "metric": "library.Checkboxes.totalMs.p95",
+      "candidate": 2969.199,
+      "baseline": 4921.909,
+      "playwright": 2361.531,
+      "pass": false
+    },
+    {
+      "metric": "library.Checkboxes.openMs.paired",
+      "pairs": 8,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 3,
+      "pass": false
+    },
+    {
+      "metric": "library.Checkboxes.actionMs.paired",
+      "pairs": 8,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 3,
+      "pass": false
+    },
+    {
+      "metric": "library.Checkboxes.totalMs.paired",
+      "pairs": 8,
+      "fasterThan52": 6,
+      "fasterThanPlaywright": 3,
+      "pass": false
+    },
+    {
+      "metric": "library.forms.openMs.p50",
+      "candidate": 241.404,
+      "baseline": 219.099,
+      "playwright": 231.29,
+      "pass": false
+    },
+    {
+      "metric": "library.forms.openMs.p95",
+      "candidate": 957.29,
+      "baseline": 863.414,
+      "playwright": 870.39,
+      "pass": false
+    },
+    {
+      "metric": "library.forms.actionMs.p50",
+      "candidate": 7.5,
+      "baseline": 9.848,
+      "playwright": 23.861,
+      "pass": true
+    },
+    {
+      "metric": "library.forms.actionMs.p95",
+      "candidate": 21.937,
+      "baseline": 23.415,
+      "playwright": 32.019,
+      "pass": true
+    },
+    {
+      "metric": "library.forms.totalMs.p50",
+      "candidate": 249.685,
+      "baseline": 229.5,
+      "playwright": 255.916,
+      "pass": false
+    },
+    {
+      "metric": "library.forms.totalMs.p95",
+      "candidate": 964.945,
+      "baseline": 872.748,
+      "playwright": 894.47,
+      "pass": false
+    },
+    {
+      "metric": "library.forms.openMs.paired",
+      "pairs": 16,
+      "fasterThan52": 5,
+      "fasterThanPlaywright": 6,
+      "pass": false
+    },
+    {
+      "metric": "library.forms.actionMs.paired",
+      "pairs": 16,
+      "fasterThan52": 15,
+      "fasterThanPlaywright": 16,
+      "pass": true
+    },
+    {
+      "metric": "library.forms.totalMs.paired",
+      "pairs": 16,
+      "fasterThan52": 8,
+      "fasterThanPlaywright": 9,
+      "pass": false
+    },
+    {
+      "metric": "library.Selenium.openMs.p50",
+      "candidate": 76.993,
+      "baseline": 74.81,
+      "playwright": 81.498,
+      "pass": false
+    },
+    {
+      "metric": "library.Selenium.openMs.p95",
+      "candidate": 180.325,
+      "baseline": 176.528,
+      "playwright": 204.582,
+      "pass": false
+    },
+    {
+      "metric": "library.Selenium.actionMs.p50",
+      "candidate": 14.724,
+      "baseline": 21.953,
+      "playwright": 27.899,
+      "pass": true
+    },
+    {
+      "metric": "library.Selenium.actionMs.p95",
+      "candidate": 21.937,
+      "baseline": 23.415,
+      "playwright": 32.019,
+      "pass": true
+    },
+    {
+      "metric": "library.Selenium.totalMs.p50",
+      "candidate": 90.742,
+      "baseline": 94.459,
+      "playwright": 103.97,
+      "pass": true
+    },
+    {
+      "metric": "library.Selenium.totalMs.p95",
+      "candidate": 189.857,
+      "baseline": 188.884,
+      "playwright": 229.656,
+      "pass": false
+    },
+    {
+      "metric": "library.Selenium.openMs.paired",
+      "pairs": 8,
+      "fasterThan52": 4,
+      "fasterThanPlaywright": 5,
+      "pass": false
+    },
+    {
+      "metric": "library.Selenium.actionMs.paired",
+      "pairs": 8,
+      "fasterThan52": 7,
+      "fasterThanPlaywright": 8,
+      "pass": true
+    },
+    {
+      "metric": "library.Selenium.totalMs.paired",
+      "pairs": 8,
+      "fasterThan52": 7,
+      "fasterThanPlaywright": 8,
+      "pass": true
+    },
+    {
+      "metric": "library.HTTPBin.openMs.p50",
+      "candidate": 313.682,
+      "baseline": 273.301,
+      "playwright": 272.707,
+      "pass": false
+    },
+    {
+      "metric": "library.HTTPBin.openMs.p95",
+      "candidate": 957.29,
+      "baseline": 863.414,
+      "playwright": 870.39,
+      "pass": false
+    },
+    {
+      "metric": "library.HTTPBin.actionMs.p50",
+      "candidate": 7.198,
+      "baseline": 9.285,
+      "playwright": 23.482,
+      "pass": true
+    },
+    {
+      "metric": "library.HTTPBin.actionMs.p95",
+      "candidate": 8.139,
+      "baseline": 10.357,
+      "playwright": 25.177,
+      "pass": true
+    },
+    {
+      "metric": "library.HTTPBin.totalMs.p50",
+      "candidate": 320.878,
+      "baseline": 282.579,
+      "playwright": 296.084,
+      "pass": false
+    },
+    {
+      "metric": "library.HTTPBin.totalMs.p95",
+      "candidate": 964.945,
+      "baseline": 872.748,
+      "playwright": 894.47,
+      "pass": false
+    },
+    {
+      "metric": "library.HTTPBin.openMs.paired",
+      "pairs": 8,
+      "fasterThan52": 1,
+      "fasterThanPlaywright": 1,
+      "pass": false
+    },
+    {
+      "metric": "library.HTTPBin.actionMs.paired",
+      "pairs": 8,
+      "fasterThan52": 8,
+      "fasterThanPlaywright": 8,
+      "pass": true
+    },
+    {
+      "metric": "library.HTTPBin.totalMs.paired",
+      "pairs": 8,
+      "fasterThan52": 1,
+      "fasterThanPlaywright": 1,
+      "pass": false
+    },
+    {
+      "metric": "action.upload.openMs.p50",
+      "candidate": 347.955,
+      "baseline": 306.409,
+      "playwright": 298.672,
+      "pass": false
+    },
+    {
+      "metric": "action.upload.openMs.p95",
+      "candidate": 543.533,
+      "baseline": 1787.751,
+      "playwright": 489.248,
+      "pass": false
+    },
+    {
+      "metric": "action.upload.actionMs.p50",
+      "candidate": 6.723,
+      "baseline": 37.362,
+      "playwright": 18.787,
+      "pass": true
+    },
+    {
+      "metric": "action.upload.actionMs.p95",
+      "candidate": 152.039,
+      "baseline": 114.31,
+      "playwright": 38.591,
+      "pass": false
+    },
+    {
+      "metric": "action.dialog.openMs.p50",
+      "candidate": 4587.515,
+      "baseline": 3864.056,
+      "playwright": 3158.058,
+      "pass": false
+    },
+    {
+      "metric": "action.dialog.openMs.p95",
+      "candidate": 12266.886,
+      "baseline": 11376.693,
+      "playwright": 14036.413,
+      "pass": false
+    },
+    {
+      "metric": "action.dialog.actionMs.p50",
+      "candidate": 62.918,
+      "baseline": 103.716,
+      "playwright": 63.319,
+      "pass": true
+    },
+    {
+      "metric": "action.dialog.actionMs.p95",
+      "candidate": 117.583,
+      "baseline": 111.076,
+      "playwright": 70.839,
+      "pass": false
+    },
+    {
+      "metric": "action.pdf.openMs.p50",
+      "candidate": 1937.689,
+      "baseline": 1943.479,
+      "playwright": 1739.62,
+      "pass": false
+    },
+    {
+      "metric": "action.pdf.openMs.p95",
+      "candidate": 3461.122,
+      "baseline": 2152.211,
+      "playwright": 2341.583,
+      "pass": false
+    },
+    {
+      "metric": "action.pdf.actionMs.p50",
+      "candidate": 50.471,
+      "baseline": 49.925,
+      "playwright": 277.258,
+      "pass": false
+    },
+    {
+      "metric": "action.pdf.actionMs.p95",
+      "candidate": 286.374,
+      "baseline": 55.889,
+      "playwright": 434.563,
+      "pass": false
+    },
+    {
+      "metric": "action.matched-pdf.openMs.p50",
+      "candidate": 1882.157,
+      "baseline": 1890.61,
+      "playwright": 1899.38,
+      "pass": true
+    },
+    {
+      "metric": "action.matched-pdf.openMs.p95",
+      "candidate": 3832.236,
+      "baseline": 4029.738,
+      "playwright": 2155.212,
+      "pass": false
+    },
+    {
+      "metric": "action.matched-pdf.actionMs.p50",
+      "candidate": 180.128,
+      "baseline": 257.652,
+      "playwright": 257.529,
+      "pass": true
+    },
+    {
+      "metric": "action.matched-pdf.actionMs.p95",
+      "candidate": 585.19,
+      "baseline": 784.651,
+      "playwright": 322.462,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.queueMs.p50",
+      "candidate": 342.15,
+      "baseline": 1144.556,
+      "playwright": 351.308,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.cold.queueMs.p95",
+      "candidate": 1130.654,
+      "baseline": 2362.749,
+      "playwright": 1103.58,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.processingMs.p50",
+      "candidate": 1016.414,
+      "baseline": 2317.63,
+      "playwright": 1012.018,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.processingMs.p95",
+      "candidate": 5577.973,
+      "baseline": 2423.366,
+      "playwright": 2613.013,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.elapsedMs.p50",
+      "candidate": 1358.564,
+      "baseline": 2783.048,
+      "playwright": 1363.327,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.cold.elapsedMs.p95",
+      "candidate": 6708.626,
+      "baseline": 4786.115,
+      "playwright": 3716.593,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.acquireMs.p50",
+      "candidate": 63.861,
+      "baseline": 64.035,
+      "playwright": 62.591,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.acquireMs.p95",
+      "candidate": 131.296,
+      "baseline": 129.112,
+      "playwright": 131.615,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.openMs.p50",
+      "candidate": 864.946,
+      "baseline": 2086.226,
+      "playwright": 858.677,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.openMs.p95",
+      "candidate": 5567.891,
+      "baseline": 2412.431,
+      "playwright": 2592.925,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.readMs.p50",
+      "candidate": 25.784,
+      "baseline": 19.077,
+      "playwright": 22.627,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.readMs.p95",
+      "candidate": 76.194,
+      "baseline": 51.878,
+      "playwright": 36.299,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.fillMs.p50",
+      "candidate": 122.32,
+      "baseline": 123.598,
+      "playwright": 120.341,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.fillMs.p95",
+      "candidate": 132.242,
+      "baseline": 132.313,
+      "playwright": 127.046,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.firstVerifiedMs.p50",
+      "candidate": 674.722,
+      "baseline": 2281.005,
+      "playwright": 693.355,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.cold.firstVerifiedMs.p95",
+      "candidate": 674.722,
+      "baseline": 2281.005,
+      "playwright": 693.355,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.cold.allSettledMs.p50",
+      "candidate": 6708.626,
+      "baseline": 4786.115,
+      "playwright": 3716.593,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.allSettledMs.p95",
+      "candidate": 6708.626,
+      "baseline": 4786.115,
+      "playwright": 3716.593,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.peakMiB.p50",
+      "candidate": 548.656,
+      "baseline": 715,
+      "playwright": 484.75,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.peakMiB.p95",
+      "candidate": 548.656,
+      "baseline": 715,
+      "playwright": 484.75,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.jobsPerSec",
+      "candidate": 0.596,
+      "baseline": 0.836,
+      "playwright": 1.076,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.totalTokens",
+      "candidate": 68,
+      "baseline": 68,
+      "playwright": 14,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.cold.totalCompactTokens",
+      "candidate": 30,
+      "baseline": 30,
+      "playwright": 30,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.warm.queueMs.p50",
+      "candidate": 174.348,
+      "baseline": 178.092,
+      "playwright": 203.165,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.queueMs.p95",
+      "candidate": 1300.585,
+      "baseline": 2676.989,
+      "playwright": 1324.779,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.processingMs.p50",
+      "candidate": 926.602,
+      "baseline": 937.325,
+      "playwright": 953.765,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.processingMs.p95",
+      "candidate": 2603.478,
+      "baseline": 4339.066,
+      "playwright": 3598.538,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.elapsedMs.p50",
+      "candidate": 1319.774,
+      "baseline": 1399.422,
+      "playwright": 1376.423,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.elapsedMs.p95",
+      "candidate": 3081.714,
+      "baseline": 4339.11,
+      "playwright": 4459.922,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.acquireMs.p50",
+      "candidate": 2.76,
+      "baseline": 2.624,
+      "playwright": 2.619,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.warm.acquireMs.p95",
+      "candidate": 6.574,
+      "baseline": 5.093,
+      "playwright": 5.091,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.warm.openMs.p50",
+      "candidate": 852.933,
+      "baseline": 858.093,
+      "playwright": 854.121,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.openMs.p95",
+      "candidate": 2588.532,
+      "baseline": 4329.532,
+      "playwright": 3577.108,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.readMs.p50",
+      "candidate": 7.6,
+      "baseline": 10.45,
+      "playwright": 20.595,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.readMs.p95",
+      "candidate": 28.055,
+      "baseline": 40.154,
+      "playwright": 56.53,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.fillMs.p50",
+      "candidate": 112.714,
+      "baseline": 113.326,
+      "playwright": 113.769,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.fillMs.p95",
+      "candidate": 118.798,
+      "baseline": 115.639,
+      "playwright": 133.056,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.warm.firstVerifiedMs.p50",
+      "candidate": 917.422,
+      "baseline": 909.984,
+      "playwright": 895.402,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.warm.firstVerifiedMs.p95",
+      "candidate": 974.129,
+      "baseline": 2676.966,
+      "playwright": 986.816,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.allSettledMs.p50",
+      "candidate": 2813.213,
+      "baseline": 3497.68,
+      "playwright": 3225.632,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.allSettledMs.p95",
+      "candidate": 3912.948,
+      "baseline": 5667.042,
+      "playwright": 4483.016,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.peakMiB.p50",
+      "candidate": 510.391,
+      "baseline": 556.359,
+      "playwright": 491.039,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.warm.peakMiB.p95",
+      "candidate": 516.953,
+      "baseline": 601.844,
+      "playwright": 509.906,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.warm.jobsPerSec",
+      "candidate": 1.382,
+      "baseline": 1.046,
+      "playwright": 1.194,
+      "pass": true
+    },
+    {
+      "metric": "queue.1.warm.totalTokens",
+      "candidate": 408,
+      "baseline": 408,
+      "playwright": 84,
+      "pass": false
+    },
+    {
+      "metric": "queue.1.warm.totalCompactTokens",
+      "candidate": 180,
+      "baseline": 180,
+      "playwright": 180,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.queueMs.p50",
+      "candidate": 357.499,
+      "baseline": 521.292,
+      "playwright": 310.32,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.queueMs.p95",
+      "candidate": 1091.323,
+      "baseline": 1072.352,
+      "playwright": 1044.853,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.processingMs.p50",
+      "candidate": 1067.933,
+      "baseline": 1102.479,
+      "playwright": 971.629,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.processingMs.p95",
+      "candidate": 2434.563,
+      "baseline": 2578.428,
+      "playwright": 3396.74,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.cold.elapsedMs.p50",
+      "candidate": 1425.431,
+      "baseline": 1623.771,
+      "playwright": 1281.949,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.elapsedMs.p95",
+      "candidate": 3525.886,
+      "baseline": 3650.78,
+      "playwright": 4441.593,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.cold.acquireMs.p50",
+      "candidate": 65.081,
+      "baseline": 61.928,
+      "playwright": 49.919,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.acquireMs.p95",
+      "candidate": 131.067,
+      "baseline": 123.259,
+      "playwright": 103.181,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.openMs.p50",
+      "candidate": 917.502,
+      "baseline": 944.408,
+      "playwright": 830.041,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.openMs.p95",
+      "candidate": 2419.995,
+      "baseline": 2567.661,
+      "playwright": 3375.925,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.cold.readMs.p50",
+      "candidate": 23.434,
+      "baseline": 16.278,
+      "playwright": 22.625,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.readMs.p95",
+      "candidate": 87.376,
+      "baseline": 45.79,
+      "playwright": 36.463,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.fillMs.p50",
+      "candidate": 125.435,
+      "baseline": 123.34,
+      "playwright": 120.738,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.fillMs.p95",
+      "candidate": 136.689,
+      "baseline": 135.11,
+      "playwright": 126.524,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.firstVerifiedMs.p50",
+      "candidate": 706.795,
+      "baseline": 1034.528,
+      "playwright": 613.313,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.firstVerifiedMs.p95",
+      "candidate": 706.795,
+      "baseline": 1034.528,
+      "playwright": 613.313,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.allSettledMs.p50",
+      "candidate": 3525.886,
+      "baseline": 3650.78,
+      "playwright": 4441.593,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.cold.allSettledMs.p95",
+      "candidate": 3525.886,
+      "baseline": 3650.78,
+      "playwright": 4441.593,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.cold.peakMiB.p50",
+      "candidate": 542.531,
+      "baseline": 711.516,
+      "playwright": 501.547,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.peakMiB.p95",
+      "candidate": 542.531,
+      "baseline": 711.516,
+      "playwright": 501.547,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.jobsPerSec",
+      "candidate": 1.134,
+      "baseline": 1.096,
+      "playwright": 0.901,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.cold.totalTokens",
+      "candidate": 68,
+      "baseline": 68,
+      "playwright": 14,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.cold.totalCompactTokens",
+      "candidate": 30,
+      "baseline": 30,
+      "playwright": 30,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.queueMs.p50",
+      "candidate": 170.998,
+      "baseline": 177.961,
+      "playwright": 189.067,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.queueMs.p95",
+      "candidate": 1322.089,
+      "baseline": 1291.636,
+      "playwright": 1405.918,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.processingMs.p50",
+      "candidate": 921.877,
+      "baseline": 919.851,
+      "playwright": 948.52,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.processingMs.p95",
+      "candidate": 2429.522,
+      "baseline": 2490.971,
+      "playwright": 6578.341,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.elapsedMs.p50",
+      "candidate": 1306.359,
+      "baseline": 1287.025,
+      "playwright": 1398.347,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.elapsedMs.p95",
+      "candidate": 3139.124,
+      "baseline": 3078.679,
+      "playwright": 8498.63,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.acquireMs.p50",
+      "candidate": 2.658,
+      "baseline": 2.661,
+      "playwright": 3.258,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.acquireMs.p95",
+      "candidate": 5.501,
+      "baseline": 5.003,
+      "playwright": 5.502,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.openMs.p50",
+      "candidate": 875.223,
+      "baseline": 814.451,
+      "playwright": 872.187,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.openMs.p95",
+      "candidate": 2416.906,
+      "baseline": 2477.952,
+      "playwright": 6536.134,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.readMs.p50",
+      "candidate": 9.767,
+      "baseline": 12.654,
+      "playwright": 19.23,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.readMs.p95",
+      "candidate": 24.99,
+      "baseline": 38.842,
+      "playwright": 36.821,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.fillMs.p50",
+      "candidate": 111.926,
+      "baseline": 112.045,
+      "playwright": 112.497,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.fillMs.p95",
+      "candidate": 113.205,
+      "baseline": 114.317,
+      "playwright": 113.808,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.firstVerifiedMs.p50",
+      "candidate": 888.951,
+      "baseline": 896.373,
+      "playwright": 917.754,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.firstVerifiedMs.p95",
+      "candidate": 1250.092,
+      "baseline": 925.43,
+      "playwright": 1000.672,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.allSettledMs.p50",
+      "candidate": 2811.968,
+      "baseline": 2715.93,
+      "playwright": 3014.923,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.allSettledMs.p95",
+      "candidate": 3288.481,
+      "baseline": 4357.674,
+      "playwright": 9099.06,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.peakMiB.p50",
+      "candidate": 529.672,
+      "baseline": 603.665,
+      "playwright": 511.032,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.peakMiB.p95",
+      "candidate": 553.875,
+      "baseline": 709.781,
+      "playwright": 528.438,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.jobsPerSec",
+      "candidate": 1.41,
+      "baseline": 1.355,
+      "playwright": 1.021,
+      "pass": true
+    },
+    {
+      "metric": "queue.2.warm.totalTokens",
+      "candidate": 408,
+      "baseline": 408,
+      "playwright": 84,
+      "pass": false
+    },
+    {
+      "metric": "queue.2.warm.totalCompactTokens",
+      "candidate": 180,
+      "baseline": 180,
+      "playwright": 180,
+      "pass": false
+    },
+    {
+      "metric": "local.acquire.p50",
+      "candidate": 1.562,
+      "baseline": 1.599,
+      "playwright": 1.507,
+      "pass": false
+    },
+    {
+      "metric": "local.acquire.p95",
+      "candidate": 1.906,
+      "baseline": 1.814,
+      "playwright": 1.869,
+      "pass": false
+    },
+    {
+      "metric": "local.open.p50",
+      "candidate": 59.706,
+      "baseline": 59.554,
+      "playwright": 58.692,
+      "pass": false
+    },
+    {
+      "metric": "local.open.p95",
+      "candidate": 67.657,
+      "baseline": 70.277,
+      "playwright": 68.873,
+      "pass": true
+    },
+    {
+      "metric": "local.read.p50",
+      "candidate": 17.246,
+      "baseline": 24.74,
+      "playwright": 24.317,
+      "pass": true
+    },
+    {
+      "metric": "local.read.p95",
+      "candidate": 18.86,
+      "baseline": 26.07,
+      "playwright": 25.878,
+      "pass": true
+    },
+    {
+      "metric": "local.fill.p50",
+      "candidate": 5.17,
+      "baseline": 6.52,
+      "playwright": 10.124,
+      "pass": true
+    },
+    {
+      "metric": "local.fill.p95",
+      "candidate": 6.697,
+      "baseline": 7.968,
+      "playwright": 11.416,
+      "pass": true
+    },
+    {
+      "metric": "local.upload.p50",
+      "candidate": 3.183,
+      "baseline": 17.9,
+      "playwright": 2.179,
+      "pass": false
+    },
+    {
+      "metric": "local.upload.p95",
+      "candidate": 4.76,
+      "baseline": 19.661,
+      "playwright": 3.425,
+      "pass": false
+    },
+    {
+      "metric": "local.prompt.p50",
+      "candidate": 55.175,
+      "baseline": 63.385,
+      "playwright": 27.24,
+      "pass": false
+    },
+    {
+      "metric": "local.prompt.p95",
+      "candidate": 58.502,
+      "baseline": 68.202,
+      "playwright": 38.425,
+      "pass": false
+    },
+    {
+      "metric": "local.pdf.p50",
+      "candidate": 9.57,
+      "baseline": 10.002,
+      "playwright": 8.761,
+      "pass": false
+    },
+    {
+      "metric": "local.pdf.p95",
+      "candidate": 11.546,
+      "baseline": 11.654,
+      "playwright": 9.829,
+      "pass": false
+    },
+    {
+      "metric": "local.follow.p50",
+      "candidate": 34.749,
+      "baseline": 34.334,
+      "playwright": 33.36,
+      "pass": false
+    },
+    {
+      "metric": "local.follow.p95",
+      "candidate": 47.601,
+      "baseline": 48.34,
+      "playwright": 35.579,
+      "pass": false
+    },
+    {
+      "metric": "local.close.p50",
+      "candidate": 2.183,
+      "baseline": 2.231,
+      "playwright": 2.104,
+      "pass": false
+    },
+    {
+      "metric": "local.close.p95",
+      "candidate": 2.672,
+      "baseline": 3.136,
+      "playwright": 2.864,
+      "pass": true
+    },
+    {
+      "metric": "local.total.p50",
+      "candidate": 189.081,
+      "baseline": 220.836,
+      "playwright": 168.684,
+      "pass": false
+    },
+    {
+      "metric": "local.total.p95",
+      "candidate": 203.055,
+      "baseline": 240.105,
+      "playwright": 186.563,
+      "pass": false
+    },
+    {
+      "metric": "start.cold.p50",
+      "candidate": 182.753,
+      "baseline": 192.114,
+      "playwright": 194.043,
+      "pass": true
+    },
+    {
+      "metric": "start.cold.p95",
+      "candidate": 200.621,
+      "baseline": 210.033,
+      "playwright": 233.122,
+      "pass": true
+    },
+    {
+      "metric": "start.warm.p50",
+      "candidate": 76.137,
+      "baseline": 83.181,
+      "playwright": 82.837,
+      "pass": true
+    },
+    {
+      "metric": "start.warm.p95",
+      "candidate": 109.473,
+      "baseline": 89.798,
+      "playwright": 91.197,
+      "pass": false
+    },
+    {
+      "metric": "start.reserved.p50",
+      "candidate": 19.727,
+      "baseline": 29.093,
+      "playwright": 28.091,
+      "pass": true
+    },
+    {
+      "metric": "start.reserved.p95",
+      "candidate": 25.435,
+      "baseline": 30.692,
+      "playwright": 32.172,
+      "pass": true
+    },
+    {
+      "metric": "start.idleMiB.p50",
+      "candidate": 186.4,
+      "baseline": 191,
+      "playwright": 190.9,
+      "pass": true
+    },
+    {
+      "metric": "start.idleMiB.p95",
+      "candidate": 186.5,
+      "baseline": 191.3,
+      "playwright": 191.5,
+      "pass": true
+    },
+    {
+      "metric": "start.reservedMiB.p50",
+      "candidate": 262.7,
+      "baseline": 267.2,
+      "playwright": 267.2,
+      "pass": true
+    },
+    {
+      "metric": "start.reservedMiB.p95",
+      "candidate": 262.8,
+      "baseline": 267.6,
+      "playwright": 267.7,
+      "pass": true
+    }
+  ]
+}

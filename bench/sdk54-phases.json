@@ -1,0 +1,204 @@
+{
+  "date": "2026-12-26T09:27:56.752Z",
+  "node": "v22.17.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "browser": "161.0.8219.4",
+  "candidate": "5.4.0",
+  "tokenAccounting": "exact",
+  "playwright": "1.66.1",
+  "rows": [
+    {
+      "round": 0,
+      "op": "upload",
+      "Page.createIsolatedWorld": 1.742,
+      "Runtime.evaluate": 0.829,
+      "Runtime.callFunctionOn": 2.6,
+      "Runtime.releaseObject": 0.656,
+      "total": 83.983
+    },
+    {
+      "round": 0,
+      "op": "dialog",
+      "Page.createIsolatedWorld": 4.998,
+      "Runtime.evaluate": 13.565,
+      "Runtime.addBinding": 12.977,
+      "Runtime.callFunctionOn": 3.788,
+      "lookup": 25.575,
+      "ownerFrame": 11.593,
+      "click": 43.353,
+      "Runtime.removeBinding": 1.59,
+      "Runtime.releaseObject": 0.47,
+      "total": 87.901
+    },
+    {
+      "round": 0,
+      "op": "pdf",
+      "Page.printToPDF": 44.724,
+      "IO.read": 2.954,
+      "IO.close": 0.532,
+      "total": 51.878,
+      "bytes": 189866
+    },
+    {
+      "round": 1,
+      "op": "dialog",
+      "Page.createIsolatedWorld": 2.363,
+      "Runtime.evaluate": 8.64,
+      "Runtime.addBinding": 8.562,
+      "Runtime.callFunctionOn": 2.225,
+      "lookup": 16.09,
+      "ownerFrame": 8.536,
+      "click": 21.158,
+      "Runtime.removeBinding": 0.745,
+      "Runtime.releaseObject": 0.354,
+      "total": 48.015
+    },
+    {
+      "round": 1,
+      "op": "pdf",
+      "Page.printToPDF": 33.014,
+      "IO.read": 2.151,
+      "IO.close": 0.349,
+      "total": 37.37,
+      "bytes": 189866
+    },
+    {
+      "round": 1,
+      "op": "upload",
+      "Page.createIsolatedWorld": 1.525,
+      "Runtime.evaluate": 0.655,
+      "Runtime.callFunctionOn": 1.813,
+      "Runtime.releaseObject": 0.429,
+      "total": 5.402
+    },
+    {
+      "round": 2,
+      "op": "pdf",
+      "Page.printToPDF": 44.987,
+      "IO.read": 2.702,
+      "IO.close": 0.363,
+      "total": 50.155,
+      "bytes": 189866
+    },
+    {
+      "round": 2,
+      "op": "upload",
+      "Page.createIsolatedWorld": 1.754,
+      "Runtime.evaluate": 0.578,
+      "Runtime.callFunctionOn": 1.62,
+      "Runtime.releaseObject": 0.473,
+      "total": 4.955
+    },
+    {
+      "round": 2,
+      "op": "dialog",
+      "Page.createIsolatedWorld": 3.359,
+      "Runtime.evaluate": 10.727,
+      "Runtime.addBinding": 10.669,
+      "Runtime.callFunctionOn": 2.404,
+      "lookup": 20.244,
+      "ownerFrame": 10.858,
+      "click": 16.532,
+      "Runtime.removeBinding": 0.739,
+      "Runtime.releaseObject": 0.368,
+      "total": 58.044
+    },
+    {
+      "round": 3,
+      "op": "upload",
+      "Page.createIsolatedWorld": 1.446,
+      "Runtime.evaluate": 0.759,
+      "Runtime.callFunctionOn": 1.836,
+      "Runtime.releaseObject": 0.851,
+      "total": 6.116
+    },
+    {
+      "round": 3,
+      "op": "dialog",
+      "Page.createIsolatedWorld": 3.408,
+      "Runtime.evaluate": 10.19,
+      "Runtime.addBinding": 10.109,
+      "Runtime.callFunctionOn": 2.721,
+      "lookup": 18.803,
+      "ownerFrame": 9.183,
+      "click": 19.374,
+      "Runtime.removeBinding": 0.65,
+      "Runtime.releaseObject": 0.319,
+      "total": 49.602
+    },
+    {
+      "round": 3,
+      "op": "pdf",
+      "Page.printToPDF": 44.542,
+      "IO.read": 3.408,
+      "IO.close": 0.314,
+      "total": 50.282,
+      "bytes": 189866
+    },
+    {
+      "round": 4,
+      "op": "dialog",
+      "Page.createIsolatedWorld": 3.704,
+      "Runtime.evaluate": 11.188,
+      "Runtime.addBinding": 10.981,
+      "Runtime.callFunctionOn": 2.461,
+      "lookup": 19.948,
+      "ownerFrame": 8.904,
+      "click": 40.426,
+      "Runtime.removeBinding": 0.813,
+      "Runtime.releaseObject": 0.334,
+      "total": 71.781
+    },
+    {
+      "round": 4,
+      "op": "pdf",
+      "Page.printToPDF": 46.704,
+      "IO.read": 1.984,
+      "IO.close": 0.321,
+      "total": 50.962,
+      "bytes": 189866
+    },
+    {
+      "round": 4,
+      "op": "upload",
+      "Page.createIsolatedWorld": 1.097,
+      "Runtime.evaluate": 1.044,
+      "Runtime.callFunctionOn": 2.182,
+      "Runtime.releaseObject": 0.497,
+      "total": 5.566
+    },
+    {
+      "round": 5,
+      "op": "pdf",
+      "Page.printToPDF": 38.71,
+      "IO.read": 2.311,
+      "IO.close": 0.373,
+      "total": 43.234,
+      "bytes": 189866
+    },
+    {
+      "round": 5,
+      "op": "upload",
+      "Page.createIsolatedWorld": 2.903,
+      "Runtime.evaluate": 2.835,
+      "Runtime.callFunctionOn": 2.543,
+      "Runtime.releaseObject": 0.731,
+      "total": 9.696
+    },
+    {
+      "round": 5,
+      "op": "dialog",
+      "Page.createIsolatedWorld": 8.204,
+      "Runtime.evaluate": 8.906,
+      "Runtime.addBinding": 6.425,
+      "Runtime.callFunctionOn": 2.371,
+      "lookup": 22.83,
+      "ownerFrame": 9.256,
+      "click": 25.833,
+      "Runtime.removeBinding": 0.649,
+      "Runtime.releaseObject": 0.349,
+      "total": 60.122
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 
 **Run a browser workflow from Python and get a verified result for each step.**
 
-Use the client to extract a page title, prepare a form or follow a queued job after the caller disconnects. Webpilot 5 keeps the existing service API and adds a direct client for the optional Rust worker.
+Webpilot 5.4 lets your Python app prepare a form, extract page data or follow a queued job after the caller disconnects. Send steps to your own browser service or run the optional Rust worker locally.
 
 [Source](https://github.com/luckysolanki902/webpilot) · [Service guide](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md) · [Durable jobs](https://github.com/luckysolanki902/webpilot/blob/main/docs/backend.md) · [Security](https://github.com/luckysolanki902/webpilot/blob/main/SECURITY.md)
 
@@ -21,23 +21,34 @@ The Python package requires Python 3.10+ and uses the standard library. The port
 ## Install
 
 ```sh
-python -m pip install 'webpilot-cli-client>=5.3,<6'
+python -m pip install 'webpilot-cli-client>=5.4,<6'
 ```
 
 ## How the browser engine performed
 
-Four requests shared two browser slots. Each run covered 24 warm jobs per client with a new context per job. Direct Playwright completed more jobs per second and had lower p95 user latency in both runs.
+These measurements cover the browser engine. Budget separately for Python transport, account restoration and model calls.
 
-| Per user, median / p95 (ms) | Webpilot 5.3 | Playwright 1.66.1 |
+Four jobs shared two browser slots. Each client verified all 24 warm jobs per run, with a fresh context for every job. Times include queue wait and processing.
+
+| Per user, median / p95 (ms) | Webpilot 5.4 | Playwright 1.66.1 |
 |---|---:|---:|
-| Total latency · run 1 | 1,479 / 6,136 | 1,446 / 3,311 |
-| Total latency · run 2 | 1,321 / 4,400 | 1,324 / 4,178 |
+| Total latency · run 1 | 1,320 / 3,082 | 1,376 / 4,460 |
+| Total latency · run 2 | 1,306 / 3,139 | 1,398 / 8,499 |
 
-Webpilot had a lower median queue wait in both runs. Peak sampled memory reached 481 MiB for Webpilot and 504 MiB for Playwright. All 112 jobs across these two clients passed verification, including cold starts. Allow additional time for Python transport, restoring accounts and calling a model.
+Webpilot had lower median queue wait and processing time in both [the first run](https://github.com/luckysolanki902/webpilot/blob/main/bench/sdk54-public.json) and [the repeat](https://github.com/luckysolanki902/webpilot/blob/main/bench/sdk54-repeat.json). Peak sampled memory across warm jobs reached 554 MiB for Webpilot and 528 MiB for Playwright.
 
 ### Browser libraries and agent tools
 
-The Node SDK opened and filled a form in 259.43 ms at the median across 16 warm trials. Direct Playwright took 241.02 ms and Puppeteer took 322.34 ms. In a separate agent test, Webpilot MCP and Agent Browser each verified eight of eight form visits. Median latency was 447 ms and 498 ms respectively. Their p95 times were 1,601 ms and 1,083 ms.
+| Median time (ms) | Webpilot 5.4 | Playwright 1.66.1 | Puppeteer 26.3.0 |
+|---|---:|---:|---:|
+| First fill · immediate | 28.75 | 45.37 | — |
+| First fill · default | 133.63 | 146.79 | — |
+| Warm fill · immediate | 7.50 | 23.86 | 92.66 |
+| Warm open and fill | 249.69 | 255.92 | 411.23 |
+
+The Node SDK checks the fields again after 100 ms [by default](https://github.com/luckysolanki902/webpilot/blob/main/bench/sdk54-default.json). Immediate mode reads the values back without that wait. Fill times exclude page load. On Selenium and HTTPBin, 5 of 12 [immediate first fills](https://github.com/luckysolanki902/webpilot/blob/main/bench/sdk54-first.json) finished under 25 ms in fresh processes, compared with all 16 [warm fills](https://github.com/luckysolanki902/webpilot/blob/main/bench/sdk54-libraries.json). All passed a separate field check. Puppeteer participated only in warm trials.
+
+In a [separate agent test](https://github.com/luckysolanki902/webpilot/blob/main/bench/sdk54-agent.json), Webpilot MCP and Agent Browser each verified eight of eight form visits. Agent Browser finished sooner at the median (418 vs 437 ms). Webpilot returned fewer visible tokens (170.5 vs 279.5 at the median). These counts exclude prompts and model calls.
 
 [Explore all three comparisons](https://webpilot.luckysolanki.com/benchmarks/) · [Check the samples and methodology](https://github.com/luckysolanki902/webpilot/blob/main/docs/benchmarks.md)
 
@@ -46,7 +57,7 @@ The Node SDK opened and filled a form in 259.43 ms at the median across 16 warm 
 On a machine with Node.js 22.13+ or 24, install Webpilot and the matching headless Chromium build. The service requires a provisioned browser even though the local CLI can download it on first use. These commands start a loopback service with a randomly generated token and allow one HTTPS host. Use a POSIX shell and keep it open for the Python command.
 
 ```sh
-npm install webpilot-cli@5
+npm install webpilot-cli@5.4
 npx wpilot install
 export WEBPILOT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 export WEBPILOT_TENANTS="$(node -p 'JSON.stringify([{token:process.env.WEBPILOT_TOKEN,hosts:["example.org"],capacity:2}])')"

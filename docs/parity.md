@@ -1,4 +1,4 @@
-For the current comparison, see [Webpilot 5.2 browser capabilities](browser52.md).
+For the current comparison, see [Webpilot browser capabilities](browser52.md).
 
 # Webpilot 2.0 Playwright coverage and outcome accuracy
 

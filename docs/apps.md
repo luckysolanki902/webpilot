@@ -8,7 +8,7 @@ Node 22.13+ or 24 and ESM are required. The package root now imports the SDK wit
 npm install webpilot-cli@5
 ```
 
-In Webpilot 5.3 the Node SDK downloads matching Chromium on the first launch if it is missing. For a fixed browser environment, run `npx wpilot install --browser chromium` during provisioning and use `Webpilot.launch({ autoInstall: false })` in your app. Check a provisioned browser with `npx wpilot doctor`.
+The Node SDK downloads matching Chromium on the first launch if it is missing. For a fixed browser environment, run `npx wpilot install --browser chromium` during provisioning and use `Webpilot.launch({ autoInstall: false })` in your app. Check a provisioned browser with `npx wpilot doctor`.
 
 For hosting, start with [a separate networkless worker per tenant](../deploy/README.md). The SDK below is for trusted code.
 
@@ -40,6 +40,34 @@ The helper uses the same planner as `fill_form` with `fast: true`. The first arg
 Omit `stableMs` for the usual 100 ms stability window. Set it to zero only when synchronous readback is sufficient. The native path waits for explicit busy states to clear and checks all values and validity. A page can schedule a later reset without signaling that work is pending. Use an explicit receipt in that case. [Eligibility, failure and retry behavior](multitasking.md#native-text-input-in-31)
 
 The installer uses the bundled Playwright CLI. Headed sessions need full Chromium. Supply `--headed` to preinstall it. A custom `WP_CHROMIUM` or `executablePath` skips automatic downloads. Test the sandboxed service separately.
+
+### Measure your first form edit
+
+For an interactive app, time navigation and the first verified edit separately. This example uses the [Webpilot practice form](https://webpilot.luckysolanki.com/practice/) and checks a local draft without submitting it.
+
+```js
+import { Webpilot } from "webpilot-cli";
+
+const browser = await Webpilot.launch();
+try {
+  const start = performance.now();
+  await browser.open("https://webpilot.luckysolanki.com/practice/", { snapshot: false });
+  const opened = performance.now();
+  const result = await browser.fillNamed({ destination: "Kyoto", notes: "Window seat" });
+  const end = performance.now();
+  const history = JSON.parse((await browser.request({ op: "history" })).text);
+  console.log({
+    navigationMs: opened - start,
+    fillMs: end - opened,
+    fields: JSON.parse(result.text).fields,
+    receiptTokens: history.at(-1).tokens,
+  });
+} finally {
+  await browser.close();
+}
+```
+
+The example includes the default 100 ms stability window. Successful named edits of up to 32 fields can use exact, precomputed o200k_base counts for the complete standard receipt. The lookup contains no field values. The count is for the receipt alone and excludes prompts, tool definitions and transport. See the [first-use and warm measurements](benchmarks.md).
 
 ### Synchronous forms you own
 
@@ -139,7 +167,7 @@ Each tenant gets a separate browser process on demand. The service blocks servic
 
 - [React](../examples/Heading.tsx) calls a same-origin app route. Install React 18+ separately. The hook prevents duplicate in-flight dispatches and discards stale results. Client cancellation cannot roll back a dispatched job.
 - [Next.js](../examples/route.js), [Express](../examples/express.mjs) and [Fastify](../examples/fastify.mjs) use [a server-owned workflow](../examples/job.mjs). Supply your own session checks. The Next.js example uses a separate server bearer credential for testing. Replace it with session authorization before connecting the React component.
-- Install the [Python client](https://pypi.org/project/webpilot-cli-client/) with `python3 -m pip install 'webpilot-cli-client>=5.3,<6'`. Use the loopback service or optional Rust worker. [Run the example](../python/README.md#run-a-workflow).
+- Install the [Python client](https://pypi.org/project/webpilot-cli-client/) with `python3 -m pip install 'webpilot-cli-client>=5.4,<6'`. Use the loopback service or optional Rust worker. [Run the example](../python/README.md#run-a-workflow).
 - Webpilot emits OpenTelemetry spans named webpilot.OPERATION and a webpilot.operation.duration histogram in milliseconds. Register providers before importing Webpilot. Only operation and outcome labels are attached by this integration. Review application logs separately.
 
 ```python

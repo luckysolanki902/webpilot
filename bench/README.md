@@ -10,16 +10,15 @@ Use Node 22.13+ or 24. From the repository root, install the locked dependencies
 npm ci --ignore-scripts
 npm ci --prefix bench --ignore-scripts
 npm run build
-node bench/sdk53.mjs --check
-node bench/report31.mjs bench/sdk53-libraries.json
-node bench/agent54.mjs --check bench/agent53.json
-node bench/local53.mjs --check
-node bench/cold53.mjs --check
+node bench/verify54.mjs
 ```
 
-- [Library trials](sdk53-libraries.json) cover warm form edits and navigation with Webpilot, Playwright and Puppeteer. The independent DOM check runs 100 ms after the timer stops.
-- [Agent trials](agent53.json) cover opening, inspecting, filling and checking drafts through Webpilot MCP and Agent Browser. The timer includes tool calls. Reply tokens measure returned text only.
-- [Queued run 1](sdk53-public.json) and [run 2](sdk53-repeat.json) cover four arrivals sharing two browser slots. Use both runs to inspect variability in throughput, memory and user latency.
+- [First fill](sdk54-first.json) and [default stability](sdk54-default.json) use a new Node process and Chromium browser for every visit. The delayed field check runs separately from the timed SDK call.
+- [Library trials](sdk54-libraries.json) cover warm form edits and navigation with Webpilot, Playwright and Puppeteer. The independent DOM check runs 100 ms after the timer stops.
+- [Agent trials](sdk54-agent.json) cover opening, inspecting, filling and checking drafts through Webpilot MCP and Agent Browser. The timer includes tool calls. Reply tokens measure returned text only.
+- [Queued run 1](sdk54-public.json) and [run 2](sdk54-repeat.json) cover four arrivals sharing two browser slots. Use both runs to inspect variability in throughput, memory and user latency.
+
+The [recorded decision](sdk54-gate.json) retains all 283 performance checks, including 173 misses. Webpilot 5.4.0 shipped with a maintainer exception to the speed targets. The evidence check verifies that the result can be reproduced from the original attempts. It does not certify a performance win.
 
 The raw SDK files retain internal release controls for regression checks. The [technical archive](history/) preserves the original reports, [audit findings](history/audits.md) and [earlier reproduction procedures](history/reproduction.md).
 
