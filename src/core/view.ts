@@ -1,4 +1,6 @@
-import { getEncoding } from "js-tiktoken";
+import { createRequire } from "node:module";
+import type { getEncoding } from "js-tiktoken";
+const require = createRequire(import.meta.url);
 let encoder: ReturnType<typeof getEncoding> | undefined;
 export function count(s: string) {
   // Avoid quadratic BPE merges on pathological page output. UTF-8 byte
@@ -8,7 +10,9 @@ export function count(s: string) {
     /[\p{L}\p{M}]{256}|[^\s\p{L}\p{N}]{256}|\s{256}/u.test(s)
   )
     return Buffer.byteLength(s);
-  return (encoder ??= getEncoding("o200k_base")).encode(s, [], []).length;
+  return (encoder ??= (
+    require("js-tiktoken") as typeof import("js-tiktoken")
+  ).getEncoding("o200k_base")).encode(s, [], []).length;
 }
 export function clip(s: string, max: number) {
   if (count(s) <= max) return s;

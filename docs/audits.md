@@ -1,3 +1,28 @@
+# Webpilot 4.0 candidate review
+
+The local Node 22 suite passed 609 tests, including 439 unit tests. The installed Python wheel passed ten additional tests. Line coverage reached 87.42% overall and 97.35% in the backend. The backend has separate CI thresholds for lines, statements, functions and branches. The [benchmark report](benchmarks4.md) contains the raw observations, earlier regressions and reproduction commands.
+
+These grades reflect maintainer checks on the candidate. A means strong evidence for the tested contract. B means a material deployment or validation gap. The grades do not certify a production service. Re-evaluate isolation, retention, performance and recovery on the infrastructure that will run the jobs.
+
+| Review | Grade | What passed and what remains |
+|---|---|---|
+| 1. Dependencies and build | B | Full, production and benchmark npm audits reported zero findings. npm verified 169 registry signatures and 50 attestations. The package check verifies 53 archive entries. The Linux image has outstanding OS advisories detailed below. |
+| 2. Transport and isolation | B+ | The [isolated service check](../deploy/check.sh) passed, including gateway loss. Tests cover fixed account credentials, cross-account denial, request limits and cancellation on the loopback jobs API. The new trusted worker needs its own network controls. Browserbase lifecycle tests use mocks. |
+| 3. Sensitive data | A− | Local payloads, results and browser state use authenticated encryption with separate key derivation for request matching. Tests cover restart, wrong keys, state scoping and revocation. Routing metadata remains visible. Operators own key rotation, remote deletion and backup retention. |
+| 4. Target identity and accuracy | A | All 60 public jobs passed independent DOM checks. Synthetic login tests check cookies, local storage, IndexedDB and wrong, stale or revoked accounts before edits. Actual identity providers can require reauthentication. Public tasks never submitted a transaction. |
+| 5. Concurrency and reliability | A− | Four processes shared 80 jobs across ten accounts. Both versions passed all 480 paired jobs combined. A separate 160-job run passed. Tests exercise lease loss, abort, restart and uncertain writes. External side effects require reconciliation. SQLite coordinates one host. |
+| 6. Latency and resources | B+ | In local warm bursts, first-result median fell from 365 to 245 ms and per-user p95 from 1,486 to 1,365 ms. Public warm first-result latency was effectively tied with default 3.1 including setup. All four finished 64 ms later at the median. Samples are small and RSS is approximate. |
+| 7. Tokens and omissions | A | The compact view reports clipping and requires specified text. Only fully verified field receipts can be summarized. Warm public responses used 272 tokens for tuned 3.1 and 4.0, or 120 with optional summaries. Counts omit provider framing, inference and input tokens. |
+| 8. Packaging and compatibility | A− | TypeScript, CLI, installed npm consumer, backend export, Python client and local Chromium workflows passed. Node SQLite emits an experimental warning on Node 22.17. The local queue needs a persistent key and disk. No Windows or hosted provider certification. |
+
+## Container findings
+
+Trivy 0.76.2 on Linux arm64 with the December 25, 2026 database reported 104 high and one critical Debian package matches across 49 advisory IDs. It reported zero Node package matches at these severities. No fixed version was listed for those OS matches. The critical match was [libxml2, CVE-2026-6653](https://security-tracker.debian.org/tracker/CVE-2026-6653). Package detection does not establish runtime reachability. Review the base image, apply vendor updates and [rescan](../deploy/README.md) before deploying. Passing CI does not clear this finding.
+
+[Backend guide](backend.md) · [Benchmark methodology](benchmarks4.md) · [Security policy](../SECURITY.md)
+
+---
+
 # Webpilot 3.1.0 engineering review
 
 The [release-branch CI run](https://github.com/luckysolanki902/webpilot/actions/runs/51836550005) passed all ten checks. Its full suite ran 494 tests, including 340 unit tests. The installed Python wheel passed five additional tests. Line coverage was 82.79% overall, 91.81% in core and 97.22% in the form driver. The [public benchmark](native.md) passed all 192 attempts.

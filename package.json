@@ -1,6 +1,6 @@
 {
   "name": "webpilot-cli",
-  "version": "3.1.0",
+  "version": "4.0.0",
   "description": "Browser automation for Node.js apps and AI agents. Run verified Chromium workflows from TypeScript, the CLI, MCP or a private service.",
   "main": "./dist/sdk.js",
   "bin": {
@@ -25,6 +25,9 @@
     "bench:live": "node bench/live.mjs",
     "bench:report": "node bench/report.mjs",
     "bench:compare": "npm run build && node bench/compare.mjs",
+    "bench:profiles4": "npm run build && node bench/profile4.mjs",
+    "bench:sdk4": "npm run build && node bench/sdk4.mjs",
+    "test:load4": "npm run build && node scripts/load4.mjs",
     "bench:sdk31": "npm run build && node bench/sdk31.mjs",
     "test:load31": "npm run build && node scripts/load31.mjs",
     "bench:sdk": "npm run build && node bench/sdk.mjs",
@@ -95,6 +98,10 @@
     "./service": {
       "types": "./dist/service.d.ts",
       "import": "./dist/service.js"
+    },
+    "./backend": {
+      "types": "./dist/backend/index.d.ts",
+      "import": "./dist/backend/index.js"
     },
     "./cli": "./dist/index.js"
   },

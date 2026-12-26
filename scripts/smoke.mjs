@@ -31,6 +31,8 @@ try {
     `
     import { Webpilot, browserTool } from "webpilot-cli";
     import { serve } from "webpilot-cli/service";
+    import { BrowserWorker, ProfilePool, JobStore, serveJobs } from "webpilot-cli/backend";
+    void [BrowserWorker, ProfilePool, JobStore, serveJobs];
     async function read(browser: Webpilot) {
       await browser.open("https://example.com");
       await browser.fillNamed({ first: "Demo" }, { stableMs: 0 });
@@ -62,7 +64,8 @@ try {
       `
      import {Webpilot,BrowserPool,WebpilotError} from "webpilot-cli";
      import {serve} from "webpilot-cli/service";
-     if([Webpilot,BrowserPool,WebpilotError,serve].some(x=>typeof x!=="function"))throw Error();
+     import {ProfilePool, JobStore, BrowserWorker, serveJobs, Scheduler} from "webpilot-cli/backend";
+     if([Webpilot,BrowserPool,WebpilotError,serve,ProfilePool,JobStore,BrowserWorker,serveJobs,Scheduler].some(x=>typeof x!=="function"))throw Error();
      const pilot=await Webpilot.launch();
      try { console.log((await pilot.snapshot()).status) } finally { await pilot.close() }
   `,

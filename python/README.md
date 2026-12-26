@@ -4,6 +4,23 @@ Run a browser workflow in one call and get a result for each step. Webpilot open
 
 **Requires Python 3.10+ and a local [Webpilot service](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md).** The service runs on Node.js 22.13+ and provides the browser. The wheel contains the HTTP client only.
 
+## Durable jobs in the 4.0 preview
+
+Install this checkout with `python -m pip install ./python` from the repository root. Start the [separate trusted jobs API and worker](../docs/backend.md) with a fixed account token on port 8788. The example payload must match the plan function your server validates.
+
+```python
+import os
+from webpilot import Webpilot
+
+jobs = Webpilot(os.environ["WEBPILOT_TOKEN"], port=8788)
+receipt = jobs.enqueue({"task": "read-dashboard"}, idempotency_key="read-2026-01")
+status = jobs.get_job(receipt["id"])
+print(status["status"])
+# jobs.cancel_job(receipt["id"])
+```
+
+A queued job survives a disconnected caller. Reuse the same key for the same intent. Reconcile an `outcome_unknown` with the destination before attempting another write. The Python client carries no browser credentials beyond its loopback API credential. The following installation instructions describe the stable 3.1 synchronous service.
+
 ## Install
 
 In your backend project, use a dedicated virtual environment. These examples use a POSIX shell.

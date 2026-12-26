@@ -4,6 +4,7 @@ import {
   type Browser,
   type BrowserContext,
   type LaunchOptions,
+  type Page,
 } from "playwright";
 import { trace, metrics, SpanStatusCode } from "@opentelemetry/api";
 import { Engine, type Reply } from "./core/engine.js";
@@ -37,11 +38,19 @@ export type Options = {
   viewport?: { width: number; height: number };
   executablePath?: string;
   sandbox?: boolean;
+  /** Use a UTF-8 byte upper bound in operation history to avoid initializing a
+   * tokenizer for short receipts. Explicit snapshot budgets are unchanged. */
+  tokenAccounting?: "exact" | "upper-bound";
   /** Opt in owned, synchronous HTML forms by exact origin. Uses a cancelable
    * synthetic beforeinput followed by native insertText. See docs/apps.md. */
   synchronousFormOrigins?: readonly string[];
 };
 function check(options: Options) {
+  if (
+    options.tokenAccounting !== undefined &&
+    !["exact", "upper-bound"].includes(options.tokenAccounting)
+  )
+    throw new WebpilotError("INVALID", "Unknown token accounting mode");
   if (
     options.timeout !== undefined &&
     (!Number.isInteger(options.timeout) ||
@@ -58,8 +67,15 @@ export class Webpilot {
     ctx: BrowserContext,
     private release: () => Promise<void>,
     timeout?: number,
+    tokenAccounting?: Options["tokenAccounting"],
+    initialPage?: Page,
   ) {
-    this.engine = new Engine({ context: ctx, timeout });
+    this.engine = new Engine({
+      context: ctx,
+      timeout,
+      tokenAccounting,
+      initialPage,
+    });
   }
   static async launch(options: Options = {}) {
     const pool = new BrowserPool({ ...options, capacity: 1 }, { single: true });
@@ -75,8 +91,18 @@ export class Webpilot {
     ctx: BrowserContext,
     release: () => Promise<void>,
     timeout?: number,
+    tokenAccounting?: Options["tokenAccounting"],
+    initialPage?: Page,
   ) {
-    return new Webpilot(ctx, release, timeout);
+    return new Webpilot(ctx, release, timeout, tokenAccounting, initialPage);
+  }
+  /** @internal */
+  async prime() {
+    await this.engine.prime();
+  }
+  /** @internal */
+  get ready() {
+    return !this.closing && this.engine.ready;
   }
   async request(command: Command, signal?: AbortSignal): Promise<Result> {
     if (this.closing) throw new WebpilotError("CLOSED", "Session is closed");
@@ -191,11 +217,15 @@ export class Webpilot {
 export type PoolOptions = Options & {
   capacity?: number;
   browserCount?: number;
+  /** Maximum number of unused blank pages reserved by an explicit prime(). */
+  warmPages?: number;
 };
 export class BrowserPool {
   private browsers: { launch?: Promise<Browser>; active: number }[];
   private sessions = new Set<Webpilot>();
   private count = 0;
+  private idle = new Set<Webpilot>();
+  private priming?: Promise<void>;
   private closing?: Promise<void>;
   private opts: PoolOptions;
   private capacity: number;
@@ -237,6 +267,15 @@ export class BrowserPool {
       this.capacity > 32
     )
       throw new WebpilotError("INVALID", "Capacity must be 1–32");
+    if (
+      !Number.isInteger(options.warmPages ?? 0) ||
+      (options.warmPages ?? 0) < 0 ||
+      (options.warmPages ?? 0) > this.capacity
+    )
+      throw new WebpilotError(
+        "INVALID",
+        "warmPages must be within pool capacity",
+      );
     const n = options.browserCount ?? 1;
     if (!Number.isInteger(n) || n < 1 || n > Math.min(8, this.capacity))
       throw new WebpilotError(
@@ -246,9 +285,51 @@ export class BrowserPool {
     this.browsers = Array.from({ length: n }, () => ({ active: 0 }));
   }
   get active() {
-    return this.count;
+    return this.count - this.idle.size;
+  }
+  /** Explicit opt-in. A session is removed permanently at checkout. */
+  prime(): Promise<void> {
+    if (this.closing)
+      return Promise.reject(new WebpilotError("CLOSED", "Pool closed"));
+    if (!this.priming)
+      this.priming = this.reserve().finally(() => {
+        this.priming = undefined;
+      });
+    return this.priming;
+  }
+  private async reserve() {
+    for (const s of this.idle) if (!s.ready) await s.close().catch(() => {});
+    const n = Math.min(
+      (this.opts.warmPages ?? 0) - this.idle.size,
+      this.capacity - this.count,
+    );
+    const attempts = await Promise.allSettled(
+      Array.from({ length: n }, async () => {
+        const s = await this.allocate();
+        try {
+          await s.prime();
+          if (this.closing || !s.ready)
+            throw new WebpilotError("CLOSED", "Pool closed");
+          this.idle.add(s);
+        } catch (err) {
+          await s.close().catch(() => {});
+          throw err;
+        }
+      }),
+    );
+    const failed = attempts.find((x) => x.status === "rejected");
+    if (failed) throw failed.reason;
   }
   async acquire() {
+    if (this.closing) throw new WebpilotError("CLOSED", "Pool closed");
+    for (const s of this.idle) {
+      this.idle.delete(s);
+      if (s.ready) return s;
+      await s.close().catch(() => {});
+    }
+    return this.allocate();
+  }
+  private async allocate() {
     if (this.closing) throw new WebpilotError("CLOSED", "Pool closed");
     if (this.count >= this.capacity)
       throw new WebpilotError("BUSY", "Pool full");
@@ -273,6 +354,7 @@ export class BrowserPool {
         launch.then((b) => b.once("disconnected", reset), reset);
       }
       const b = await slot.launch;
+      if (this.closing) throw new WebpilotError("CLOSED", "Pool closed");
       ctx = await b.newContext({
         viewport: this.opts.viewport ?? { width: 1440, height: 900 },
         ...(this.config.prepare
@@ -280,18 +362,21 @@ export class BrowserPool {
           : {}),
       });
       await this.config.prepare?.(ctx);
+      if (this.closing) throw new WebpilotError("CLOSED", "Pool closed");
       const origins = this.opts.synchronousFormOrigins;
       ctx.on("page", (page) => warm(page, origins, this.capacity > 1));
       if (this.closing || !b.isConnected()) throw Error();
       const session = Webpilot.attach(
         ctx,
         async () => {
+          this.idle.delete(session);
           this.sessions.delete(session);
           this.count--;
           slot.active--;
           if (this.config.single) await this.close();
         },
         this.opts.timeout,
+        this.opts.tokenAccounting,
       );
       this.sessions.add(session);
       return session;
@@ -317,6 +402,7 @@ export class BrowserPool {
     return (this.closing ??= this.shutdown());
   }
   private async shutdown() {
+    await this.priming?.catch(() => {});
     await Promise.allSettled([...this.sessions].map((s) => s.close()));
     await Promise.allSettled(
       this.browsers.map(async (slot) => (await slot.launch)?.close()),

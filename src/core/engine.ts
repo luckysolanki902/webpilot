@@ -260,12 +260,26 @@ export class Engine {
   constructor(
     private options: {
       context?: BrowserContext;
+      initialPage?: Page;
+      tokenAccounting?: "exact" | "upper-bound";
       headed?: boolean;
       allowEval?: boolean;
       timeout?: number;
       viewport?: { width: number; height: number };
     } = {},
   ) {}
+  /** @internal Prepare one untouched page before the first command. */
+  async prime() {
+    await this.page();
+  }
+  /** @internal */
+  get ready() {
+    return (
+      !!this.current &&
+      !this.current.isClosed() &&
+      this.current.url() === "about:blank"
+    );
+  }
   private async page() {
     if (this.options.context ? !this.current : !this.browser?.isConnected()) {
       if (!this.options.context)
@@ -280,7 +294,7 @@ export class Engine {
           viewport: this.options.viewport ?? { width: 1440, height: 900 },
         }));
       ctx.setDefaultTimeout(this.options.timeout ?? 5000);
-      ctx.on("page", (p) => {
+      const track = (p: Page) => {
         this.tabs.set(p, new Memory());
         p.on("framenavigated", (f) => {
           if (f === p.mainFrame()) {
@@ -289,8 +303,16 @@ export class Engine {
             this.tabs.set(p, new Memory());
           }
         });
-      });
-      this.current = await ctx.newPage();
+      };
+      ctx.on("page", track);
+      if (this.options.initialPage) {
+        const first = this.options.initialPage;
+        this.options.initialPage = undefined;
+        if (first.context() !== ctx || first.isClosed())
+          throw new Problem("Invalid initial page");
+        track(first);
+        this.current = first;
+      } else this.current = await ctx.newPage();
     }
     if (!this.current || this.current.isClosed()) {
       const ctx = this.options.context ?? this.browser!.contexts()[0];
@@ -408,7 +430,10 @@ export class Engine {
                     "Operation failed. Refresh the snapshot and check arguments.",
                   );
     }
-    const tokens = count(result.text),
+    const tokens =
+        this.options.tokenAccounting === "upper-bound"
+          ? Buffer.byteLength(result.text)
+          : count(result.text),
       ms = Math.round(performance.now() - start);
     this.history.push({ op: s.op, ms, tokens, status: result.status });
     if (this.history.length > 100) this.history.shift();
@@ -666,43 +691,58 @@ export class Engine {
         return this.snapshot(p, { diff: true });
       case "extract": {
         const root = s.selector ? p.locator(s.selector) : p.locator("body");
-        const values = await root.evaluate(
-          (el, { type }) => {
-            switch (type) {
-              case "links":
-                return Array.from(el.querySelectorAll("a[href]"), (a) =>
-                  [
-                    (a as HTMLElement).innerText,
-                    (a as HTMLAnchorElement).href,
-                  ].join(" "),
-                );
-              case "tables":
-                return Array.from(el.querySelectorAll("tr"), (tr) =>
-                  Array.from(tr.cells, (c) => c.innerText).join(" | "),
-                );
-              case "forms":
-                return Array.from(
-                  el.querySelectorAll("input,textarea,select"),
-                  (e) =>
+        // Avoid waiting for an element handle when one exact text target is
+        // already mounted. Playwright still owns selector and shadow semantics.
+        // For missing or ambiguous targets preserve the usual strict wait.
+        const ready =
+          !s.type || s.type === "text"
+            ? await root
+                .evaluateAll((nodes) =>
+                  nodes.length === 1
+                    ? (nodes[0] as HTMLElement).innerText?.split("\n")
+                    : undefined,
+                )
+                .catch(() => undefined)
+            : undefined;
+        const values =
+          ready ??
+          (await root.evaluate(
+            (el, { type }) => {
+              switch (type) {
+                case "links":
+                  return Array.from(el.querySelectorAll("a[href]"), (a) =>
                     [
-                      e.tagName,
-                      e.getAttribute("name"),
-                      e.getAttribute("type"),
+                      (a as HTMLElement).innerText,
+                      (a as HTMLAnchorElement).href,
                     ].join(" "),
-                );
-              case "meta":
-                return [
-                  document.title,
-                  document.querySelector<HTMLMetaElement>(
-                    "meta[name=description]",
-                  )?.content ?? "",
-                ];
-              default:
-                return (el as HTMLElement).innerText.split("\n");
-            }
-          },
-          { type: s.type },
-        );
+                  );
+                case "tables":
+                  return Array.from(el.querySelectorAll("tr"), (tr) =>
+                    Array.from(tr.cells, (c) => c.innerText).join(" | "),
+                  );
+                case "forms":
+                  return Array.from(
+                    el.querySelectorAll("input,textarea,select"),
+                    (e) =>
+                      [
+                        e.tagName,
+                        e.getAttribute("name"),
+                        e.getAttribute("type"),
+                      ].join(" "),
+                  );
+                case "meta":
+                  return [
+                    document.title,
+                    document.querySelector<HTMLMetaElement>(
+                      "meta[name=description]",
+                    )?.content ?? "",
+                  ];
+                default:
+                  return (el as HTMLElement).innerText.split("\n");
+              }
+            },
+            { type: s.type },
+          ));
         const filtered = values
           .map(clean)
           .filter(
