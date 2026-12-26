@@ -1,6 +1,6 @@
 {
   "name": "webpilot-cli",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "Browser automation for apps and AI agents. Run checked workflows in Chromium, Firefox or WebKit from Node.js, the CLI and MCP.",
   "main": "./dist/sdk.js",
   "bin": {
@@ -43,7 +43,11 @@
     "bench:sdk5": "npm run build && node bench/sdk5.mjs",
     "bench:profiles5": "npm run build && node bench/profile5.mjs",
     "bench:cli5": "node bench/cli5.mjs",
-    "test:load5": "node scripts/load5.mjs"
+    "test:load5": "node scripts/load5.mjs",
+    "docs:build": "npm run build && npm --prefix website run build",
+    "docs:test": "npm --prefix website test && npm --prefix website run e2e",
+    "test:load53": "npm run build && node scripts/load53.mjs",
+    "bench:sdk53": "npm run build && node bench/sdk53.mjs"
   },
   "keywords": [
     "browser-automation",

@@ -205,14 +205,38 @@ export async function mountedText(
 ) {
   const entry = drivers.get(page);
   if (
-    !entry?.prepareId ||
+    !entry ||
     selector.length > 512 ||
-    !/^[\w\s.#>+-]+$/.test(selector) ||
-    selector.includes(">>")
+    selector.includes(">>") ||
+    !/^(?:[\w\s.#>+~-]|:(?:first|last|only)-of-type\b|:nth-(?:last-)?of-type\(\d{1,6}\)|\[[\w-]+(?:=(?:[\w-]+|"[\w .-]*"|'[\w .-]*'))?\])+$/.test(
+      selector,
+    )
   )
     return;
-  const { revision, prepareId, session } = entry;
+  const { revision, session } = entry;
   try {
+    // DOMContentLoaded can race the pooled tab's isolated-world setup.
+    // Join work already in flight rather than installing a second runtime.
+    // Both paths wait for the same busy renderer, so giving up early only adds
+    // the fallback's cost on large pages. The bound covers a stalled session.
+    if (!entry.prepareId) {
+      const pending = preparing.get(page);
+      if (!pending) return;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          pending,
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, 100);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    signal.throwIfAborted();
+    const { prepareId } = entry;
+    if (!prepareId || revision !== entry.revision) return;
     const { result, exceptionDetails } = await session.send(
       "Runtime.callFunctionOn",
       {

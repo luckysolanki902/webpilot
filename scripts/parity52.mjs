@@ -33,7 +33,7 @@ assert.deepEqual(commands(upstream), commands(help([entry, "playwright-cli"])));
 assert.equal(commands(upstream).length, 100);
 console.log("SDK export identity and 100 CLI commands verified");
 async function inspect(args) {
-  const client = new Client({ name: "parity", version: "5.2.0" });
+  const client = new Client({ name: "parity", version: "5.3.0" });
   try {
     await client.connect(
       new StdioClientTransport({ command: process.execPath, args, env }),

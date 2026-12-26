@@ -5,6 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Engine, Reply } from "../core/engine.js";
+import {
+  installAllowed,
+  installChromium,
+  LaunchError,
+} from "../core/browser.js";
 const maxRequest = 6 * 1024 * 1024;
 export function socket(name: string) {
   if (!/^[a-z0-9_-]{1,24}$/i.test(name) || !process.getuid)
@@ -42,7 +47,7 @@ export function serve(name: string, engine: Engine) {
           cmd.op === "cancel"
             ? { status: "ok", text: "Cancellation requested" }
             : await engine.request(cmd);
-        client.end(JSON.stringify(result));
+        client.end(JSON.stringify({ ...result, missing: engine.missing }));
         if (cmd.op === "close") await close();
       } catch {
         client.end(
@@ -63,8 +68,8 @@ export async function send(
   if (wire.length > maxRequest)
     throw Error("Session request exceeds 6 MiB. No action sent.");
   const address = socket(name);
-  const call = () =>
-    new Promise<Reply>((resolve, reject) => {
+  const exchange = () =>
+    new Promise<Reply & { missing?: Engine["missing"] }>((resolve, reject) => {
       const c = createConnection(address);
       c.setEncoding("utf8");
       let response = "";
@@ -79,6 +84,25 @@ export async function send(
         }
       });
     });
+  // The server could not start a browser, so it dispatched nothing. Install
+  // here, where progress is visible, then send the same command once more.
+  const call = async (): Promise<Reply> => {
+    const { missing, ...reply } = await exchange();
+    if (
+      reply.status !== "failed" ||
+      missing?.browser !== "chromium" ||
+      !installAllowed()
+    )
+      return reply;
+    try {
+      await installChromium(missing.headed);
+    } catch (error) {
+      if (!(error instanceof LaunchError)) throw error;
+      return { status: "failed", text: error.message };
+    }
+    const { missing: _, ...retried } = await exchange();
+    return retried;
+  };
   try {
     return await call();
   } catch (e) {

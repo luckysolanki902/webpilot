@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Download, ElementHandle, Page } from "playwright";
 import { z } from "zod";
 import { warmSession } from "./fast.js";
@@ -111,12 +111,17 @@ function artifactWriter(includeBase64?: boolean) {
   const hash = createHash("sha256");
   const parts: Buffer[] = [];
   let bytes = 0;
+  let singleEncoded: string | undefined;
   return {
-    append(data: Buffer) {
+    append(data: Buffer, encoded?: string) {
+      if (!data.length) return;
       bytes += data.length;
       if (bytes > LIMIT) throw Error();
       hash.update(data);
-      if (includeBase64) parts.push(data);
+      if (includeBase64) {
+        singleEncoded = parts.length === 0 ? encoded : undefined;
+        parts.push(data);
+      }
     },
     finish(name: string) {
       return receipt({
@@ -124,10 +129,11 @@ function artifactWriter(includeBase64?: boolean) {
         bytes,
         sha256: hash.digest("hex"),
         base64: includeBase64
-          ? (parts.length === 1
+          ? (singleEncoded ??
+            (parts.length === 1
               ? parts[0]
               : Buffer.concat(parts, bytes)
-            ).toString("base64")
+            ).toString("base64"))
           : undefined,
       });
     },
@@ -201,7 +207,8 @@ async function print(page: Page, s: FileOp<"pdf">, signal: AbortSignal) {
     if (!handle) throw Error();
     signal.throwIfAborted();
     const writer = artifactWriter(s.includeBase64);
-    let prefix = "";
+    let prefix = "",
+      trailer = "";
     while (true) {
       const chunk = await session.send(
         "IO.read",
@@ -215,11 +222,19 @@ async function print(page: Page, s: FileOp<"pdf">, signal: AbortSignal) {
       if (!chunk.eof && !data.length) throw Error();
       if (prefix.length < 5)
         prefix += data.subarray(0, 5 - prefix.length).toString("latin1");
-      writer.append(data);
+      // Keep only a short rolling tail, including split EOF markers. When
+      // Chromium supplies the entire PDF in one encoded chunk, reuse it.
+      trailer = (trailer + data.subarray(-64).toString("latin1")).slice(-64);
+      writer.append(data, chunk.base64Encoded ? chunk.data : undefined);
       if (chunk.eof) break;
     }
     signal.throwIfAborted();
-    if (!sameOrigin(page, s.origin) || prefix !== "%PDF-") throw Error();
+    if (
+      !sameOrigin(page, s.origin) ||
+      prefix !== "%PDF-" ||
+      !/%%EOF[\t\n\f\r ]*$/.test(trailer)
+    )
+      throw Error();
     return writer.finish("page.pdf");
   } finally {
     if (handle)
@@ -265,11 +280,325 @@ async function upload(
   return receipt({ selected: sizes });
 }
 
+// These functions run in a Chromium isolated world. No caller data is embedded
+// in source text. Unknown selectors, shadow trees and late UI use Playwright.
+function mounted(selector: string, origin: string) {
+  if (window !== top || location.origin !== origin) throw Error();
+  const nodes = document.getElementsByTagName("*");
+  if (nodes.length > 2048) return;
+  for (const node of nodes) if (node.shadowRoot) return;
+  const targets = document.querySelectorAll(selector);
+  return targets.length === 1 ? targets[0] : undefined;
+}
+async function putFiles(
+  this: typeof mounted,
+  selector: string,
+  origin: string,
+  files: FileOp<"upload">["files"],
+) {
+  const transfer = new DataTransfer();
+  let el: Element | undefined;
+  // Nothing is written in this block, so any failure is an explicit no-write.
+  try {
+    el = this(selector, origin);
+    const decode = (
+      Uint8Array as typeof Uint8Array & {
+        fromBase64?: (s: string) => Uint8Array<ArrayBuffer>;
+      }
+    ).fromBase64;
+    if (
+      !decode ||
+      !(el instanceof HTMLInputElement) ||
+      el.type !== "file" ||
+      el.webkitdirectory ||
+      (!el.multiple && files.length > 1)
+    )
+      return null;
+    for (const f of files)
+      transfer.items.add(
+        new File([decode(f.base64)], f.name, { type: f.mimeType }),
+      );
+  } catch {
+    return null;
+  }
+  const input = el;
+  const intact = () => {
+    const selected = input.files;
+    return (
+      input.isConnected &&
+      input.ownerDocument === document &&
+      location.origin === origin &&
+      selected?.length === files.length &&
+      files.every(
+        (f, i) =>
+          selected[i].name === f.name &&
+          selected[i].size === transfer.files[i].size &&
+          selected[i].type === f.mimeType,
+      )
+    );
+  };
+  input.files = transfer.files;
+  input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  if (!intact()) return false;
+  // Handlers often clear the control in a microtask or zero-delay timer.
+  // Read back in a later task, behind any such work already queued.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return intact();
+}
+
+// Only a control that could take a click right now is eligible. Hidden,
+// disabled, covered, off-screen and late triggers keep the trial click, so a
+// press that never happened is still reported as failed.
+function markTrigger(
+  this: typeof mounted,
+  selector: string,
+  origin: string,
+  nonce: string,
+) {
+  const world = window as typeof window & {
+    __wpPress: (nonce: string) => void;
+    __wpCancel?: () => void;
+  };
+  let button: Element | undefined;
+  try {
+    button = this(selector, origin);
+  } catch {
+    return false;
+  }
+  if (
+    !(button instanceof HTMLButtonElement) ||
+    typeof world.__wpPress !== "function"
+  )
+    return false;
+  const target = button;
+  const box = target.getBoundingClientRect();
+  const hit = document.elementFromPoint(
+    box.x + box.width / 2,
+    box.y + box.height / 2,
+  );
+  if (
+    !target.checkVisibility({ visibilityProperty: true }) ||
+    target.matches(":disabled") ||
+    target.closest('[inert],[aria-disabled="true" i]') ||
+    !hit ||
+    !target.contains(hit)
+  )
+    return false;
+  world.__wpCancel?.();
+  // Mark the trusted press itself. Pages may open a dialog on pointerdown,
+  // mousedown, focus or mouseup, all of which precede the click event.
+  const pressed = (event: PointerEvent) => {
+    if (
+      event.isTrusted &&
+      event.isPrimary &&
+      event.button === 0 &&
+      event.composedPath().includes(target) &&
+      !target.matches(":disabled") &&
+      this(selector, origin) === target
+    ) {
+      world.__wpPress(nonce);
+      cancel();
+    }
+  };
+  const cancel = () => {
+    window.removeEventListener("pointerdown", pressed, true);
+    delete world.__wpCancel;
+  };
+  world.__wpCancel = cancel;
+  window.addEventListener("pointerdown", pressed, true);
+  return true;
+}
+
+async function isolatedTarget(
+  page: Page,
+  s: FileOp<"upload" | "dialog">,
+  signal: AbortSignal,
+) {
+  const session = warmSession(page);
+  if (
+    !session ||
+    s.selector.length > 512 ||
+    !/^[\w\s.#>+\-\[\]="'()*]+$/.test(s.selector)
+  )
+    return;
+  try {
+    const { frameTree } = await session.send(
+      "Page.getFrameTree",
+      {},
+      { signal },
+    );
+    const { executionContextId } = await session.send(
+      "Page.createIsolatedWorld",
+      { frameId: frameTree.frame.id, worldName: "webpilot.actions" },
+      { signal },
+    );
+    const { result } = await session.send(
+      "Runtime.evaluate",
+      {
+        contextId: executionContextId,
+        expression: "(" + mounted.toString() + ")",
+      },
+      { signal },
+    );
+    if (result.objectId)
+      return { session, executionContextId, objectId: result.objectId };
+  } catch {
+    signal.throwIfAborted();
+  }
+}
+
+async function directUpload(
+  page: Page,
+  s: FileOp<"upload">,
+  signal: AbortSignal,
+  dispatch: (flag: boolean) => void,
+) {
+  const prepared = await isolatedTarget(page, s, signal);
+  if (!prepared) return;
+  const { session, objectId } = prepared;
+  try {
+    signal.throwIfAborted();
+    if (!sameOrigin(page, s.origin)) return fail("Unexpected target.");
+    // A disconnect after sending is ambiguous. Only an explicit null result
+    // means no write happened, allowing the normal auto-wait path to run.
+    dispatch(true);
+    const { result, exceptionDetails } = await session.send(
+      "Runtime.callFunctionOn",
+      {
+        objectId,
+        functionDeclaration: putFiles.toString(),
+        arguments: [s.selector, s.origin, s.files].map((value) => ({ value })),
+        awaitPromise: true,
+        returnByValue: true,
+      },
+      { signal },
+    );
+    signal.throwIfAborted();
+    if (exceptionDetails || !sameOrigin(page, s.origin)) throw Error();
+    if (result.value === null) {
+      dispatch(false);
+      return;
+    }
+    if (result.value !== true) throw Error();
+    return receipt({
+      selected: s.files.map((f) => ({
+        name: f.name,
+        size: Buffer.byteLength(f.base64, "base64"),
+      })),
+    });
+  } finally {
+    await session
+      .send("Runtime.releaseObject", { objectId }, { timeout: 500 })
+      .catch(() => {});
+  }
+}
+
+// A prompt handler is only eligible after Chromium reports a trusted primary
+// press on this exact button. The binding lives in an isolated world. Its
+// invocation must also carry this operation's token and execution context.
+async function guardedPress(
+  page: Page,
+  s: FileOp<"dialog">,
+  signal: AbortSignal,
+) {
+  const prepared = await isolatedTarget(page, s, signal);
+  if (!prepared) return;
+  const { session, objectId, executionContextId } = prepared;
+  const name = "__wpPress",
+    nonce = randomUUID();
+  let active = false,
+    installed = false,
+    press!: (matched: boolean) => void;
+  const pressed = new Promise<boolean>((resolve) => {
+    press = resolve;
+  });
+  const marker = (e: {
+    name: string;
+    executionContextId: number;
+    payload: string;
+  }) => {
+    if (
+      active &&
+      e.name === name &&
+      e.executionContextId === executionContextId &&
+      e.payload === nonce
+    )
+      press(true);
+  };
+  let cleaned = false;
+  const cleanup = async () => {
+    active = false;
+    if (cleaned) return;
+    cleaned = true;
+    session.off("Runtime.bindingCalled", marker);
+    await Promise.all([
+      session
+        .send(
+          "Runtime.callFunctionOn",
+          {
+            objectId,
+            functionDeclaration: "function(){window.__wpCancel?.()}",
+          },
+          { timeout: 500 },
+        )
+        .catch(() => {}),
+      session
+        .send("Runtime.removeBinding", { name }, { timeout: 500 })
+        .catch(() => {}),
+    ]);
+    await session
+      .send("Runtime.releaseObject", { objectId }, { timeout: 500 })
+      .catch(() => {});
+  };
+  try {
+    await session.send(
+      "Runtime.addBinding",
+      { name, executionContextName: "webpilot.actions" },
+      { signal },
+    );
+    session.on("Runtime.bindingCalled", marker);
+    const { result, exceptionDetails } = await session.send(
+      "Runtime.callFunctionOn",
+      {
+        objectId,
+        functionDeclaration: markTrigger.toString(),
+        arguments: [s.selector, s.origin, nonce].map((value) => ({ value })),
+        returnByValue: true,
+      },
+      { signal },
+    );
+    if (exceptionDetails || result.value !== true) return;
+    installed = true;
+    return {
+      arm() {
+        active = true;
+      },
+      // Chromium reports the binding and the dialog from different processes.
+      // Allow the earlier press to arrive second. The dialog stays blocked.
+      async ready() {
+        const timer = setTimeout(() => press(false), 100);
+        try {
+          return await pressed;
+        } finally {
+          clearTimeout(timer);
+        }
+      },
+      cleanup,
+    };
+  } catch {
+    signal.throwIfAborted();
+  } finally {
+    if (!installed) await cleanup();
+  }
+}
+
 async function trigger(
   page: Page,
   target: ElementHandle,
   s: Exclude<FileStep, { op: "pdf" }>,
   signal: AbortSignal,
+  gate?: { ready: () => Promise<boolean> },
 ) {
   const click = () => target.click({ signal, timeout: 0, noWaitAfter: true });
   switch (s.op) {
@@ -311,8 +640,10 @@ async function trigger(
         page
           .waitForEvent("dialog", { signal, timeout: 0 })
           .then(async (dialog) => {
+            const pressed = !gate || (await gate.ready());
             if (
               signal.aborted ||
+              !pressed ||
               dialog.page() !== page ||
               !sameOrigin(page, s.origin) ||
               dialog.type() !== s.kind ||
@@ -356,35 +687,56 @@ export class FileActions {
     const operation = async () => {
       active.throwIfAborted();
       if (s.op === "pdf") return print(page, s, active);
+      if (s.op === "upload" && !s.chooser) {
+        const result = await directUpload(page, s, active, (v) => {
+          dispatched = v;
+        });
+        if (result) return result;
+      }
       // Pin one element in the currently authorized main document. Never
       // resolve the selector again after a redirect or renderer replacement.
       const frame = page.mainFrame();
       const css = "css=" + s.selector;
-      // Resolve an attached control without starting an auto-wait loop on
-      // the common path. Retain strict selection and auto-wait for late UI.
-      const target =
-        (await frame.$(css, { strict: true })) ??
-        (await frame
-          .locator(css)
-          .elementHandle({ signal: active, timeout: 0 }));
+      // Prepare the press marker while Playwright resolves the target. If the
+      // page swaps the element in between, its press cannot match the marker.
+      const preparing =
+        s.op === "dialog"
+          ? guardedPress(page, s, active).catch(() => undefined)
+          : undefined;
+      let target: ElementHandle | undefined;
       try {
+        // Resolve an attached control without starting an auto-wait loop on
+        // the common path. Retain strict selection and auto-wait for late UI.
+        const attached = await frame.$(css, { strict: true });
+        const element =
+          attached ??
+          (await frame
+            .locator(css)
+            .elementHandle({ signal: active, timeout: 0 }));
+        target = element;
+        const gate = await preparing;
+        // A target that appeared late needs the trial below instead.
+        if (!attached) await gate?.cleanup();
+        const armed = attached ? gate : undefined;
         active.throwIfAborted();
         if (!sameOrigin(page, s.origin)) return fail("Unexpected target.");
-        // A trial never arms a handler. Overlap its actionability checks with
-        // the owner lookup and complete both before dispatching a real click.
+        // Keep Playwright's real actionability checks. Outside the guarded
+        // Chromium path, preflight the click before arming dialog acceptance.
         const [owner] = await Promise.all([
-          target.ownerFrame(),
-          s.op === "dialog"
-            ? target.click({ trial: true, signal: active, timeout: 0 })
+          element.ownerFrame().catch(() => null),
+          s.op === "dialog" && !armed
+            ? element.click({ trial: true, signal: active, timeout: 0 })
             : undefined,
         ]);
         if (owner !== frame || !sameOrigin(page, s.origin))
           return fail("Unexpected target.");
         active.throwIfAborted();
         dispatched = true;
-        return await trigger(page, target, s, active);
+        armed?.arm();
+        return await trigger(page, element, s, active, armed);
       } finally {
-        await target.dispose().catch(() => {});
+        await (await preparing)?.cleanup();
+        await target?.dispose().catch(() => {});
       }
     };
     try {
@@ -392,7 +744,12 @@ export class FileActions {
         active.addEventListener("abort", () => reject(Error()), { once: true });
       });
       return await Promise.race([operation(), stopped]);
-    } catch {
+    } catch (error) {
+      // Playwright quotes the matched markup. Report only the rule it broke.
+      if (!dispatched && String(error).includes("strict mode violation"))
+        return fail(
+          "Selector must match exactly one element. Narrow it and retry. No action performed.",
+        );
       return dispatched
         ? {
             status: "unconfirmed",

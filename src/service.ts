@@ -254,7 +254,8 @@ export async function serve(options: {
         ? { server: "http://127.0.0.1:" + options.relayPort, close() {} }
         : await gateway(hosts);
       const pool = new BrowserPool(
-        { capacity, timeout: 10000, sandbox: true },
+        // Images ship their browser. A hosted service never downloads one.
+        { capacity, timeout: 10000, sandbox: true, autoInstall: false },
         {
           launch: {
             env: Object.fromEntries(

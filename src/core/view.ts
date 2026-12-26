@@ -2,7 +2,24 @@ import { createRequire } from "node:module";
 import type { getEncoding } from "js-tiktoken";
 const require = createRequire(import.meta.url);
 let encoder: ReturnType<typeof getEncoding> | undefined;
+// Exact o200k_base counts for fixed internal receipts only. A navigation or
+// empty snapshot should not synchronously load the entire vocabulary. The
+// equivalence test checks every entry against the tokenizer. Never cache page
+// content, URLs, prompt text or form data.
+const fixedCounts = new Map<string, number>([
+  ["", 0],
+  ["[]", 1],
+  ["Closed", 1],
+  ["Untitled", 2],
+  ["DOMContentLoaded", 2],
+  ["Action dispatched", 2],
+  ["Condition met", 2],
+  ["Download completed", 2],
+  ["Tab closed", 2],
+]);
 export function count(s: string) {
+  const fixed = s.length <= 18 ? fixedCounts.get(s) : undefined;
+  if (fixed !== undefined) return fixed;
   // Avoid quadratic BPE merges on pathological page output. UTF-8 byte
   // length is an upper bound for the byte-level tokenizer.
   if (
@@ -15,7 +32,9 @@ export function count(s: string) {
   ).getEncoding("o200k_base")).encode(s, [], []).length;
 }
 export function clip(s: string, max: number) {
-  if (count(s) <= max) return s;
+  // Every token covers at least one byte. Preserve exact clipping when the
+  // cheap upper bound cannot prove that the whole string fits.
+  if (Buffer.byteLength(s) <= max || count(s) <= max) return s;
   let lo = 0,
     hi = Math.min(s.length, max * 128 + 1);
   while (hi - lo > 1) {

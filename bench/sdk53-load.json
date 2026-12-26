@@ -1,0 +1,31 @@
+{
+  "slots": 8,
+  "arrivals": 16,
+  "waves": 50,
+  "verified": 800,
+  "refusedResets": 800,
+  "overflowRejections": 50,
+  "cancelledInQueue": 50,
+  "contextsClosed": 800,
+  "queueMs": {
+    "p50": 4.47,
+    "p95": 684.7,
+    "max": 790.78
+  },
+  "processingMs": {
+    "p50": 550.13,
+    "p95": 711.8,
+    "max": 927.84
+  },
+  "totalMs": {
+    "p50": 790.76,
+    "p95": 1365.37,
+    "max": 1507.55
+  },
+  "nodeHeapMiB": {
+    "first": 44.09,
+    "last": 42.99
+  },
+  "elapsedMs": 58347.51,
+  "workflowsPerSecond": 13.71
+}
