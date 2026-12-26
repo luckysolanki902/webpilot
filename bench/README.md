@@ -1,6 +1,33 @@
 # Can you reproduce the browser comparison?
 
-For the native SDK comparison, see [Webpilot 3.1, npm 3.0.0, Playwright and Puppeteer](../docs/native.md). Recompute the checked-in results offline with `node bench/report31.mjs` from the repository root.
+## Webpilot 5.0
+
+[macOS arm64](results/5.0.0) · [Linux x64](results/5.0.0-linux) · [Hosted run](https://github.com/luckysolanki902/webpilot/actions/runs/51898807155) · [Node SDK, Playwright and Puppeteer](sdk5-libraries.json)
+
+Both agent runs used [Webpilot 5.0.0](https://github.com/luckysolanki902/webpilot/commit/a43901ea194b751b12aeb8554d98346514e7f8ba). Every client used the same browser on its machine. The Mac used Chromium build 1260 from the root lockfile. Linux used build 1259 from the benchmark lockfile. Compare clients within each machine. Network paths, hardware and browser builds differ across machines. The 5.0.1 documentation patch includes the results and the SDK runner.
+
+To reproduce the SDK comparison, install both lockfiles as shown below. Choose the root browser build with the following commands from the repository root. The single SDK script also supports the historical 3.1 data format.
+
+```sh
+npm run build
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/bench/runs/sdk-browsers"
+node_modules/.bin/playwright install chromium --only-shell
+export WP_CHROMIUM="$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell -print -quit)"
+ROUNDS=12 RESULTS=bench/runs/sdk5-repeat.json node bench/sdk31.mjs
+node bench/report31.mjs bench/runs/sdk5-repeat.json
+```
+
+The Node test cycles through all six driver orders twice per site. Navigation includes opening Quotes to Scrape or The Internet, clicking a link, and reaching the expected URL at DOMContentLoaded. Form timing starts on an open Selenium or HTTPBin page. Webpilot uses `fillNamed` with `stableMs: 0`. Playwright and Puppeteer fill the named fields sequentially and read the values back. Each tool gets the same additional DOM check 100 ms after timing stops. Startup is recorded separately. No forms are submitted.
+
+Recompute the published tables without visiting a website.
+
+```sh
+node bench/report31.mjs bench/sdk5-libraries.json
+node bench/compare.mjs report bench/results/5.0.0
+node bench/compare.mjs report bench/results/5.0.0-linux
+```
+
+For the earlier native SDK comparison, see [Webpilot 3.1, npm 3.0.0, Playwright and Puppeteer](../docs/native.md). Recompute the checked-in results offline with `node bench/report31.mjs` from the repository root.
 
 ## CLI and MCP clients
 

@@ -19,8 +19,25 @@ The Python package requires Python 3.10+ and uses the standard library. The port
 ## Install
 
 ```sh
-python -m pip install webpilot-cli-client==5.0.0
+python -m pip install webpilot-cli-client==5.0.1
 ```
+
+## Choosing a browser tool
+
+Webpilot 5 used **54 median reply tokens** for a navigation task, compared with **235 for Playwright MCP**. On both machines, Webpilot had the lowest median navigation time and Agent Browser had the lowest median form time.
+
+| Agent client | Navigation, macOS / Linux | Navigation reply tokens, macOS / Linux | Form, macOS / Linux |
+|---|---:|---:|---:|
+| **Webpilot 5 MCP** | **866 / 187.5 ms** | **54 / 54** | 754 / 257.5 ms |
+| Playwright MCP | 1,381.5 / 755 ms | 235 / 235 | 844.5 / 627.5 ms |
+| Playwright CLI | 2,085 / 1,344.5 ms | 233 / 215.5 | 3,630 / 1,997 ms |
+| Agent Browser | 1,107.5 / 205 ms | 1,896 / 1,896 | **476.5 / 201.5 ms** |
+
+All 192 scripted tasks passed. The trials measured agent clients in warm Chromium sessions. Webpilot requested a focused view of a named link. Reply counts include the text consumed by the script and exclude model inputs. Python service calls add transport overhead.
+
+In a separate Node.js test, filling and checking a form on an open page took a median **15.07 ms with Webpilot**, 33.92 ms with Playwright and 101.84 ms with Puppeteer. Webpilot used a single batch with `stableMs: 0`. Playwright led on full navigation. All 144 checks passed.
+
+[Compare the clients and SDKs](https://github.com/luckysolanki902/webpilot#browser-automation-benchmarks) · [Methods and raw results](https://github.com/luckysolanki902/webpilot/tree/main/bench)
 
 ## Run a workflow
 

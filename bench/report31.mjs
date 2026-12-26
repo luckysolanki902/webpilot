@@ -1,21 +1,36 @@
 // Recompute from attempts without trusting saved summaries or dropping errors.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { drivers, order } from "./sdk-drivers.mjs";
 const { meta, rows, summary } = JSON.parse(
   readFileSync(process.argv[2] ?? "bench/sdk31-final.json", "utf8"),
 );
-const names = ["Webpilot 3.1", "Webpilot 3.0", "Playwright", "Puppeteer"];
+const names = drivers(meta.versions.candidate);
+const legacy = names.includes("Webpilot 3.0");
 const tasks = meta.formsOnly
   ? ["Selenium", "HTTPBin"]
   : ["Login", "Checkboxes", "Selenium", "HTTPBin"];
-assert.equal(meta.versions.baselinePlaywright, meta.versions.playwright);
-assert.equal(meta.versions.baseline, "3.0.0");
+if (legacy) {
+  assert.equal(meta.versions.baselinePlaywright, meta.versions.playwright);
+  assert.equal(meta.versions.baseline, "3.0.0");
+} else {
+  assert.equal(meta.postCheckMs, 100);
+  assert.equal(typeof meta.formsOnly, "boolean");
+  assert.ok(meta.versions.playwright && meta.versions.puppeteer);
+}
 assert.ok(Number.isInteger(meta.rounds) && meta.rounds > 0);
 const byKey = new Map();
 function key(name, task, round) {
   return [name, task, round].join("/");
 }
-for (const row of rows) {
+for (const [idx, row] of rows.entries()) {
+  if (!legacy) {
+    const round = Math.floor(idx / (names.length * tasks.length));
+    const task = Math.floor(idx / names.length) % tasks.length;
+    assert.equal(row.round, round + 1);
+    assert.equal(row.task, tasks[task]);
+    assert.equal(row.name, order(names, task, round)[idx % names.length]);
+  }
   const k = key(row.name, row.task, row.round);
   assert(!byKey.has(k), "duplicate " + k);
   byKey.set(k, row);
@@ -48,7 +63,11 @@ for (const task of tasks) {
   const form = ["Selenium", "HTTPBin"].includes(task);
   for (const [i, name] of names.entries()) {
     const passed = trials[i].filter((r) => r.pass);
-    if (form && !i) for (const r of passed) assert.equal(r.path, "cdp");
+    if (form && !i)
+      for (const r of passed) {
+        if (legacy) assert.equal(r.path, "cdp");
+        else assert.ok(["cdp", "playwright"].includes(r.path));
+      }
     function wins(field) {
       if (!i) return "-";
       const pairs = passed.flatMap((r) => {
@@ -64,8 +83,8 @@ for (const task of tasks) {
       actionMedianMs: median(passed.map((r) => r.actionMs)),
       totalMedianMs: median(passed.map((r) => r.totalMs)),
       under25: form ? passed.filter((r) => r.actionMs < 25).length : "-",
-      faster31Action: wins("actionMs"),
-      faster31Total: wins("totalMs"),
+      [legacy ? "faster31Action" : "faster50Action"]: wins("actionMs"),
+      [legacy ? "faster31Total" : "faster50Total"]: wins("totalMs"),
     });
   }
 }

@@ -1,6 +1,6 @@
 [package]
 name = "webpilot-native"
-version = "5.0.0"
+version = "5.0.1"
 edition = "2021"
 rust-version = "1.87"
 license = "MIT"

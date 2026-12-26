@@ -1,6 +1,6 @@
 // Run from the repository root after building. No submissions or client retries.
 import { Webpilot } from "../dist/sdk.js";
-import { Webpilot as Baseline } from "webpilot30";
+import { drivers, order } from "./sdk-drivers.mjs";
 import puppeteer from "puppeteer-core";
 import { forms } from "./forms.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +11,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 // The CLI under bench/ depends on a different Playwright. Compare with the
 // same stable release used by the SDK, and record what actually resolved.
 const root = createRequire(new URL("../package.json", import.meta.url));
-const legacy = createRequire(import.meta.resolve("webpilot30"));
 const { chromium } = root("playwright");
 const version = (relative) =>
   JSON.parse(readFileSync(new URL(relative, import.meta.url))).version;
@@ -30,7 +29,10 @@ const tasks = formsOnly
       ["https://the-internet.herokuapp.com/", "Checkboxes", "checkboxes"],
       ...forms,
     ];
-const names = ["Webpilot 3.1", "Webpilot 3.0", "Playwright", "Puppeteer"];
+const candidateVersion = version("../package.json");
+const names = drivers(candidateVersion);
+const legacy = names.includes("Webpilot 3.0");
+const Baseline = legacy ? (await import("webpilot30")).Webpilot : undefined;
 const postCheckMs = 100;
 const meta = {
   date: new Date().toISOString(),
@@ -39,9 +41,15 @@ const meta = {
   arch: process.arch,
   browser: execFileSync(exe, ["--version"], { encoding: "utf8" }).trim(),
   versions: {
-    candidate: version("../package.json"),
-    baseline: version("node_modules/webpilot30/package.json"),
-    baselinePlaywright: legacy("playwright/package.json").version,
+    candidate: candidateVersion,
+    ...(legacy
+      ? {
+          baseline: version("node_modules/webpilot30/package.json"),
+          baselinePlaywright: createRequire(import.meta.resolve("webpilot30"))(
+            "playwright/package.json",
+          ).version,
+        }
+      : {}),
     playwright: root("playwright/package.json").version,
     puppeteer: version("node_modules/puppeteer-core/package.json"),
   },
@@ -52,14 +60,15 @@ const meta = {
   postCheckMs,
 };
 if (
-  meta.versions.baseline !== "3.0.0" ||
-  !meta.versions.candidate.startsWith("3.1.")
+  legacy &&
+  (meta.versions.baseline !== "3.0.0" ||
+    meta.versions.baselinePlaywright !== meta.versions.playwright)
 )
-  throw Error("Expected 3.1 candidate and frozen 3.0.0 baseline");
+  throw Error("Expected frozen 3.0.0 baseline on the same Playwright");
 
 async function client(name) {
   const candidate = name === names[0];
-  if (candidate || name === names[1]) {
+  if (candidate || name === "Webpilot 3.0") {
     const sdk = await (candidate ? Webpilot : Baseline).launch({
       timeout,
       executablePath: exe,
@@ -84,19 +93,26 @@ async function client(name) {
           return reply.status === "verified";
         },
         fill: (fields) =>
-          sdk.request({
-            op: "fill_form",
-            stableMs: 0,
-            ...(candidate ? { fast: true } : {}),
-            groups: [
-              {
-                fields: fields.map(([, fieldName, value]) => ({
-                  fieldName,
-                  value,
-                })),
-              },
-            ],
-          }),
+          !legacy
+            ? sdk.fillNamed(
+                Object.fromEntries(
+                  fields.map(([, key, value]) => [key, value]),
+                ),
+                { stableMs: 0 },
+              )
+            : sdk.request({
+                op: "fill_form",
+                stableMs: 0,
+                ...(candidate ? { fast: true } : {}),
+                groups: [
+                  {
+                    fields: fields.map(([, fieldName, value]) => ({
+                      fieldName,
+                      value,
+                    })),
+                  },
+                ],
+              }),
       };
     } catch (e) {
       await sdk.close();
@@ -151,7 +167,7 @@ async function client(name) {
   }
 }
 
-// The same independent oracle runs on all four drivers after timing stops.
+// The same independent oracle runs on every driver after timing stops.
 function verify({ url, fields, label }) {
   if (location.href !== url) return false;
   if (!fields)
@@ -276,9 +292,7 @@ try {
   }
   for (let r = 0; r < rounds; r++) {
     for (const [i, task] of tasks.entries()) {
-      // Williams square balances position and preceding client every four rounds.
-      for (const offset of [0, 1, 3, 2]) {
-        const name = names[(i + r + offset) % names.length];
+      for (const name of order(names, i, r)) {
         const row = await trial(sessions[name], name, task, r + 1);
         rows.push(row);
         console.log(JSON.stringify(row));

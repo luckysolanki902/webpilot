@@ -29,7 +29,7 @@ async function main() {
     args.splice(i, 2);
     return value;
   };
-  if (on("version") || args[0] === "-V") return console.log("5.0.0");
+  if (on("version") || args[0] === "-V") return console.log("5.0.1");
   if (on("help") || args[0] === "help") return console.log(help);
   const session = take("session"),
     serve = take("serve"),

@@ -1,6 +1,6 @@
 {
   "name": "webpilot-cli",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Automate Chromium from Node.js, the CLI or MCP. Queue work across signed-in accounts, verify form edits and return concise results to AI agents.",
   "main": "./dist/sdk.js",
   "bin": {

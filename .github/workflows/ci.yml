@@ -44,6 +44,10 @@ jobs:
           npm run build
           npm run verify:package
           node bench/report31.mjs
+          node bench/report31.mjs bench/sdk5-libraries.json
+          for folder in bench/results/5.0.0 bench/results/5.0.0-linux; do
+            node bench/compare.mjs report "$folder" | cmp - "$folder/README.md"
+          done
           node bench/sdk4.mjs --check
           node bench/profile4.mjs --check
           node bench/cli5.mjs --check
