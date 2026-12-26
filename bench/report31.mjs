@@ -6,6 +6,7 @@ const { meta, rows, summary } = JSON.parse(
   readFileSync(process.argv[2] ?? "bench/sdk31-final.json", "utf8"),
 );
 const names = drivers(meta.versions.candidate);
+const label = meta.versions.candidate.startsWith("5.2.") ? "52" : "50";
 const legacy = names.includes("Webpilot 3.0");
 const tasks = meta.formsOnly
   ? ["Selenium", "HTTPBin"]
@@ -83,8 +84,8 @@ for (const task of tasks) {
       actionMedianMs: median(passed.map((r) => r.actionMs)),
       totalMedianMs: median(passed.map((r) => r.totalMs)),
       under25: form ? passed.filter((r) => r.actionMs < 25).length : "-",
-      [legacy ? "faster31Action" : "faster50Action"]: wins("actionMs"),
-      [legacy ? "faster31Total" : "faster50Total"]: wins("totalMs"),
+      [legacy ? "faster31Action" : `faster${label}Action`]: wins("actionMs"),
+      [legacy ? "faster31Total" : `faster${label}Total`]: wins("totalMs"),
     });
   }
 }

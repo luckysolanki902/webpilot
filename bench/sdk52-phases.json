@@ -1,0 +1,169 @@
+{
+  "date": "2026-12-26T06:03:02.397Z",
+  "node": "v22.17.0",
+  "platform": "darwin",
+  "rows": [
+    {
+      "round": 0,
+      "op": "upload",
+      "lookup": 16.657,
+      "ownerFrame": 6.299,
+      "setInputFiles": 5.435,
+      "evaluate": 0.903,
+      "total": 31.076
+    },
+    {
+      "round": 0,
+      "op": "dialog",
+      "lookup": 18.846,
+      "ownerFrame": 7.873,
+      "trial": 38.727,
+      "click": 32.61,
+      "total": 93.892
+    },
+    {
+      "round": 0,
+      "op": "pdf",
+      "Page.printToPDF": 290.521,
+      "IO.read": 1.685,
+      "IO.close": 0.247,
+      "total": 295.398,
+      "bytes": 189866
+    },
+    {
+      "round": 1,
+      "op": "dialog",
+      "lookup": 18.92,
+      "ownerFrame": 7.694,
+      "trial": 19.814,
+      "click": 37.653,
+      "total": 78.295
+    },
+    {
+      "round": 1,
+      "op": "pdf",
+      "Page.printToPDF": 249.968,
+      "IO.read": 2.861,
+      "IO.close": 0.244,
+      "total": 255.15,
+      "bytes": 189866
+    },
+    {
+      "round": 1,
+      "op": "upload",
+      "lookup": 10.39,
+      "ownerFrame": 5.672,
+      "setInputFiles": 2.188,
+      "evaluate": 0.448,
+      "total": 19.011
+    },
+    {
+      "round": 2,
+      "op": "pdf",
+      "Page.printToPDF": 239.558,
+      "IO.read": 2.245,
+      "IO.close": 0.225,
+      "total": 243.489,
+      "bytes": 189866
+    },
+    {
+      "round": 2,
+      "op": "upload",
+      "lookup": 11.136,
+      "ownerFrame": 6.892,
+      "setInputFiles": 2.298,
+      "evaluate": 0.449,
+      "total": 20.717
+    },
+    {
+      "round": 2,
+      "op": "dialog",
+      "lookup": 16.653,
+      "ownerFrame": 7.954,
+      "trial": 40.755,
+      "click": 37.083,
+      "total": 95.801
+    },
+    {
+      "round": 3,
+      "op": "upload",
+      "lookup": 10.198,
+      "ownerFrame": 5.788,
+      "setInputFiles": 1.851,
+      "evaluate": 0.436,
+      "total": 18.273
+    },
+    {
+      "round": 3,
+      "op": "dialog",
+      "lookup": 17.914,
+      "ownerFrame": 8.135,
+      "trial": 32.013,
+      "click": 35.565,
+      "total": 86.534
+    },
+    {
+      "round": 3,
+      "op": "pdf",
+      "Page.printToPDF": 205.628,
+      "IO.read": 2.002,
+      "IO.close": 0.249,
+      "total": 208.954,
+      "bytes": 189866
+    },
+    {
+      "round": 4,
+      "op": "dialog",
+      "lookup": 11.469,
+      "ownerFrame": 6.624,
+      "trial": 41.473,
+      "click": 34.666,
+      "total": 88.691
+    },
+    {
+      "round": 4,
+      "op": "pdf",
+      "Page.printToPDF": 210.612,
+      "IO.read": 1.886,
+      "IO.close": 0.205,
+      "total": 214.894,
+      "bytes": 189866
+    },
+    {
+      "round": 4,
+      "op": "upload",
+      "lookup": 10.055,
+      "ownerFrame": 5.567,
+      "setInputFiles": 2.615,
+      "evaluate": 0.501,
+      "total": 18.752
+    },
+    {
+      "round": 5,
+      "op": "pdf",
+      "Page.printToPDF": 222.314,
+      "IO.read": 2.391,
+      "IO.close": 0.207,
+      "total": 225.987,
+      "bytes": 189866
+    },
+    {
+      "round": 5,
+      "op": "upload",
+      "lookup": 9.17,
+      "ownerFrame": 5.669,
+      "setInputFiles": 1.943,
+      "evaluate": 0.328,
+      "total": 17.025
+    },
+    {
+      "round": 5,
+      "op": "dialog",
+      "lookup": 10.883,
+      "ownerFrame": 5.816,
+      "trial": 41.744,
+      "click": 34.538,
+      "total": 88.057
+    }
+  ]
+}

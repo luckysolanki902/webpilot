@@ -266,6 +266,8 @@ export function validate(raw: unknown): Step {
     new URL(urlFor(step.origin)).origin !== step.origin
   )
     throw Error("Exact origin required");
+  // Record values have unknown schemas. Own the nested payload before enqueue.
+  if (step.op === "site_call") step.input = structuredClone(step.input);
   if (
     step.op === "observe" &&
     ((step.surface && !step.visual) ||

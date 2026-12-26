@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Download, ElementHandle, Page } from "playwright";
 import { z } from "zod";
+import { warmSession } from "./fast.js";
 import type { Reply } from "./engine.js";
 
 const LIMIT = 4 * 1024 * 1024;
@@ -15,15 +16,19 @@ const payload = z.strictObject({
     .string()
     .max(128)
     .regex(/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/),
-  // Node's base64 decoder silently ignores malformed input, so round-trip.
+  // Validate alphabet, alignment and unused pad bits before the single decode.
+  // Buffer.from alone accepts malformed or non-canonical base64.
   base64: z
     .string()
     .max(4 * Math.ceil(LIMIT / 3))
-    .refine(
-      (s) =>
-        s.length <= 4 * Math.ceil(LIMIT / 3) &&
-        Buffer.from(s, "base64").toString("base64") === s,
-    ),
+    .refine((s) => {
+      if (s.length % 4 || s.length > 4 * Math.ceil(LIMIT / 3)) return false;
+      const padding = s.endsWith("==") ? 2 : s.endsWith("=") ? 1 : 0;
+      const content = s.slice(0, s.length - padding);
+      if (/[^A-Za-z0-9+/]/.test(content)) return false;
+      if (padding === 2) return /[AQgw]$/.test(content);
+      return !padding || /[AEIMQUYcgkosw048]$/.test(content);
+    }),
 });
 const common = {
   origin: z
@@ -90,7 +95,7 @@ export type FileStep = {
 type FileOp<K> = Extract<FileStep, { op: K }>;
 
 function matchesOrigin(url: string, origin: string) {
-  return URL.canParse(url) && new URL(url).origin === origin;
+  return URL.parse(url)?.origin === origin;
 }
 function sameOrigin(page: Page, origin: string) {
   return !page.isClosed() && matchesOrigin(page.url(), origin);
@@ -101,13 +106,32 @@ function fail(text: string): Reply {
 function receipt(value: object): Reply {
   return { status: "verified", text: JSON.stringify(value) };
 }
-function output(name: string, data: Buffer, includeBase64?: boolean) {
-  return receipt({
-    name,
-    bytes: data.length,
-    sha256: createHash("sha256").update(data).digest("hex"),
-    base64: includeBase64 ? data.toString("base64") : undefined,
-  });
+// Hash in transit. Keep bytes only for callers that request inline data.
+function artifactWriter(includeBase64?: boolean) {
+  const hash = createHash("sha256");
+  const parts: Buffer[] = [];
+  let bytes = 0;
+  return {
+    append(data: Buffer) {
+      bytes += data.length;
+      if (bytes > LIMIT) throw Error();
+      hash.update(data);
+      if (includeBase64) parts.push(data);
+    },
+    finish(name: string) {
+      return receipt({
+        name,
+        bytes,
+        sha256: hash.digest("hex"),
+        base64: includeBase64
+          ? (parts.length === 1
+              ? parts[0]
+              : Buffer.concat(parts, bytes)
+            ).toString("base64")
+          : undefined,
+      });
+    },
+  };
 }
 
 // Only retain bounded chunks, including when the browser is on a remote host.
@@ -134,19 +158,10 @@ async function collect(
   signal.addEventListener("abort", stop, { once: true });
   try {
     signal.throwIfAborted();
-    let length = 0;
-    const parts: Buffer[] = [];
-    for await (const part of stream) {
-      length += part.length;
-      if (length > LIMIT) throw Error();
-      parts.push(part);
-    }
+    const writer = artifactWriter(s.includeBase64);
+    for await (const part of stream) writer.append(part);
     signal.throwIfAborted();
-    return output(
-      leaf.safeParse(name).success ? name : "download.bin",
-      Buffer.concat(parts),
-      s.includeBase64,
-    );
+    return writer.finish(leaf.safeParse(name).success ? name : "download.bin");
   } finally {
     signal.removeEventListener("abort", stop);
     stream.destroy();
@@ -156,7 +171,10 @@ async function collect(
 // page.pdf buffers the entire result. Use Chromium's streaming protocol
 // so a document cannot grow the Node worker beyond the artifact budget.
 async function print(page: Page, s: FileOp<"pdf">, signal: AbortSignal) {
-  const session = await page.context().newCDPSession(page);
+  // Borrow only this page's already-attached driver. A cold or externally
+  // supplied page gets a short-lived session owned by this action.
+  const borrowed = warmSession(page);
+  const session = borrowed ?? (await page.context().newCDPSession(page));
   let handle: string | undefined;
   try {
     signal.throwIfAborted();
@@ -175,40 +193,40 @@ async function print(page: Page, s: FileOp<"pdf">, signal: AbortSignal) {
         printBackground: s.printBackground,
         transferMode: "ReturnAsStream",
       },
-      { signal },
+      // The outer race returns immediately on cancellation. Keep the
+      // shared session's response long enough to release its stream handle.
+      borrowed ? { timeout: 60000 } : { signal },
     );
     handle = result.stream;
     if (!handle) throw Error();
-    let length = 0;
-    const parts: Buffer[] = [];
+    signal.throwIfAborted();
+    const writer = artifactWriter(s.includeBase64);
+    let prefix = "";
     while (true) {
       const chunk = await session.send(
         "IO.read",
-        { handle, size: 64 * 1024 },
+        { handle, size: 512 * 1024 },
         { signal },
       );
       const data = Buffer.from(
         chunk.data,
         chunk.base64Encoded ? "base64" : "utf8",
       );
-      length += data.length;
-      if (length > LIMIT || (!chunk.eof && !data.length)) throw Error();
-      parts.push(data);
+      if (!chunk.eof && !data.length) throw Error();
+      if (prefix.length < 5)
+        prefix += data.subarray(0, 5 - prefix.length).toString("latin1");
+      writer.append(data);
       if (chunk.eof) break;
     }
-    const pdf = Buffer.concat(parts);
-    if (
-      !sameOrigin(page, s.origin) ||
-      pdf.subarray(0, 5).toString() !== "%PDF-"
-    )
-      throw Error();
-    return output("page.pdf", pdf, s.includeBase64);
+    signal.throwIfAborted();
+    if (!sameOrigin(page, s.origin) || prefix !== "%PDF-") throw Error();
+    return writer.finish("page.pdf");
   } finally {
     if (handle)
       await session
         .send("IO.close", { handle }, { timeout: 500 })
         .catch(() => {});
-    await session.detach().catch(() => {});
+    if (!borrowed) await session.detach().catch(() => {});
   }
 }
 
@@ -287,9 +305,6 @@ async function trigger(
       }
     }
     case "dialog": {
-      // Never arm acceptance while waiting for a hidden/disabled trigger.
-      await target.click({ trial: true, signal, timeout: 0 });
-      if (!sameOrigin(page, s.origin)) throw Error();
       // A synchronous dialog blocks click completion. Handle the first event
       // as it arrives, never accept an unexpected or expired prompt.
       await Promise.all([
@@ -343,14 +358,27 @@ export class FileActions {
       if (s.op === "pdf") return print(page, s, active);
       // Pin one element in the currently authorized main document. Never
       // resolve the selector again after a redirect or renderer replacement.
-      const target = await page
-        .locator("css=" + s.selector)
-        .elementHandle({ signal: active, timeout: 0 });
+      const frame = page.mainFrame();
+      const css = "css=" + s.selector;
+      // Resolve an attached control without starting an auto-wait loop on
+      // the common path. Retain strict selection and auto-wait for late UI.
+      const target =
+        (await frame.$(css, { strict: true })) ??
+        (await frame
+          .locator(css)
+          .elementHandle({ signal: active, timeout: 0 }));
       try {
-        if (
-          (await target.ownerFrame()) !== page.mainFrame() ||
-          !sameOrigin(page, s.origin)
-        )
+        active.throwIfAborted();
+        if (!sameOrigin(page, s.origin)) return fail("Unexpected target.");
+        // A trial never arms a handler. Overlap its actionability checks with
+        // the owner lookup and complete both before dispatching a real click.
+        const [owner] = await Promise.all([
+          target.ownerFrame(),
+          s.op === "dialog"
+            ? target.click({ trial: true, signal: active, timeout: 0 })
+            : undefined,
+        ]);
+        if (owner !== frame || !sameOrigin(page, s.origin))
           return fail("Unexpected target.");
         active.throwIfAborted();
         dispatched = true;

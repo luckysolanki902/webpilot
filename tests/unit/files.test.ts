@@ -107,3 +107,66 @@ test("stops oversized or malformed PDF streams and releases the session", async 
     expect(detach).toHaveBeenCalledOnce();
   }
 });
+
+test("canonical upload validation rejects every non-zero base64 pad bit", () => {
+  const alphabet =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  for (const char of alphabet) {
+    for (const base64 of ["A" + char + "==", "AA" + char + "=", "AAA" + char]) {
+      const args = { ...request, files: [{ ...file, base64 }] };
+      expect(schema.safeParse(args).success).toBe(
+        Buffer.from(base64, "base64").toString("base64") === base64,
+      );
+    }
+  }
+});
+
+test.each([false, true])(
+  "streams split PDF headers and data exactly once (inline=%s)",
+  async (includeBase64) => {
+    const chunks = [
+      Buffer.from("%PD"),
+      Buffer.from("F-1.7\n"),
+      Buffer.alloc(524288, 0xff),
+      Buffer.from("%%EOF"),
+    ];
+    const pdf = Buffer.concat(chunks);
+    const send = vi.fn(async (method: string) => {
+      if (method === "Page.printToPDF") return { stream: "h" };
+      if (method === "IO.close") return {};
+      return {
+        data: chunks.shift()!.toString("base64"),
+        base64Encoded: true,
+        eof: chunks.length === 0,
+      };
+    });
+    const detach = vi.fn(async () => {});
+    const page = {
+      isClosed: () => false,
+      url: () => request.origin,
+      context: () => ({ newCDPSession: async () => ({ send, detach }) }),
+    } as unknown as Page;
+    const result = await new FileActions().run(
+      page,
+      { op: "pdf", origin: request.origin, includeBase64 },
+      5000,
+    );
+    const { createHash } = await import("node:crypto");
+    expect(result.status).toBe("verified");
+    expect(JSON.parse(result.text)).toStrictEqual({
+      name: "page.pdf",
+      bytes: pdf.length,
+      sha256: createHash("sha256").update(pdf).digest("hex"),
+      ...(includeBase64 ? { base64: pdf.toString("base64") } : {}),
+    });
+    expect(send.mock.calls.map((call) => call[0])).toEqual([
+      "Page.printToPDF",
+      "IO.read",
+      "IO.read",
+      "IO.read",
+      "IO.read",
+      "IO.close",
+    ]);
+    expect(detach).toHaveBeenCalledOnce();
+  },
+);

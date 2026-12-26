@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline";
 import { createRequire } from "node:module";
-import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 import { writeFile } from "node:fs/promises";
 import { parse, split } from "./cli/parser.js";
@@ -15,6 +15,7 @@ pointer, keyboard, resize, media, location, video, trace. Clear rules with unrou
 download and pdf accept --save NEW_FILE. Use --file INPUT.json for large arguments.
 --browser chromium|firefox|webkit --device NAME --timezone ZONE --locale LANGUAGE
 --geolocation LAT,LON --geolocation-origin ORIGIN --artifacts DIR --allow-routes
+playwright [args] | playwright-cli [--standalone] [args] | playwright-mcp [--standalone] [args] (trusted upstream modes)
 test [Playwright Test options] | show-report [directory] | show-trace FILE
 --allow-mcp-eval enables arbitrary page JavaScript for trusted stdio only.
  Use @id or "name" --role button.
@@ -22,17 +23,53 @@ click @2 --expect "Saved"   |   run --file workflow.json
 --mcp [--compact] [--native] (stdio) | --mcp-port PORT | --stream (multiplexed JSONL) | --agent (JSONL) | --pipe | --headed`;
 async function main() {
   const args = process.argv.slice(2);
-  if (["test", "show-trace", "show-report"].includes(args[0])) {
-    const pkg = createRequire(import.meta.url).resolve(
-      "playwright/package.json",
-    );
-    const run = spawnSync(
-      process.execPath,
-      [join(dirname(pkg), "cli.js"), ...args],
-      { stdio: "inherit" },
-    );
-    if (run.error) throw run.error;
-    process.exitCode = run.status ?? 1;
+  // Select the upstream runtime only from the operator's command line.
+  // Never reinterpret MCP arguments, sessions or page content as host commands.
+  if (
+    [
+      "playwright",
+      "playwright-cli",
+      "playwright-mcp",
+      "test",
+      "show-trace",
+      "show-report",
+    ].includes(args[0])
+  ) {
+    const [entry, ...rest] = args;
+    const resolve = createRequire(import.meta.url).resolve;
+    if (
+      (entry === "playwright-cli" || entry === "playwright-mcp") &&
+      rest[0] === "--standalone"
+    ) {
+      // The optional official packages may track a newer release than the
+      // stable SDK. Pin the executable name and never install at runtime.
+      const isMcp = entry === "playwright-mcp";
+      const peer = isMcp ? "@playwright/mcp" : "@playwright/cli";
+      let pkg: string;
+      try {
+        pkg = resolve(peer + "/package.json");
+      } catch {
+        throw Error(
+          "Install " + peer + " alongside webpilot-cli to use --standalone",
+        );
+      }
+      const bin = join(dirname(pkg), isMcp ? "cli.js" : "playwright-cli.js");
+      process.argv = [process.execPath, bin, ...rest.slice(1)];
+      await import(pathToFileURL(bin).href);
+      return;
+    }
+    const prefix =
+      entry === "playwright"
+        ? []
+        : entry === "playwright-cli"
+          ? ["cli"]
+          : entry === "playwright-mcp"
+            ? ["mcp"]
+            : [entry];
+    const pkg = resolve("playwright/package.json");
+    const cli = join(dirname(pkg), "cli.js");
+    process.argv = [process.execPath, cli, ...prefix, ...rest];
+    await import(pathToFileURL(cli).href);
     return;
   }
   if (args.length === 1 && args[0] === "service")

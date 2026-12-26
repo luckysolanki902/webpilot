@@ -384,6 +384,41 @@ if (mode === "--actions") {
   writeComparison(file, report);
   checkActions(file);
   if (report.rows.some((row) => !row.pass)) process.exitCode = 1;
+} else if (mode === "--check" && process.argv[3] === "--release") {
+  assert.ok(
+    !process.env.RESULTS && !process.env.ACTION_RESULTS,
+    "Unset RESULTS and ACTION_RESULTS to validate the release reports",
+  );
+  const common = ["public", "repeat"].map(
+    (name) => "bench/sdk52-release-" + name + ".json",
+  );
+  const actions = "bench/sdk52-release-actions.json";
+  for (const report of common) {
+    await runComparison({ ...suite, report });
+    const { meta } = JSON.parse(readFileSync(report, "utf8"));
+    assert.equal(meta.capacity, 2);
+    assert.equal(meta.warmWaves, 6);
+    assert.equal(meta.warmPages, 0);
+    assert.equal(meta.compactReceipts, true);
+  }
+  checkActions(actions);
+  const runs = [...common, actions].map(
+    (file) => JSON.parse(readFileSync(file, "utf8")).meta,
+  );
+  assert.equal(new Set(runs.map((run) => run.date)).size, runs.length);
+  for (const key of [
+    "candidate",
+    "playwright",
+    "browser",
+    "node",
+    "platform",
+    "arch",
+    "timeout",
+  ])
+    assert.ok(
+      runs.every((run) => run[key] && run[key] === runs[0][key]),
+      "Inconsistent " + key,
+    );
 } else {
   await runComparison(suite);
   if (mode === "--check") {

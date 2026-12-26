@@ -191,6 +191,57 @@ export function synchronousBatch(
 // A session belongs to one tab, never a pool. The compiled driver belongs
 // to one document. Navigation invalidates it even if the frame ID survives.
 const drivers = new WeakMap<Page, Driver>();
+/** A borrowed connection belongs to this tab. Only its owner may detach it. */
+export function warmSession(page: Page) {
+  return drivers.get(page)?.session;
+}
+// Reuse the prepared isolated world for a single mounted text target. Avoid
+// a second selector runtime on small pages. Defer shadow DOM, large documents,
+// non-native selectors, ambiguity and late targets to Playwright.
+export async function mountedText(
+  page: Page,
+  selector: string,
+  signal: AbortSignal,
+) {
+  const entry = drivers.get(page);
+  if (
+    !entry?.prepareId ||
+    selector.length > 512 ||
+    !/^[\w\s.#>+-]+$/.test(selector) ||
+    selector.includes(">>")
+  )
+    return;
+  const { revision, prepareId, session } = entry;
+  try {
+    const { result, exceptionDetails } = await session.send(
+      "Runtime.callFunctionOn",
+      {
+        objectId: prepareId,
+        functionDeclaration: directText.toString(),
+        arguments: [{ value: selector }],
+        returnByValue: true,
+      },
+      { signal, timeout: 1000 },
+    );
+    if (
+      !exceptionDetails &&
+      entry.revision === revision &&
+      entry.prepareId === prepareId &&
+      typeof result.value === "string"
+    )
+      return result.value.split("\n");
+  } catch {
+    signal.throwIfAborted();
+  }
+}
+function directText(selector: string) {
+  const nodes = document.getElementsByTagName("*");
+  if (nodes.length > 2048) return;
+  const matches = document.querySelectorAll(selector);
+  if (matches.length !== 1 || !(matches[0] instanceof HTMLElement)) return;
+  for (const node of nodes) if (node.shadowRoot) return;
+  return matches[0].innerText;
+}
 async function attach(page: Page): Promise<Driver> {
   const session = await page.context().newCDPSession(page);
   try {

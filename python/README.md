@@ -1,4 +1,4 @@
-# Webpilot for Python
+# Webpilot 5.2 for Python
 
 **Run a browser workflow from Python and get a verified result for each step.**
 
@@ -19,10 +19,18 @@ The Python package requires Python 3.10+ and uses the standard library. The port
 ## Install
 
 ```sh
-python -m pip install webpilot-cli-client==5.0.1
+python -m pip install webpilot-cli-client==5.2.0
 ```
 
-## Choosing a browser tool
+## How the browser engine performed
+
+In two four-job bursts repeated six times each, Webpilot 5.2 took **1,331 ms and 1,302 ms** per user at the median. Webpilot 5.0.1 took 1,353 ms and 1,374 ms. Direct Playwright took 1,305 ms and 1,378 ms. Each client had two browser slots. All 168 queued attempts passed, including the cold bursts.
+
+These are Node engine measurements. Budget separately for Python transport, account restoration, inference and your own queue. The Python service and Rust worker keep their existing Chromium interfaces. Use the [Node SDK](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md) for cross-browser testing, file pickers, traces and direct Playwright access.
+
+[Read the 5.2 comparison, including p95, memory and output tokens](https://github.com/luckysolanki902/webpilot/blob/main/docs/measurements52.md)
+
+## Earlier Webpilot 5.0 comparisons
 
 Webpilot 5 used **54 median reply tokens** for a navigation task, compared with **235 for Playwright MCP**. On both machines, Webpilot had the lowest median navigation time and Agent Browser had the lowest median form time.
 
@@ -44,7 +52,7 @@ In a separate Node.js test, filling and checking a form on an open page took a m
 On a machine with Node.js 22.13+ or 24, install Webpilot and the matching headless Chromium build. These commands start a loopback service with a randomly generated token and allow one HTTPS host. Use a POSIX shell and keep it open for the Python command.
 
 ```sh
-npm install webpilot-cli@5
+npm install webpilot-cli@5.2.0
 npx wpilot install
 export WEBPILOT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 export WEBPILOT_TENANTS="$(node -p 'JSON.stringify([{token:process.env.WEBPILOT_TOKEN,hosts:["example.org"],capacity:2}])')"

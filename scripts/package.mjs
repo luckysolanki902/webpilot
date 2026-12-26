@@ -41,7 +41,7 @@ const files = pack.files.map((f) => f.path);
 for (const file of files) {
   assert.match(
     file,
-    /^(?:README\.md|LICENSE|package\.json|scripts\/build-native\.mjs|native\/(?:README\.md|Cargo\.(?:toml|lock)|src\/(?:(?:bin\/webpilot(?:-engine)?|lib|task|cdp)\.rs|(?:capture|check|focus|oracle|read|restore)\.js))|dist\/(?:index|test|sdk|native|tools|react|service|egress|setup|backend\/(?:index|scheduler|worker|capacity|store|profiles|view|api)|cli\/(?:parser|session)|core\/(?:commands|browser|controls|files|network|engine|view|fast|planner|live|stream)|mcp\/server)(?:\.d\.ts|\.js))$/,
+    /^(?:README\.md|LICENSE|package\.json|scripts\/build-native\.mjs|native\/(?:README\.md|Cargo\.(?:toml|lock)|src\/(?:(?:bin\/webpilot(?:-engine)?|lib|task|cdp)\.rs|(?:capture|check|focus|oracle|read|restore)\.js))|dist\/(?:index|test|sdk|playwright|native|tools|react|service|egress|setup|backend\/(?:index|scheduler|worker|capacity|store|profiles|view|api)|cli\/(?:parser|session)|core\/(?:commands|browser|controls|files|network|engine|view|fast|planner|live|stream)|mcp\/server)(?:\.d\.ts|\.js))$/,
   );
   // Report the location only. Assertion output must never echo a detected secret.
   const forbidden =
@@ -51,7 +51,7 @@ for (const file of files) {
     "Unexpected sensitive content in " + file,
   );
 }
-assert.equal(files.length, 80);
+assert.equal(files.length, 82);
 assert.equal(new Set(files).size, files.length);
 function checkExport(value) {
   if (typeof value === "string") {

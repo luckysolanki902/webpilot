@@ -1,21 +1,37 @@
-# Webpilot 5.2 candidate review
+# Webpilot 5.2 release review
 
-These are maintainer assessments of the development build. A means the tested contract has direct evidence with limits. B means a material target or coverage gap remains. The grades are not an independent security certification. Recheck isolation and retention in the deployment environment.
+These are maintainer assessments for the configurations below. A+ means all checks for a named contract passed with direct evidence. A indicates a deployment or coverage limit. B means a measurable target remains unmet. These grades do not certify a production deployment or replace an independent security review.
 
 | Review | Grade | Evidence and limits |
 |---|---|---|
-| 1. Dependencies and build | A | No dependencies added. npm reported zero advisories across full, production and benchmark trees. Registry checks verified 169 signatures and 50 attestations. The 80-entry tarball passed the file and integrity checks. Browser binaries and system packages need their own updates. |
-| 2. Transport and isolation | A− | HTTP MCP has no evaluation, routing grants or recording directory. The tenant workflow allowlist rejects the new privileged operations. Tests cover stdio opt-in, separate contexts and closed borrowed pages. Trusted Page callbacks can reach other contexts in the same process. Keep tenant code outside this boundary. |
-| 3. Sensitive data | B+ | Main-frame origin and file-name checks, output bounds, metadata-first capture, private recording folders and exclusive CLI saves passed. Raw JavaScript, traces, recordings and trusted console output can expose secrets. Operators must set disk quotas and retention. No claim of complete redaction. |
-| 4. Target identity and accuracy | A | All 276 public attempts passed across clients. The file and response tests exercise ambiguous, replaced or mismatched targets. A successful selection or HTTP status alone cannot prove a business transaction. The public comparisons used drafts and demo pages. |
-| 5. Concurrency and reliability | A− | [Eight-client workload](../scripts/load52.mjs) completed 80/80 isolated workflows with 10/10 saturation refusals and all 80 contexts closed. Checks include cookies, storage, mocks, input, dialog, real loopback POST, captures and download receipts. Ten waves on one host do not establish sustained fleet capacity. |
-| 6. Latency and resources | B | Immediate form readback took 11.38 ms median and 20.95 ms p95. Direct Playwright led on median end-to-end user time in both public bursts and on all three new action medians. Peak sampled RSS in the two 5.2 runs was 508 and 468 MiB. The loopback workload took 709 ms median and 981 ms p95 within a workflow, with 10.39 verified workflows/s including allocation and cleanup. |
-| 7. Tokens and omissions | A− | Compact MCP discovery measured 370 tokens versus 8,913 for all 43 default definitions, using o200k_base on names, descriptions and schemas. Raw default workflow replies totalled 408 tokens against 84 for Playwright per warm run. Equalized receipts used 180 each. Byte bounds for large payloads, images and model inference are separate from these measurements. |
-| 8. Packaging and compatibility | A− | The installed npm package, NodeNext consumer, aliases, typed runner fixture and three browser engines passed local checks. Compatibility tests preserve existing Node exports, the Python service interface and the prior standard and compact MCP schemas with additive operations. The Rust and Python execution paths retain their narrower browser capabilities. Windows was not tested. |
+| 1. Dependencies and build | A+ | npm reported zero known advisories across full, production and benchmark trees. Registry checks verified 169 signatures and 50 attestations. The 82-file npm package passed the [allowlist and export checks](../scripts/package.mjs). Browser binaries and host packages need their own updates. |
+| 2. Transport and isolation | A | [Boundary tests](../tests/unit/isolation52.test.ts) reject all 16 additional operations on the tenant workflow API. No HTTP MCP evaluation or operator-selected upstream command is available through the workflow interface. Trusted Playwright callbacks can access the browser process. Untrusted code still needs infrastructure isolation. |
+| 3. Sensitive data | A | [Recording controls](recording52.md) restrict the directory, duration, retained bytes and count. Cleanup checks file identity and ownership. File, dialog and route operations enforce origins. Temporary data can exceed a retained-file limit. Operators must configure disk quotas, restrict privileged tools and review what gets recorded. |
+| 4. Target identity and accuracy | A+ | All 276 scripted public-site comparisons passed across clients. Three engines passed file, picker, prompt, real loopback POST and download checks. Negative cases cover disabled triggers, stale and ambiguous targets, shadow trees, oversized files, wrong responses and caller mutation. Public drafts were never submitted. A verified edit cannot prove an external business transaction committed. |
+| 5. Concurrency and reliability | A+ | The [eight-client test](../scripts/load52.mjs) [verified 400/400 workflows](../bench/sdk52-load.json) over 50 waves. All 400 contexts closed and all 50 excess requests were refused. Each workflow checked cookies, local storage, a mock, file, input, dialog, loopback POST, capture and download. This tests bounded concurrency on one host. It does not establish sustained fleet capacity. |
+| 6. Latency and resources | B | Immediate form median / p95 was 9.20 / 15.58 ms. Warm queued p95 beat Playwright in both runs. Playwright led on navigation and all three default action medians. Peak sampled warm RSS reached 521 and 478 MiB. The local eight-client workload took 436 / 544 ms per workflow at 16.59 workflows/s including allocation and cleanup. [Phase investigation](performance52.md). |
+| 7. Tokens and omissions | A | Compact MCP discovery used 370 tokens against 8,913 for the default 43 definitions. Raw warm workflow output used 408 tokens against 84 for direct Playwright, which returns no fill receipt. Matching compact receipts used 180 tokens each. Counts use o200k_base and exclude inference, images, prompts and transport. No universal cost reduction follows. |
+| 8. Packaging and compatibility | A | Clean npm and Python distribution installs, NodeNext types, aliases, the runner fixture and all three engines passed locally. The [adapter check](../scripts/parity52.mjs) matched SDK exports, 100 CLI commands, and 25 default or 45 expanded MCP definitions for each runtime. The [older interface check](../scripts/compat5.mjs) covers existing Node exports, Python methods and standard and compact tool schemas. Windows and every tool invocation were outside this matrix. |
 
-The three-engine Node run passed **822 tests** across 39 files, including 610 unit tests. Overall line coverage was **86.30%**, with **93.13%** in core and **96.17%** in the backend. A separate [visual check](../scripts/visual52.mjs) verifies baseline acceptance, intentional mismatch detection, diff attachment, video, trace and recovery. Reproduce with `npm run typecheck`, `WP_ALL_BROWSERS=1 npm run coverage`, `node scripts/visual52.mjs` and `WAVES=10 node scripts/load52.mjs` after installing all three browsers.
+The local three-engine run passed **875 tests** across 44 files, including 653 unit tests. Line coverage was **86.33%** overall, **93.09%** in core and **96.17%** in the backend. All 24 Python tests passed with native integration enabled. The [visual runner](../scripts/visual52.mjs) detected an intentional pixel difference and verified the diff attachment, video, trace, report and recovery.
 
-[Capability matrix](browser52.md) · [Measurements and raw data](benchmarks52.md) · [CI workflow](../.github/workflows/ci.yml)
+Reproduce after installing the project and benchmark lockfiles and matching Playwright browsers.
+
+```sh
+npm run typecheck
+npm run lint
+WP_ALL_BROWSERS=1 npm run coverage
+node scripts/visual52.mjs
+node scripts/parity52.mjs
+WAVES=50 node scripts/load52.mjs
+npm run verify:package
+npm run smoke
+bash scripts/python-package.sh
+```
+
+The Python package script skips the optional native integration unless configured with the built engine and Chromium. See [CI](../.github/workflows/ci.yml) for platform setup and the native environment variables.
+
+[Capability matrix](browser52.md) · [Measurements and raw data](measurements52.md) · [Earlier development measurements](benchmarks52.md)
 
 ---
 

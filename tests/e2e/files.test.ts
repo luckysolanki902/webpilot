@@ -19,6 +19,14 @@ beforeAll(async () => {
   browser = await chromium.launch({ executablePath: process.env.WP_CHROMIUM });
   page = await browser.newPage();
   await page.route("**/*", async (route) => {
+    if (route.request().url().endsWith("/huge"))
+      return route.fulfill({
+        contentType: "application/octet-stream",
+        headers: {
+          "content-disposition": 'attachment; filename="huge.bin"',
+        },
+        body: Buffer.alloc(4 * 1024 * 1024 + 1),
+      });
     if (route.request().url().endsWith("/receipt"))
       return route.fulfill({
         contentType: "text/plain",
@@ -33,7 +41,7 @@ beforeAll(async () => {
       <input type=file multiple id=f>
       <button id=choose onclick="f.click()">Choose</button>
       <a id=link href="/receipt">Download</a>
-      <button id=blob onclick="const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob([new Uint8Array(4194305)])); link.download='huge.bin'; link.click()">Large</button>
+      <a id=large href="/huge">Large</a>
       <button id=prompt onclick="window.answer=prompt('What?')">Prompt</button>
       <button id=confirm onclick="window.answer=confirm('Sure?')">Confirm</button>
       <button id=alert onclick="alert('Hello')">Alert</button>
@@ -106,19 +114,26 @@ test.each([true, false])(
     });
   },
 );
-test("oversized and mismatched downloads never return contents", async () => {
-  for (const selector of ["#link", "#blob"]) {
-    const r = await run({
-      op: "download",
-      origin,
-      selector,
-      filename: selector === "#link" ? "wrong.txt" : undefined,
-      includeBase64: true,
-    });
+test.each(["#link", "#large"])(
+  "oversized and mismatched downloads never return contents (%s)",
+  async (selector) => {
+    const [item, r] = await Promise.all([
+      page.waitForEvent("download", { timeout: 3000 }),
+      run({
+        op: "download",
+        origin,
+        selector,
+        filename: selector === "#link" ? "wrong.txt" : undefined,
+        includeBase64: true,
+      }),
+    ]);
+    expect(item.suggestedFilename()).toBe(
+      selector === "#link" ? "receipt.txt" : "huge.bin",
+    );
     expect(r.status).toBe("unconfirmed");
     expect(r.text).not.toContain("base64");
-  }
-});
+  },
+);
 test("a PDF is produced in memory and the default receipt leaves out bytes", async () => {
   for (const includeBase64 of [true, false]) {
     const r = await run({
@@ -267,4 +282,62 @@ test("fails closed when an unrelated embedded frame could have opened the prompt
   });
   expect(result.status).toBe("unconfirmed");
   expect(await page.evaluate(() => Reflect.get(window, "answer"))).toBeNull();
+});
+
+test("an initially missing file input uses strict auto-wait and pins the late target", async () => {
+  await page.evaluate(() => {
+    setTimeout(() => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.id = "late";
+      document.body.appendChild(input);
+    }, 120);
+  });
+  const result = await run({
+    op: "upload",
+    origin,
+    selector: "#late",
+    files: [file],
+  });
+  expect(result.status).toBe("verified");
+  expect(
+    await page
+      .locator("#f")
+      .evaluate((el) => (el as HTMLInputElement).files?.length),
+  ).toBe(0);
+  expect(
+    await page
+      .locator("#late")
+      .evaluate((el) => (el as HTMLInputElement).files?.[0].name),
+  ).toBe(file.name);
+});
+test("a disabled dialog trigger cannot answer an unrelated same-message prompt", async () => {
+  await page.locator("#prompt").evaluate((el) => {
+    (el as HTMLButtonElement).disabled = true;
+  });
+  const ctrl = new AbortController();
+  const pending = run(
+    {
+      op: "dialog",
+      origin,
+      kind: "prompt",
+      selector: "#prompt",
+      message: "What?",
+      promptText: "private",
+      accept: true,
+    },
+    ctrl.signal,
+  );
+  try {
+    const value = await page.evaluate(
+      () =>
+        new Promise<string | null>((resolve) =>
+          setTimeout(() => resolve(prompt("What?")), 100),
+        ),
+    );
+    expect(value).toBeNull();
+  } finally {
+    ctrl.abort();
+  }
+  expect((await pending).status).not.toBe("verified");
 });

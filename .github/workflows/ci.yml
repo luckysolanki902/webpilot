@@ -45,6 +45,8 @@ jobs:
           npm run build
           npm run verify:package
           node bench/sdk52.mjs --check
+          node bench/sdk52.mjs --check --release
+          node bench/report31.mjs bench/sdk52-release-libraries.json
           node bench/report31.mjs
           node bench/report31.mjs bench/sdk5-libraries.json
           node bench/report31.mjs bench/sdk52-libraries.json
@@ -89,7 +91,9 @@ jobs:
           npm run build
           npx --no-install playwright install --with-deps chromium --only-shell
           npx --no-install playwright install --with-deps firefox webkit
-          WP_ALL_BROWSERS=1 npx --no-install vitest run tests/e2e/browser52.test.ts
+          npm ci --prefix bench --ignore-scripts --no-audit --no-fund
+          node scripts/parity52.mjs
+          WP_ALL_BROWSERS=1 npx --no-install vitest run tests/e2e/browser52.test.ts tests/e2e/actions52.test.ts
           node scripts/visual52.mjs
       - if: matrix.check == 'browser'
         run: npx --no-install vitest run tests/e2e/navigation.test.ts tests/e2e/batch.test.ts tests/e2e/fast.test.ts tests/e2e/agents.test.mjs tests/e2e/service.test.ts tests/e2e/sdk.test.ts tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts tests/e2e/*4.test.ts tests/e2e/*5.test.ts tests/e2e/*52.test.ts tests/e2e/files.test.ts tests/e2e/network.test.ts

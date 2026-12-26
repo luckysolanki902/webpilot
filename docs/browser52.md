@@ -23,7 +23,29 @@ Use the Node SDK when your application owns the workflow. Use the CLI or MCP whe
 | Test runner and reports | `wpilot test`, `wpilot show-report`, `webpilot-cli/test` | Playwright Test provides projects, parallel workers, retries, sharding, assertions and reporters. |
 | Arbitrary page JavaScript via MCP | `--mcp --allow-mcp-eval` and `web_eval` | Local stdio only. Disabled by default. No Node process execution tool. |
 
-These interfaces cover the listed use cases. Webpilot does not implement every Playwright CLI flag or MCP tool one for one. The Rust worker remains optimized for Chromium reads and forms. The Python service client and hosted workflow API retain their existing, narrower operation lists. No extra ports or remote filesystem privileges are required.
+The Rust worker focuses on Chromium reads and forms. The Python service client and hosted workflow API retain their existing, narrower operation lists.
+
+## Use the upstream interfaces
+
+For trusted Node apps, `webpilot-cli/playwright` re-exports Playwright 1.66.1, including its default export, named exports and types. Existing tests can use the Playwright Test runner through `wpilot test`. Import the optional `pilot` fixture from `webpilot-cli/test` to mix native assertions with checked actions.
+
+```sh
+npx wpilot playwright --help
+npx wpilot playwright-cli --help
+npx wpilot playwright-mcp --help
+```
+
+These entry points run the upstream Playwright CLI, its `cli` command and its `mcp` command respectively. Microsoft also publishes [Playwright CLI](https://github.com/microsoft/playwright-cli) and [Playwright MCP](https://github.com/microsoft/playwright-mcp) separately. To match those releases exactly, install them in the same project and specify `--standalone` immediately after the subcommand.
+
+```sh
+npm install @playwright/cli@0.1.27 @playwright/mcp@0.0.88
+npx wpilot playwright-cli --standalone --help
+npx wpilot playwright-mcp --standalone --caps=vision,pdf,devtools
+```
+
+The [compatibility check](../scripts/parity52.mjs) compares module identity, CLI help with 100 commands and MCP discovery with 25 default or 45 expanded tools against the corresponding installed runtime. The standalone and bundled releases can differ in tool definitions, including the network request schema. Discovery verifies the definitions, without executing every possible command or flag combination.
+
+**Choose the trust boundary before launching.** These upstream modes use Playwright’s full permissions, separate sessions and their own configuration. They bypass Webpilot workflow restrictions. Only a local operator can select them at startup. Keep untrusted tasks on a restricted service. `wpilot --mcp` uses Webpilot’s own tool schemas and leaves arbitrary page evaluation disabled by default.
 
 ## Launch a device
 
@@ -78,7 +100,7 @@ wpilot --session report trace '{"action":"stop"}'
 wpilot --session report close
 ```
 
-Run `wpilot show-trace` with the trace path under `./private-runs`. For Node, set `artifactsDir` and call `pilot.request({ op: "trace", action: "start" })` and the matching stop operation. Read the relative artifact name and byte count from the stop receipt. Recording is opt-in, with one active trace and one active video per session and 32 starts in total. Set disk quotas and retention rules. There is no built-in byte limit for recordings. Traces and videos can expose private form data, tokens and page contents. Keep these directories private.
+Run `wpilot show-trace` with the trace path under `./private-runs`. For Node, set `artifactsDir` and call `pilot.request({ op: "trace", action: "start" })` and the matching stop operation. Read the relative artifact name and byte count from the stop receipt. Recording is opt-in, with one active trace and one active video per session and 32 start attempts in total. The wrapper limits each capture to two minutes and checks finalized outputs against 32 MiB per file and 128 MiB per session. Set disk quotas for temporary browser writes. See [retention and cleanup](recording52.md). Traces and videos can expose private form data, tokens and page contents. Keep these directories private.
 
 The CLI creates new files exclusively for `--save`. For large upload arguments, use `upload --file input.json` in a private directory. The file is an arguments object with base64 data. See [files and dialogs](files.md) and [network inspection](network.md).
 

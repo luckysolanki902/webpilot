@@ -1,3 +1,4 @@
+import { mountedText } from "./fast.js";
 import { LiveView, revision, wake, type Observe } from "./live.js";
 import { plan } from "./planner.js";
 import {
@@ -403,6 +404,18 @@ export class Engine {
     signal?: AbortSignal,
     progress?: (index: number, op: string, status: string) => void,
   ): Promise<Reply> {
+    return this.enqueue(raw, signal, progress);
+  }
+  /** @internal The SDK owns the private parsed copy. Wire requests always go through request. */
+  requestValidated(step: Step, signal?: AbortSignal) {
+    return this.enqueue(step, signal, undefined, step);
+  }
+  private enqueue(
+    raw: unknown,
+    signal?: AbortSignal,
+    progress?: (index: number, op: string, status: string) => void,
+    parsed?: Step,
+  ): Promise<Reply> {
     if ((raw as { op?: unknown })?.op === "observe") {
       try {
         const s = validate(raw);
@@ -448,7 +461,7 @@ export class Engine {
           }
           return ok(log.join("\n"));
         }
-        return await this.record(validate(raw), abort.signal);
+        return await this.record(parsed ?? validate(raw), abort.signal);
       } catch (e) {
         return failed(
           e instanceof z.ZodError
@@ -530,9 +543,11 @@ export class Engine {
     return rows;
   }
   private async snapshot(p: Page, v: View = {}) {
-    const rows = await this.read(p),
-      mem = this.tabs.get(p)!;
-    const title = clean(await p.title()) || "Untitled";
+    const mem = this.tabs.get(p)!;
+    const [rows, rawTitle] = await Promise.all([this.read(p), p.title()]);
+    if (this.tabs.get(p) !== mem)
+      throw new Problem("Page changed. Take a new snapshot.");
+    const title = clean(rawTitle) || "Untitled";
     const all = rows.map(render);
     const changes = delta(mem.previous, all);
     mem.previous = all;
@@ -825,13 +840,14 @@ export class Engine {
                       : undefined,
                   )
                   .catch(() => undefined)
-              : await root
+              : ((await mountedText(p, s.selector, signal)) ??
+                (await root
                   .evaluateAll((nodes) =>
                     nodes.length === 1
                       ? (nodes[0] as HTMLElement).innerText?.split("\n")
                       : undefined,
                   )
-                  .catch(() => undefined)
+                  .catch(() => undefined)))
             : undefined;
         const values =
           ready ??

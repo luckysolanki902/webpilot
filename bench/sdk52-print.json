@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-26T06:05:39.015Z",
+  "browser": "161.0.8219.4",
+  "node": "v22.17.0",
+  "platform": "darwin",
+  "url": "https://quotes.toscrape.com/",
+  "rows": [
+    {
+      "client": "Webpilot",
+      "round": 0,
+      "ms": 240.304,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Playwright",
+      "round": 0,
+      "ms": 299.706,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Playwright",
+      "round": 1,
+      "ms": 34.837,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Webpilot",
+      "round": 1,
+      "ms": 40.775,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Webpilot",
+      "round": 2,
+      "ms": 48.173,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Playwright",
+      "round": 2,
+      "ms": 35.443,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Playwright",
+      "round": 3,
+      "ms": 45.833,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Webpilot",
+      "round": 3,
+      "ms": 285.016,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Webpilot",
+      "round": 4,
+      "ms": 228.352,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Playwright",
+      "round": 4,
+      "ms": 264.171,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Playwright",
+      "round": 5,
+      "ms": 269.338,
+      "pages": 3,
+      "bytes": 189866
+    },
+    {
+      "client": "Webpilot",
+      "round": 5,
+      "ms": 45.544,
+      "pages": 3,
+      "bytes": 189866
+    }
+  ]
+}

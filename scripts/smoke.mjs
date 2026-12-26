@@ -32,6 +32,9 @@ try {
     import { Webpilot, browserTool } from "webpilot-cli";
     import { serve } from "webpilot-cli/service";
     import { test, expect } from "webpilot-cli/test";
+    import pw, { chromium, devices, type Page } from "webpilot-cli/playwright";
+    const title=(p:Page)=>p.title();
+    void [pw.firefox,devices,chromium,title];
     test("public fixture",async({pilot,page})=>{
       await pilot.request({op:"network",action:"start"});
       expect(await pilot.withPage(async p=>p===page)).toBe(true);

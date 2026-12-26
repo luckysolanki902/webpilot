@@ -1,7 +1,18 @@
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, stat } from "node:fs/promises";
-import { join, basename } from "node:path";
+import {
+  mkdir,
+  mkdtemp,
+  lstat,
+  readFile,
+  readdir,
+  realpath,
+  unlink,
+  writeFile,
+  open,
+} from "node:fs/promises";
+import { constants, type Stats } from "node:fs";
+import { join, basename, dirname, resolve } from "node:path";
 import type { Page } from "playwright";
 import type { Reply } from "./engine.js";
 import { viewport, geo } from "./browser.js";
@@ -78,27 +89,232 @@ function ok(text: string): Reply {
 function failed(text: string): Reply {
   return { status: "failed", text };
 }
-type Recording = { page: Page; path: string; id: string };
+const captureBytes = 32 * 1024 * 1024;
+const sessionBytes = 4 * captureBytes;
+const duration = 120_000;
+const artifact =
+  /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.(zip|webm)$/;
+const marker = (file: string) => file + ".wp-recording";
+const fingerprint = (id: string, st: Stats) =>
+  JSON.stringify({
+    version: 1,
+    id,
+    dev: st.dev,
+    ino: st.ino,
+    bytes: st.size,
+    mtime: st.mtimeMs,
+    ctime: st.ctimeMs,
+  });
+function owned(st: Stats) {
+  return !process.getuid || st.uid === process.getuid();
+}
+async function rootDirectory(dir: string) {
+  if (!dir) throw Error("Missing recording directory");
+  const root = await lstat(resolve(dir));
+  if (
+    !root.isDirectory() ||
+    !owned(root) ||
+    (process.platform !== "win32" && root.mode & 0o022)
+  )
+    throw Error(
+      "Choose an operator-owned directory without shared write access",
+    );
+  return realpath(resolve(dir));
+}
+async function privateDir(dir: string) {
+  const st = await lstat(dir);
+  return (
+    st.isDirectory() &&
+    owned(st) &&
+    (process.platform === "win32" || !(st.mode & 0o077))
+  );
+}
+// Return a preview. The closure only accepts the original immutable candidates,
+// and rechecks ownership, identity, age and the completion marker on removal.
+export async function planRecordingCleanup(
+  artifactsDir: string,
+  olderThanMs: number,
+) {
+  if (!Number.isSafeInteger(olderThanMs) || olderThanMs <= 0)
+    throw Error("Expected a positive age in milliseconds");
+  const root = await rootDirectory(artifactsDir);
+  const cutoff = Date.now() - olderThanMs;
+  const candidates: {
+    id: string;
+    path: string;
+    fingerprint: string;
+    bytes: number;
+  }[] = [];
+  async function inspect(dir: string, name: string) {
+    const path = join(dir, name),
+      id = join(basename(dir), name);
+    const [file, stamp] = await Promise.all([lstat(path), lstat(marker(path))]);
+    if (
+      ![file, stamp].every(
+        (st) =>
+          st.isFile() &&
+          st.nlink === 1 &&
+          owned(st) &&
+          (process.platform === "win32" || !(st.mode & 0o077)) &&
+          st.mtimeMs <= cutoff,
+      )
+    )
+      return;
+    const expected = fingerprint(id, file);
+    if (
+      stamp.size !== Buffer.byteLength(expected) ||
+      (await readFile(marker(path), "utf8")) !== expected
+    )
+      return;
+    return { id, path, fingerprint: expected, bytes: file.size };
+  }
+  for (const sub of await readdir(root, { withFileTypes: true })) {
+    if (!sub.isDirectory() || !/^wp-[a-zA-Z0-9]{6}$/.test(sub.name)) continue;
+    const dir = join(root, sub.name);
+    if (!(await privateDir(dir))) continue;
+    for (const name of await readdir(dir)) {
+      if (!artifact.test(name)) continue;
+      const item = await inspect(dir, name).catch(() => undefined);
+      if (item) candidates.push(item);
+    }
+  }
+  return {
+    artifacts: Object.freeze(candidates.map((c) => c.id)),
+    bytes: candidates.reduce((n, c) => n + c.bytes, 0),
+    async remove() {
+      if ((await rootDirectory(root)) !== root)
+        throw Error("Unexpected recording root");
+      let removed = 0;
+      for (const candidate of candidates) {
+        const dir = dirname(candidate.path);
+        if (!(await privateDir(dir).catch(() => false))) continue;
+        const now = await inspect(dir, basename(candidate.path)).catch(
+          () => undefined,
+        );
+        if (now?.fingerprint !== candidate.fingerprint) continue;
+        await unlink(candidate.path);
+        await unlink(marker(candidate.path));
+        removed++;
+      }
+      return removed;
+    },
+  };
+}
+
+type Kind = "trace" | "video";
+type Recording = {
+  page: Page;
+  path: string;
+  id: string;
+  expiresAt: number;
+  deadline: NodeJS.Timeout;
+  monitor: NodeJS.Timeout;
+  done?: Promise<Reply>;
+};
 export class Controls {
-  private active = new Map<"trace" | "video", Recording>();
+  private active = new Map<Kind, Recording>();
   private directory?: Promise<string>;
+  private generation = 0;
   private recordings = 0;
+  private retained = 0;
   constructor(private readonly dir?: string) {}
   async close() {
+    this.generation++;
     await Promise.allSettled(
       Array.from(this.active.keys(), (kind) => this.stop(kind)),
     );
   }
-  private async stop(kind: "trace" | "video"): Promise<Reply> {
+  private async stop(kind: Kind, discard = false): Promise<Reply> {
     const rec = this.active.get(kind);
     if (!rec) return failed("Recording is not active");
-    this.active.delete(kind);
-    if (kind === "trace")
-      await rec.page.context().tracing.stop({ path: rec.path });
-    else await rec.page.screencast.stop();
-    const bytes = (await stat(rec.path)).size;
-    if (!bytes) return failed("Empty recording");
-    return ok(JSON.stringify({ artifact: rec.id, bytes }));
+    if (rec.done) return rec.done;
+    clearTimeout(rec.deadline);
+    clearInterval(rec.monitor);
+    rec.done = this.finish(
+      kind,
+      rec,
+      discard || performance.now() >= rec.expiresAt,
+    ).finally(() => this.active.delete(kind));
+    return rec.done;
+  }
+  private async finish(
+    kind: Kind,
+    rec: Recording,
+    discard: boolean,
+  ): Promise<Reply> {
+    let reserved = 0;
+    try {
+      if (kind === "trace")
+        await rec.page
+          .context()
+          .tracing.stop(discard ? undefined : { path: rec.path });
+      else await rec.page.screencast.stop();
+      if (discard) throw Error();
+      const handle = await open(
+        rec.path,
+        constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0),
+      );
+      let info: Stats;
+      try {
+        const st = await handle.stat();
+        if (
+          !st.isFile() ||
+          !owned(st) ||
+          st.nlink !== 1 ||
+          !st.size ||
+          st.size > captureBytes ||
+          st.size + this.retained > sessionBytes
+        )
+          throw Error();
+        // Reserve synchronously so trace and video cannot both win the last space.
+        reserved = st.size;
+        this.retained += reserved;
+        await handle.chmod(0o600);
+        info = await handle.stat();
+      } finally {
+        await handle.close();
+      }
+      if (info.size !== reserved) throw Error();
+      await writeFile(marker(rec.path), fingerprint(rec.id, info), {
+        flag: "wx",
+        mode: 0o600,
+      });
+      return ok(JSON.stringify({ artifact: rec.id, bytes: reserved }));
+    } catch {
+      this.retained -= reserved;
+      await unlink(rec.path).catch(() => {});
+      return failed(
+        "Recording could not be retained. Check recording limits and storage.",
+      );
+    }
+  }
+  private watch(kind: Kind, page: Page, path: string, id: string) {
+    const stop = () => {
+      if (this.active.get(kind)?.path === path) void this.stop(kind, true);
+    };
+    const deadline = setTimeout(stop, duration).unref();
+    // Browser implementations can buffer the entire artifact until stop().
+    const monitor = setInterval(async () => {
+      try {
+        const file = await lstat(path);
+        if (
+          !file.isFile() ||
+          file.size > captureBytes ||
+          file.size + this.retained > sessionBytes
+        )
+          stop();
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== "ENOENT") stop();
+      }
+    }, 500).unref();
+    this.active.set(kind, {
+      page,
+      path,
+      id,
+      expiresAt: performance.now() + duration,
+      deadline,
+      monitor,
+    });
   }
   async run(page: Page, s: ControlStep, signal: AbortSignal): Promise<Reply> {
     switch (s.op) {
@@ -108,24 +324,37 @@ export class Controls {
           return failed("Set artifactsDir or --artifacts to enable recording");
         if (s.action === "stop") return this.stop(s.op);
         if (this.active.has(s.op)) return failed("Recording already active");
-        if (this.recordings >= 32) return failed("Recording limit reached");
+        if (this.recordings >= 32 || this.retained >= sessionBytes)
+          return failed("Recording limit reached");
+        const generation = this.generation;
         this.directory ??= mkdir(this.dir, {
           recursive: true,
           mode: 0o700,
-        }).then(() => mkdtemp(join(this.dir!, "wp-")));
+        })
+          .then(() => rootDirectory(this.dir!))
+          .then((root) => mkdtemp(join(root, "wp-")));
         const dir = await this.directory;
+        if (generation !== this.generation)
+          return failed("Recording session closed");
         const name = randomUUID() + (s.op === "trace" ? ".zip" : ".webm");
         const path = join(dir, name);
         signal.throwIfAborted();
-        if (s.op === "trace")
-          await page.context().tracing.start({
-            screenshots: true,
-            snapshots: true,
-            sources: false,
-          });
-        else await page.screencast.start({ path });
-        this.active.set(s.op, { page, path, id: join(basename(dir), name) });
         this.recordings++;
+        try {
+          if (s.op === "trace")
+            await page.context().tracing.start({
+              screenshots: true,
+              snapshots: true,
+              sources: false,
+            });
+          else await page.screencast.start({ path });
+        } catch {
+          await unlink(path).catch(() => {});
+          return failed("Recording could not start");
+        }
+        this.watch(s.op, page, path, join(basename(dir), name));
+        if (signal.aborted || generation !== this.generation)
+          return this.stop(s.op, true);
         return ok("Recording started");
       }
       case "media": {

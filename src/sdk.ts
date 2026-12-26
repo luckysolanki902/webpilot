@@ -161,7 +161,7 @@ export class Webpilot {
     const span = trace.getTracer("webpilot").startSpan("webpilot." + step.op);
     let outcome = "error";
     try {
-      const reply = await this.engine.request(step, signal);
+      const reply = await this.engine.requestValidated(step, signal);
       outcome = reply.status;
       if (reply.status === "failed" || reply.status === "unconfirmed")
         throw new WebpilotError(
@@ -475,4 +475,5 @@ export class BrowserPool {
     );
   }
 }
+export { planRecordingCleanup } from "./core/controls.js";
 export { browserTool } from "./tools.js";
