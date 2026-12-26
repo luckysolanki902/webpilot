@@ -342,3 +342,26 @@ test("direct store admissions wake a started worker before the next poll", async
   expect(read(c.id).status).toBe("queued");
   expect(listener).toHaveBeenCalledTimes(1);
 });
+
+test("early timer wakeup rechecks the persisted deadline before aborting", async () => {
+  vi.useFakeTimers();
+  try {
+    const start = Date.now();
+    const { worker, submit, read, starts } = harness({
+      plan: () => new Promise(() => {}),
+    });
+    const job = submit(1, 50);
+    const done = worker.drain();
+    await vi.advanceTimersByTimeAsync(0);
+    // Leave the timer monotonic but move the wall clock back by 1 ms.
+    vi.setSystemTime(start - 1);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(read(job.id).status).toBe("running");
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(read(job.id).status).toBe("expired");
+    expect(starts).toHaveLength(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
