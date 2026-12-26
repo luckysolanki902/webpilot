@@ -125,11 +125,6 @@ for (const [index, current] of pages.entries()) {
         /## How the browser engine performed[\s\S]*?## Run a workflow/,
         "## Run a workflow",
       );
-  if (page.id === "performance")
-    src = src.replace(
-      /^# .+$/m,
-      "# Latency breakdown\n\nFor current results, see the [Webpilot 5.3 phase timings](/benchmarks/#where-time-goes-inside-53). The following analysis covers Webpilot 5.2.",
-    );
   src = src.replace(/^# .+$/m, "# " + page.title);
   const body = src
     .split(/(^:::tabs\n[\s\S]*?^:::end|^:::cards|^:::demo)/gm)

@@ -58,28 +58,4 @@ Pixel conditions use backing-store coordinates on readable 2D canvases. Supply u
 
 ## Live benchmarks
 
-Three rounds per site with rotated client order on macOS arm64 using Chromium headless shell build 1259. Playwright CLI 0.1.27, Playwright MCP 0.0.88 and Agent Browser 0.45.1 were compared with Webpilot's standard MCP interface. All 72 scored tasks completed. Navigation checked exact destination URLs across Quotes to Scrape, Books to Scrape, The Internet and Playwright docs. Forms used two Selenium test fields and three HTTPBin test fields with synthetic values and no submission. Webpilot checked each field again through a separate wait batch. Other clients evaluated the final field values. An initial harness run misread frame-prefixed Playwright refs and was discarded for all clients before repeating the entire form comparison.
-
-| Tool | Navigation correct | Median / max ms | Median tokens | Forms correct | Median / max ms | Median tokens |
-|---|---:|---:|---:|---:|---:|---:|
-| Webpilot | 12/12 | 945.5 / 3,289 | 54 | 6/6 | 1,706.5 / 2,683 | 170.5 |
-| Playwright MCP | 12/12 | 1,914 / 4,481 | 235 | 6/6 | 1,481.5 / 2,042 | 265 |
-| Playwright CLI | 12/12 | 5,815.5 / 13,327 | 233 | 6/6 | 16,126 / 24,626 | 282.5 |
-| Agent Browser | 12/12 | 1,264 / 4,158 | 1,896 | 6/6 | 830 / 1,276 | 279.5 |
-
-A separate four-round paired comparison alternated Webpilot concurrency 1 and 3 across three public sites. All 24 lookups matched. Three-site median time fell from 4,090 ms to 1,575.5 ms (2.60×) at 108 median result tokens for both. That measures the effect of concurrency within Webpilot only.
-
-Host load was unusually high and varied between trials. Local compilation and tests overlapped part of the navigation run. Repeated CLI launches may have been disproportionately affected. The navigation and form measurements were taken during development before final gesture and recovery refinements. Results are exploratory. No universal advantage or production reliability rate follows from these small samples. Timings include client actions, page opening and readback after session startup. Max and nearest-rank p95 coincide at these sample sizes. The token metric uses o200k_base over returned text, including selected lines from file snapshots. Local filtering matters. For navigation, filtering the matching control locally reduced Agent Browser to 43 median tokens and Webpilot to 20. Model calls, request tokens, tool discovery, network envelopes and bills are excluded. The scripts use deterministic targets, without an autonomous model.
-
-[Navigation trials](../bench/navigation21.json) · [Form trials](../bench/forms21.json) · [Paired reads](../bench/reads21.json)
-
-Use npm ci, npm run build and npm ci --prefix bench. Set WP_CHROMIUM to an absolute headless Chromium executable. Run the following in the repository root. Live traffic is opt-in.
-
-```sh
-ROUNDS=3 RESULTS=nav.json node bench/live.mjs
-FORMS=1 ROUNDS=3 RESULTS=forms.json node bench/live.mjs
-RESULTS=reads.json node bench/reads.mjs
-node bench/report.mjs nav.json
-node bench/report.mjs forms.json
-node bench/report.mjs reads.json
-```
+[Compare complete workflows](benchmarks.md) with Playwright, Puppeteer and Agent Browser. The guide separates browser-library timings from agent calls, including the cost of verification and the size of tool replies.

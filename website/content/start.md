@@ -2,6 +2,8 @@
 
 Give an app or AI agent a browser, tell it what to do, and check the result. Start with a read-only task on a public page. No API key required.
 
+**New in Webpilot 5.4** · A first successful named fill can now record its exact token count without loading the full tokenizer. Chromium also prepares the form driver during navigation. [Compare first visits and warm sessions](/benchmarks/) or [try a form](/practice/).
+
 ## Install Webpilot
 
 Choose the interface your project uses. The browser runs on a machine with Node.js 22.13+ or 24. The Python client also needs Python 3.10+.
@@ -12,7 +14,7 @@ Choose the interface your project uses. The browser runs on a machine with Node.
 npm install webpilot-cli@5
 ```
 
-Save the example below as `read.mjs`. Webpilot 5.3 downloads matching Chromium at first launch if needed.
+Save the example below as `read.mjs`. Webpilot downloads matching Chromium at first launch if needed.
 ::: CLI
 ```sh
 npm install -g webpilot-cli@5

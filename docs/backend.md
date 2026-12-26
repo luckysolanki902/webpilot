@@ -2,11 +2,11 @@
 
 A user sends a task and can close the app immediately. A worker prepares its plan, restores one authorized account, verifies the identity, executes the task, saves changed state and records a receipt. Independent accounts can run in parallel. Tasks for one account take turns.
 
-**Scope.** Version 4 adds an opt-in Node backend and an optional Python client. It runs on your infrastructure. The package supplies no hosted browser fleet, provider account or model. Run only on destinations where you have permission to automate. Keep the CLI, MCP and backend credentials separate. The [5.0 guide](native5.md) covers the optional Rust worker.
+**Scope.** The Node backend and Python client are optional. It runs on your infrastructure. The package supplies no hosted browser fleet, provider account or model. Run only on destinations where you have permission to automate. Keep the CLI, MCP and backend credentials separate. The [native guide](native5.md) covers the optional Rust worker.
 
-## Choose a worker in version 5
+## Choose a worker
 
-Use the existing Playwright path for interactive flows or full profiles. For single-origin accounts with cookies, supported IndexedDB records and known page markers, the [Rust worker](native5.md) can run a trusted claim in a fresh Chromium context. Use separate account bindings for different checkpoint formats. For predictable full-profile traffic, `ProfilePool.prime()` can prepare a single-use context with a short expiry. The [measurements including preparation](benchmarks5.md) explain the latency and memory tradeoff.
+Use the existing Playwright path for interactive flows or full profiles. For single-origin accounts with cookies, supported IndexedDB records and known page markers, the [Rust worker](native5.md) can run a trusted claim in a fresh Chromium context. Use separate account bindings for different checkpoint formats. For predictable full-profile traffic, `ProfilePool.prime()` can prepare a single-use context with a short expiry. Include preparation time and idle memory when sizing workers.
 
 ## Try ten isolated accounts
 
@@ -19,7 +19,7 @@ npx --no-install playwright install chromium --only-shell
 node examples/backend.mjs
 ```
 
-See [the full program](../examples/backend.mjs), [timing and raw data](benchmarks4.md), [the eight reviews](audits.md) and [deployment boundaries](../deploy/README.md).
+See [the full program](../examples/backend.mjs), [timing and raw data](benchmarks.md), [the eight reviews](audits.md) and [deployment boundaries](../deploy/README.md).
 
 ## Choose the interface
 

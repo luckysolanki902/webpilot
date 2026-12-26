@@ -34,7 +34,7 @@ const tasks = formsOnly
 const candidateVersion = version("../package.json");
 const names = drivers(candidateVersion);
 const legacy = names.includes("Webpilot 3.0");
-const compare52 = names[0] === "Webpilot 5.3";
+const compare52 = ["Webpilot 5.3", "Webpilot 5.4"].includes(names[0]);
 const base = resolve(process.env.WEBPILOT52 || "bench/node_modules/webpilot52");
 const baseFile = pathToFileURL(resolve(base, "dist/sdk.js"));
 const Baseline = legacy

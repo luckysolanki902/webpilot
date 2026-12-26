@@ -8,6 +8,8 @@ export function drivers(version) {
     return ["Webpilot 5.2", "Playwright", "Puppeteer"];
   if (/^5\.3\.\d+$/.test(version))
     return ["Webpilot 5.3", "Webpilot 5.2", "Playwright", "Puppeteer"];
+  if (/^5\.4\.\d+$/.test(version))
+    return ["Webpilot 5.4", "Webpilot 5.2", "Playwright", "Puppeteer"];
   throw Error("Unsupported Webpilot comparison version");
 }
 
@@ -16,7 +18,7 @@ export function drivers(version) {
 export function order(names, task, round) {
   // Four-client Williams design. Every ordered pair is adjacent exactly
   // once within four rounds, and each client takes each position once.
-  if (names[0] === "Webpilot 5.3")
+  if (names.length === 4 && ["Webpilot 5.3", "Webpilot 5.4"].includes(names[0]))
     return [0, 1, 3, 2].map((i) => names[(task + round + i) % 4]);
   const offsets =
     names.length === 4 ? [0, 1, 3, 2] : round % 6 < 3 ? [0, 1, 2] : [0, 2, 1];

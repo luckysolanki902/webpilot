@@ -15,7 +15,7 @@ if (legacy) {
   assert.equal(meta.versions.baselinePlaywright, meta.versions.playwright);
   assert.equal(meta.versions.baseline, "3.0.0");
 } else {
-  if (label === "53") {
+  if (["53", "54"].includes(label)) {
     assert.equal(meta.versions.baseline, "5.2.0");
     assert.equal(meta.versions.baselinePlaywright, meta.versions.playwright);
   }
@@ -68,7 +68,7 @@ for (const task of tasks) {
   const form = ["Selenium", "HTTPBin"].includes(task);
   for (const [i, name] of names.entries()) {
     const passed = trials[i].filter((r) => r.pass);
-    if (form && (!i || (label === "53" && i === 1)))
+    if (form && (!i || (["53", "54"].includes(label) && i === 1)))
       for (const r of passed) {
         if (legacy) assert.equal(r.path, "cdp");
         else assert.ok(["cdp", "playwright"].includes(r.path));

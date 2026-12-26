@@ -10,7 +10,7 @@ Install the CLI. Your MCP host needs `wpilot` on its executable path. If a deskt
 npm install -g webpilot-cli@5
 ```
 
-With Webpilot 5.3, local stdio tools can download Chromium on first use. To avoid a slow first tool call or a timeout, run `wpilot install --browser chromium` in advance. Preinstall the browser for the HTTP server.
+Local stdio tools can download Chromium on first use. To avoid a slow first tool call or a timeout, run `wpilot install --browser chromium` in advance. Preinstall the browser for the HTTP server.
 
 For clients using an `mcpServers` configuration, register a local server and restart the client.
 

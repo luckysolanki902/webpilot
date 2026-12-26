@@ -4,7 +4,7 @@ See [Browsers and devices](browser52.md) for browser selection, device profiles,
 
 ## Session commands
 
-See [live sessions](live.md) for --stream, observe, execute and the 2.2 comparison.
+See [live sessions](live.md) for --stream, observe and execute.
 
 For known HTML names, see [fast form input and fallback](multitasking.md#native-text-input-in-31).
 
@@ -12,7 +12,7 @@ See [multitasking](multitasking.md) for fill_form, parallel_read, drag, gesture,
 
 [Quick start](../README.md#quick-start) · [Commands](#controls) · [Expectations](#ask-for-evidence) · [Workflows](#reusable-workflows) · [MCP](#mcp-setup) · [Migration](#upgrading-from-v1)
 
-The examples below use `wpilot` after installing the CLI. You can substitute `node dist/index.js` from the checkout. Webpilot 5.3 installs missing Chromium at first use. To preinstall full Chromium for visible windows, run `wpilot install --browser chromium --headed`.
+The examples below use `wpilot` after installing the CLI. You can substitute `node dist/index.js` from the checkout. Webpilot installs missing Chromium at first use. To preinstall full Chromium for visible windows, run `wpilot install --browser chromium --headed`.
 
 Run `wpilot`, then type `goto https://example.org/` in the interactive prompt. For files, use [download with a new output path](files.md#save-a-download-from-the-terminal).
 

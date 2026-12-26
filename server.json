@@ -3,7 +3,7 @@
   "name": "io.github.luckysolanki902/webpilot",
   "title": "Webpilot",
   "description": "Run verified browser actions in Chromium, Firefox and WebKit with compact page observations.",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "repository": {
     "url": "https://github.com/luckysolanki902/webpilot",
     "source": "github"
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "webpilot-cli",
-      "version": "5.3.0",
+      "version": "5.4.0",
       "transport": { "type": "stdio" },
       "packageArguments": [
         { "type": "positional", "value": "--mcp" },

@@ -11,10 +11,16 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { order } from "./sdk-drivers.mjs";
+import {
+  accounting,
+  clients,
+  provenance,
+  reportPath,
+  validateVersion,
+} from "./sdk-series.mjs";
 import { metrics, writeComparison } from "./sdk4.mjs";
 
 const root = createRequire(new URL("../package.json", import.meta.url));
-const clients = ["Webpilot 5.2", "Webpilot 5.3", "Playwright"];
 const states = ["cold", "warm", "reserved"];
 const rounds = Number(process.env.ROUNDS ?? 24);
 assert(Number.isInteger(rounds) && rounds >= 3 && rounds <= 100);
@@ -61,7 +67,7 @@ function webpilot({ BrowserPool }) {
       warmPages: 1,
       sandbox: true,
       timeout: 15000,
-      tokenAccounting: "upper-bound",
+      ...accounting,
     });
     return {
       async visit(url) {
@@ -105,8 +111,14 @@ async function measure() {
   const version = (path) => JSON.parse(readFileSync(path, "utf8")).version;
   const baseline = version(resolve(dir, "package.json"));
   const candidate = root("./package.json").version;
+  validateVersion({ baseline, candidate, ...provenance });
+  const base = pathToFileURL(resolve(dir, "dist/sdk.js"));
+  assert.equal(
+    createRequire(base)("playwright/package.json").version,
+    root("playwright/package.json").version,
+  );
   const make = [
-    webpilot(await import(pathToFileURL(resolve(dir, "dist/sdk.js")).href)),
+    webpilot(await import(base.href)),
     webpilot(await import("../dist/sdk.js")),
     direct(root("playwright")),
   ];
@@ -165,20 +177,24 @@ async function measure() {
     playwright: root("playwright/package.json").version,
     baseline,
     candidate,
+    ...provenance,
     rounds,
     note: "Loopback. Acquire, open and read. Cold includes a new browser process. Warm uses a fresh context in it. Reserved uses one untouched page opened during idle time.",
   };
   return { meta, summary: summarize(rows), rows };
 }
 function check({ meta, summary, rows }) {
-  assert.equal(meta.baseline, "5.2.0");
-  assert.match(meta.candidate, /^5\.3\./);
+  validateVersion(meta);
+  assert(
+    Number.isInteger(meta.rounds) && meta.rounds > 0 && meta.rounds <= 200,
+  );
   assert.deepEqual(
     rows.map((r) => [r.round, r.client]),
     Array.from({ length: meta.rounds }, (_, round) =>
       order(clients, 0, round).map((client) => [round, client]),
     ).flat(),
   );
+  for (const r of rows) assert.equal(typeof r.pass, "boolean");
   for (const r of rows.filter((r) => r.pass))
     for (const k of [...states, "idleMiB", "reservedMiB"])
       assert(Number.isFinite(r[k]) && r[k] >= 0);
@@ -188,13 +204,11 @@ function check({ meta, summary, rows }) {
 }
 if (process.argv[2] === "--check")
   check(
-    JSON.parse(
-      readFileSync(process.env.RESULTS || "bench/sdk53-cold.json", "utf8"),
-    ),
+    JSON.parse(readFileSync(process.env.RESULTS || reportPath("cold"), "utf8")),
   );
 else {
   mkdirSync("bench/runs", { recursive: true });
-  const output = process.env.RESULTS || "bench/runs/sdk53-cold.json";
+  const output = process.env.RESULTS || reportPath("cold");
   writeComparison(output, await measure());
   const report = JSON.parse(readFileSync(output, "utf8"));
   check(report);

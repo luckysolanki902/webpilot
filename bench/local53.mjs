@@ -10,10 +10,16 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { order } from "./sdk-drivers.mjs";
+import {
+  accounting,
+  clients,
+  provenance,
+  reportPath,
+  validateVersion,
+} from "./sdk-series.mjs";
 import { metrics, writeComparison } from "./sdk4.mjs";
 
 const root = createRequire(new URL("../package.json", import.meta.url));
-const clients = ["Webpilot 5.2", "Webpilot 5.3", "Playwright"];
 const phases = [
   "acquire",
   "open",
@@ -167,8 +173,7 @@ async function measure() {
   const baseline = version(resolve(dir, "package.json"));
   const candidate = root("./package.json").version;
   const playwright = root("playwright/package.json").version;
-  assert.equal(baseline, "5.2.0");
-  assert.match(candidate, /^5\.3\./);
+  validateVersion({ baseline, candidate, ...provenance });
   assert.equal(
     createRequire(base)("playwright/package.json").version,
     playwright,
@@ -191,7 +196,7 @@ async function measure() {
         capacity: 2,
         timeout,
         sandbox: true,
-        tokenAccounting: "upper-bound",
+        ...accounting,
       }),
     );
   const browser = await root("playwright").chromium.launch({
@@ -263,6 +268,7 @@ async function measure() {
     playwright,
     baseline,
     candidate,
+    ...provenance,
     rounds,
     timeout,
     note: "Loopback fixture. Fresh context per trial after one discarded warm-up per client. Fill has no stability window. PDF output settings match. Independent checks run outside phase timers.",
@@ -270,8 +276,10 @@ async function measure() {
   return { meta, summary: summarize(rows), rows };
 }
 function check({ meta, summary, rows }) {
-  assert.equal(meta.baseline, "5.2.0");
-  assert.match(meta.candidate, /^5\.3\./);
+  validateVersion(meta);
+  assert(
+    Number.isInteger(meta.rounds) && meta.rounds > 0 && meta.rounds <= 200,
+  );
   const plan = Array.from({ length: meta.rounds }, (_, round) =>
     order(clients, 0, round).map((client) => [round, client]),
   ).flat();
@@ -279,6 +287,7 @@ function check({ meta, summary, rows }) {
     rows.map((r) => [r.round, r.client]),
     plan,
   );
+  for (const r of rows) assert.equal(typeof r.pass, "boolean");
   for (const r of rows.filter((r) => r.pass))
     for (const k of [...phases, "total"])
       assert(Number.isFinite(r[k]) && r[k] >= 0);
@@ -289,12 +298,12 @@ function check({ meta, summary, rows }) {
 if (checking)
   check(
     JSON.parse(
-      readFileSync(process.env.RESULTS || "bench/sdk53-local.json", "utf8"),
+      readFileSync(process.env.RESULTS || reportPath("local"), "utf8"),
     ),
   );
 else {
   mkdirSync("bench/runs", { recursive: true });
-  const output = process.env.RESULTS || "bench/runs/sdk53-local.json";
+  const output = process.env.RESULTS || reportPath("local");
   const report = await measure();
   writeComparison(output, report);
   check(JSON.parse(readFileSync(output, "utf8")));

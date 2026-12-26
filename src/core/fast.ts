@@ -192,6 +192,10 @@ export function synchronousBatch(
 // to one document. Navigation invalidates it even if the frame ID survives.
 const drivers = new WeakMap<Page, Driver>();
 /** A borrowed connection belongs to this tab. Only its owner may detach it. */
+export function warmFrame(page: Page) {
+  const entry = drivers.get(page);
+  if (entry) return { session: entry.session, frameId: entry.frameId };
+}
 export function warmSession(page: Page) {
   return drivers.get(page)?.session;
 }
@@ -274,6 +278,9 @@ async function attach(page: Page): Promise<Driver> {
     const invalidate = (frame: ReturnType<Page["mainFrame"]>) => {
       if (frame !== page.mainFrame()) return;
       entry.revision++;
+      // A new document must not join the old compilation. Its callback can
+      // still finish later and must release only its own stale handle.
+      preparing.delete(page);
       if (entry.prepareId)
         void session
           .send("Runtime.releaseObject", { objectId: entry.prepareId })
@@ -324,7 +331,9 @@ export async function blockProbe(page: Page, url: string) {
 function driver(page: Page) {
   let task = preparing.get(page);
   if (!task) {
-    task = compile(page).finally(() => preparing.delete(page));
+    task = compile(page).finally(() => {
+      if (preparing.get(page) === task) preparing.delete(page);
+    });
     preparing.set(page, task);
   }
   return task;
@@ -333,13 +342,13 @@ const synchronous = new WeakMap<Page, readonly string[]>();
 export function warm(
   page: Page,
   origins: readonly string[] | undefined,
-  pooled: boolean,
+  _pooled: boolean,
 ) {
   if (origins?.length) synchronous.set(page, origins);
-  // Attach as the tab opens. In a single session, defer compiling the
-  // document driver until needed to keep ordinary navigations lightweight.
+  // Begin isolated-world setup during navigation for single sessions too.
+  // This is the same preflight used by pools. No page fields are read until
+  // the caller issues an action. A new document invalidates the handle.
   void connection(page).catch(() => {});
-  if (!pooled && !origins?.length) return;
   page.on("framenavigated", (frame) => {
     if (frame === page.mainFrame() && /^https?:/.test(frame.url())) {
       queueMicrotask(() => void driver(page).catch(() => {}));
@@ -383,6 +392,7 @@ async function compile(page: Page) {
   };
 }
 
+let formSequence = 0;
 export async function fastForm(
   page: Page,
   form: Form,
@@ -470,14 +480,17 @@ export async function fastForm(
       }
       attempting(0);
     }
-    const objectGroup = "webpilot.form";
+    // A group belongs to this operation alone. Never let a delayed release
+    // collect a later command's closure on the same tab.
+    const objectGroup = "webpilot.form." + ++formSequence;
     let armed = false;
     let objectId: string | undefined;
     const batchStep = async (index: number) => {
       const reply = await session.send("Runtime.callFunctionOn", {
         objectId,
         objectGroup,
-        functionDeclaration: "function(index){return this(index)}",
+        functionDeclaration:
+          "function(index){return (this.step || this)(index)}",
         arguments: [{ value: index }],
         returnByValue: true,
       });
@@ -489,13 +502,23 @@ export async function fastForm(
       const batch = await session.send("Runtime.callFunctionOn", {
         objectId: prepareId,
         objectGroup,
-        functionDeclaration: "function(fields){return this(fields)}",
+        // The setup call can also focus the first field. A busy field
+        // still goes through the normal bounded wait. Store an armed
+        // callback only in this isolated world, never on the page.
+        functionDeclaration: `function(fields) {
+          const step = this(fields);
+          if (!step) return null;
+          if (step(0)) return step;
+          return { step };
+        }`,
         arguments: [{ value: fields }],
       });
       if (batch.exceptionDetails) throw Error();
       if (batch.result.subtype === "null") return false;
       objectId = batch.result.objectId;
       if (!objectId) throw Error();
+      const focused = batch.result.type === "function";
+      if (focused) armed = true;
       for (const [i, f] of fields.entries()) {
         tick();
         if (!current()) throw Error();
@@ -505,7 +528,7 @@ export async function fastForm(
           if (!current()) throw Error();
           return batchStep(i);
         };
-        if (!(await focus())) await wait(focus, 0);
+        if (!(i === 0 && focused) && !(await focus())) await wait(focus, 0);
         if (!current()) throw Error();
         tick();
         attempting();
@@ -529,7 +552,9 @@ export async function fastForm(
       return true;
     } finally {
       if (armed) await batchStep(-1).catch(() => {});
-      await session
+      // Listeners have been disarmed, and the group cannot be reused.
+      // Let the browser free its short-lived handle alongside the next call.
+      void session
         .send("Runtime.releaseObjectGroup", { objectGroup })
         .catch(() => {});
     }

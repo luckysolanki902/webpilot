@@ -1,15 +1,38 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-const load = (name) =>
-  JSON.parse(readFileSync("../bench/sdk53-" + name + ".json", "utf8")).summary;
-const queued = ["5.3-compact", "5.2-compact", "Playwright-native"];
-const clients = ["Webpilot 5.3", "Webpilot 5.2", "Playwright", "Puppeteer"];
+const readReport = (name) =>
+  JSON.parse(readFileSync("../bench/sdk54-" + name + ".json", "utf8"));
+const load = (name) => readReport(name).summary;
+const queued = ["5.4-compact", "Playwright-native"];
+const clients = ["Webpilot 5.4", "Playwright", "Puppeteer"];
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+// First-use and agent reports retain individual attempts. Compute their
+// median and nearest-rank p95 from the original measurements at build time.
+function measuredRows(report, labels, keys) {
+  const rounds = report.meta?.rounds ?? report.rounds;
+  return labels.map((name) => {
+    const all = report.rows.filter((row) => row.name === name);
+    assert.equal(all.length, rounds * 2);
+    const successful = all.filter((row) => row.pass === true);
+    const samples = { attempts: all.length, passed: successful.length };
+    for (const key of keys) {
+      const values = successful.map((row) => row[key]).sort((a, b) => a - b);
+      assert(values.every((n) => Number.isFinite(n) && n >= 0));
+      const last = values.length - 1;
+      samples[key] = {
+        p50: (values[Math.floor(last / 2)] + values[Math.ceil(last / 2)]) / 2,
+        p95: values[Math.ceil(values.length * 0.95) - 1],
+      };
+    }
+    return samples;
+  });
+}
 
 export function comparison() {
   const data = [];
-  const add = (label, note, rows, key, unit = "ms") => {
+  const add = (label, note, rows, key, unit = "ms", labels = clients) => {
     assert(rows.every(Boolean), "Missing rows for " + label);
     data.push({
       label,
@@ -31,7 +54,7 @@ export function comparison() {
             passed <= count &&
             passed > 0,
         );
-        return { name: clients[i], p50, p95, passed, count };
+        return { name: labels[i], p50, p95, passed, count };
       }),
     });
   };
@@ -42,7 +65,7 @@ export function comparison() {
     );
   add(
     "Open and fill a form",
-    "Eight trials each on HTTPBin and Selenium. Timing includes navigation, filling and immediate readback. A separate check runs 100 ms later.",
+    "Warm browser, eight trials each on HTTPBin and Selenium. Includes navigation, filling and immediate readback. A separate check runs 100 ms later.",
     group("forms"),
     "totalMs",
   );
@@ -57,6 +80,60 @@ export function comparison() {
     "Includes the first navigation and the link action.",
     group("navigation"),
     "totalMs",
+  );
+  // Cold trials include a fresh process for each visit. The second timer
+  // includes the browser launch, navigation and all configured field checks.
+  for (const [id, label, stableMs] of [
+    ["first", "immediate", 0],
+    ["default", "default", 100],
+  ]) {
+    const report = readReport(id);
+    assert.equal(report.meta.stableMs, stableMs);
+    assert.equal(report.meta.tokenAccounting, "exact");
+    assert.equal(report.meta.postCheckMs, 100);
+    const rows = measuredRows(report, clients.slice(0, 2), [
+      "actionMs",
+      "workflowMs",
+    ]);
+    const check = stableMs
+      ? "Includes the 100 ms stability window."
+      : "Includes immediate readback.";
+    add(
+      "First fill · " + label,
+      "First edit in a fresh process after navigation. " +
+        check +
+        " A separate check runs 100 ms later.",
+      rows,
+      "actionMs",
+    );
+    add(
+      "Launch through first fill · " + label,
+      "Browser launch, page setup, navigation and the first edit. " +
+        check +
+        " SDK import and the independent recheck are outside this timer.",
+      rows,
+      "workflowMs",
+    );
+  }
+  // Agent sessions include tool transport and snapshot handling. Keep their
+  // distributions separate from the direct library measurements.
+  const labels = ["Webpilot MCP", "Agent Browser"];
+  const agentRows = measuredRows(readReport("agent"), labels, ["ms", "tokens"]);
+  add(
+    "Agent draft · elapsed time",
+    "Warm sessions. Includes opening the page, inspecting the form, filling the fields and checking the draft.",
+    agentRows,
+    "ms",
+    "ms",
+    labels,
+  );
+  add(
+    "Agent draft · reply tokens",
+    "Text returned by the tools, counted with o200k_base. Excludes prompts, model output and billing.",
+    agentRows,
+    "tokens",
+    "tokens",
+    labels,
   );
   const actions = load("actions");
   for (const [task, label, note] of [
@@ -85,7 +162,7 @@ export function comparison() {
       label,
       note,
       clients
-        .slice(0, 3)
+        .slice(0, 2)
         .map((client) =>
           actions.find((row) => row.client === client && row.task === task),
         ),
@@ -133,6 +210,6 @@ export function comparison() {
     <select id="workload">${data.map(({ label }, index) => `<option value="${index}">${label}</option>`).join("")}</select>
     <div class="metric-key"><span>Median</span><span>p95</span></div>
     <div aria-live="polite">${panels}</div>
-    <small>Shorter is better. Each chart starts at zero. With six or 16 trials, p95 is the slowest observation.</small>
+    <small>Shorter is better. Each chart starts at zero. With fewer than 20 trials, p95 is the slowest observation.</small>
   </section>`;
 }

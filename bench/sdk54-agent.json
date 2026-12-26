@@ -1,0 +1,143 @@
+{
+  "clients": [
+    {
+      "name": "Webpilot MCP",
+      "version": "5.4.0"
+    },
+    {
+      "name": "Agent Browser",
+      "version": "0.45.1"
+    }
+  ],
+  "rounds": 4,
+  "rows": [
+    {
+      "name": "Webpilot MCP",
+      "task": "Selenium",
+      "round": 1,
+      "pass": true,
+      "ms": 493,
+      "tokens": 159
+    },
+    {
+      "name": "Agent Browser",
+      "task": "Selenium",
+      "round": 1,
+      "pass": true,
+      "ms": 368,
+      "tokens": 319
+    },
+    {
+      "name": "Agent Browser",
+      "task": "HTTPBin",
+      "round": 1,
+      "pass": true,
+      "ms": 966,
+      "tokens": 240
+    },
+    {
+      "name": "Webpilot MCP",
+      "task": "HTTPBin",
+      "round": 1,
+      "pass": true,
+      "ms": 991,
+      "tokens": 182
+    },
+    {
+      "name": "Agent Browser",
+      "task": "Selenium",
+      "round": 2,
+      "pass": true,
+      "ms": 240,
+      "tokens": 319
+    },
+    {
+      "name": "Webpilot MCP",
+      "task": "Selenium",
+      "round": 2,
+      "pass": true,
+      "ms": 243,
+      "tokens": 159
+    },
+    {
+      "name": "Webpilot MCP",
+      "task": "HTTPBin",
+      "round": 2,
+      "pass": true,
+      "ms": 449,
+      "tokens": 182
+    },
+    {
+      "name": "Agent Browser",
+      "task": "HTTPBin",
+      "round": 2,
+      "pass": true,
+      "ms": 474,
+      "tokens": 240
+    },
+    {
+      "name": "Webpilot MCP",
+      "task": "Selenium",
+      "round": 3,
+      "pass": true,
+      "ms": 237,
+      "tokens": 159
+    },
+    {
+      "name": "Agent Browser",
+      "task": "Selenium",
+      "round": 3,
+      "pass": true,
+      "ms": 226,
+      "tokens": 319
+    },
+    {
+      "name": "Agent Browser",
+      "task": "HTTPBin",
+      "round": 3,
+      "pass": true,
+      "ms": 468,
+      "tokens": 240
+    },
+    {
+      "name": "Webpilot MCP",
+      "task": "HTTPBin",
+      "round": 3,
+      "pass": true,
+      "ms": 436,
+      "tokens": 182
+    },
+    {
+      "name": "Agent Browser",
+      "task": "Selenium",
+      "round": 4,
+      "pass": true,
+      "ms": 228,
+      "tokens": 319
+    },
+    {
+      "name": "Webpilot MCP",
+      "task": "Selenium",
+      "round": 4,
+      "pass": true,
+      "ms": 243,
+      "tokens": 159
+    },
+    {
+      "name": "Webpilot MCP",
+      "task": "HTTPBin",
+      "round": 4,
+      "pass": true,
+      "ms": 438,
+      "tokens": 182
+    },
+    {
+      "name": "Agent Browser",
+      "task": "HTTPBin",
+      "round": 4,
+      "pass": true,
+      "ms": 736,
+      "tokens": 240
+    }
+  ]
+}

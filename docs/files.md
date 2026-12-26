@@ -46,7 +46,7 @@ wpilot --session demo download '{"origin":"https://app.example.org","selector":"
 - Use the exact origin after redirects, including `www` if present. Enter a plain URL inside the JSON.
 - Check that exactly one element matches. If the header and footer both show the link, `:visible` still matches both. Scope the selector to `header`.
 - Choose an unused path. At the interactive `wp ›` prompt, use a filename like `report-new.pdf` or an absolute path. The prompt does not expand `$HOME` or `~`.
-- Webpilot 5.3 checks for an existing file before clicking and still uses exclusive creation when writing. If saving fails, check whether the action already completed before trying again.
+- Webpilot checks for an existing file before clicking and still uses exclusive creation when writing. If saving fails, check whether the action already completed before trying again.
 
 ## Retrieve a receipt or print a page
 
