@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 
 const load = (name) =>
   JSON.parse(readFileSync("../bench/sdk53-" + name + ".json", "utf8")).summary;
-const queued = ["5.3-compact", "5.2-compact", "Playwright-native"];
-const clients = ["Webpilot 5.3", "Webpilot 5.2", "Playwright", "Puppeteer"];
+const queued = ["5.3-compact", "Playwright-native"];
+const clients = ["Webpilot 5.3", "Playwright", "Puppeteer"];
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 export function comparison() {
   const data = [];
-  const add = (label, note, rows, key, unit = "ms") => {
+  const add = (label, note, rows, key, unit = "ms", labels = clients) => {
     assert(rows.every(Boolean), "Missing rows for " + label);
     data.push({
       label,
@@ -31,7 +31,7 @@ export function comparison() {
             passed <= count &&
             passed > 0,
         );
-        return { name: clients[i], p50, p95, passed, count };
+        return { name: labels[i], p50, p95, passed, count };
       }),
     });
   };
@@ -57,6 +57,46 @@ export function comparison() {
     "Includes the first navigation and the link action.",
     group("navigation"),
     "totalMs",
+  );
+  // Agent sessions include tool transport and snapshot handling. Keep their
+  // distributions separate from the direct library measurements.
+  const agent = JSON.parse(readFileSync("../bench/agent53.json", "utf8"));
+  const labels = ["Webpilot MCP", "Agent Browser"];
+  const agentRows = labels.map((name) => {
+    const all = agent.rows.filter((row) => row.name === name);
+    const successful = all.filter((row) => row.pass);
+    assert.equal(all.length, agent.rounds * 2);
+    const stats = (key) => {
+      const values = successful.map((row) => row[key]).sort((a, b) => a - b);
+      assert(values.every((n) => Number.isFinite(n) && n >= 0));
+      const last = values.length - 1;
+      return {
+        p50: (values[Math.floor(last / 2)] + values[Math.ceil(last / 2)]) / 2,
+        p95: values[Math.ceil(values.length * 0.95) - 1],
+      };
+    };
+    return {
+      attempts: all.length,
+      passed: successful.length,
+      ms: stats("ms"),
+      tokens: stats("tokens"),
+    };
+  });
+  add(
+    "Agent draft · elapsed time",
+    "Warm sessions. Includes opening the page, inspecting the form, filling the fields and checking the draft.",
+    agentRows,
+    "ms",
+    "ms",
+    labels,
+  );
+  add(
+    "Agent draft · reply tokens",
+    "Text returned by the tools, counted with o200k_base. Excludes prompts, model output and billing.",
+    agentRows,
+    "tokens",
+    "tokens",
+    labels,
   );
   const actions = load("actions");
   for (const [task, label, note] of [
@@ -85,7 +125,7 @@ export function comparison() {
       label,
       note,
       clients
-        .slice(0, 3)
+        .slice(0, 2)
         .map((client) =>
           actions.find((row) => row.client === client && row.task === task),
         ),
@@ -133,6 +173,6 @@ export function comparison() {
     <select id="workload">${data.map(({ label }, index) => `<option value="${index}">${label}</option>`).join("")}</select>
     <div class="metric-key"><span>Median</span><span>p95</span></div>
     <div aria-live="polite">${panels}</div>
-    <small>Shorter is better. Each chart starts at zero. With six or 16 trials, p95 is the slowest observation.</small>
+    <small>Shorter is better. Each chart starts at zero. With fewer than 20 trials, p95 is the slowest observation.</small>
   </section>`;
 }

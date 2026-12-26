@@ -4,7 +4,7 @@ See [Browsers and devices](browser52.md) for browser selection, device profiles,
 
 ## Session commands
 
-See [live sessions](live.md) for --stream, observe, execute and the 2.2 comparison.
+See [live sessions](live.md) for --stream, observe and execute.
 
 For known HTML names, see [fast form input and fallback](multitasking.md#native-text-input-in-31).
 

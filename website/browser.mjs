@@ -110,7 +110,7 @@ try {
   await p.goto(base + "/benchmarks/");
   const workload = p.getByLabel("Compare a workflow");
   const options = await workload.locator("option").allTextContents();
-  assert.equal(options.length, 15);
+  assert.equal(options.length, 17);
   assert.equal(
     await workload.locator("option:checked").innerText(),
     "Open and fill a form",
@@ -127,10 +127,15 @@ try {
       await visible.getAttribute("data-trial"),
       String(options.indexOf(label)),
     );
-    const rows = visible.locator(".metric-row");
-    assert.equal(await rows.count(), options.indexOf(label) < 3 ? 4 : 3);
-    assert((await rows.first().innerText()).includes("Webpilot 5.3"));
-    assert((await rows.nth(2).innerText()).includes("Playwright"));
+    const labels = await visible
+      .locator(".metric-row strong")
+      .allTextContents();
+    const expected = label.startsWith("Agent draft")
+      ? ["Webpilot MCP", "Agent Browser"]
+      : options.indexOf(label) < 3
+        ? ["Webpilot 5.3", "Playwright", "Puppeteer"]
+        : ["Webpilot 5.3", "Playwright"];
+    assert.deepEqual(labels, expected, label);
     assert(
       await p.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

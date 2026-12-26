@@ -13,6 +13,15 @@ import {
   verifyAction,
 } from "./sdk52.mjs";
 import { order } from "./sdk-drivers.mjs";
+import {
+  accounting,
+  clients,
+  provenance,
+  reportPath,
+  validateVersion,
+  series,
+  current,
+} from "./sdk-series.mjs";
 
 // sdk52 sets the six-wave default before sdk4 reads its environment.
 const { runComparison, metrics, writeComparison } = await import("./sdk4.mjs");
@@ -20,14 +29,15 @@ const root = createRequire(new URL("../package.json", import.meta.url));
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const suite = {
   ...previous,
-  choices: ["5.2-compact", "5.3-compact", "Playwright-native"],
+  choices: ["5.2-compact", series + "-compact", "Playwright-native"],
+  accounting,
+  provenance,
   baseline: resolve(process.env.WEBPILOT52 || "bench/node_modules/webpilot52"),
   baselineVersion: "5.2.0",
-  candidateVersion: "5.3.",
+  candidateVersion: series + ".",
   entry: import.meta.url,
-  output: "bench/runs/sdk53-public.json",
+  output: reportPath("public"),
 };
-const clients = ["Webpilot 5.2", "Webpilot 5.3", "Playwright"];
 const tasks = [
   ...scenarios.map(({ url, step }) => ({ url, step, name: step.op })),
   { ...scenarios.find((s) => s.step.op === "pdf"), name: "matched-pdf" },
@@ -92,7 +102,7 @@ async function actions() {
         capacity: 1,
         timeout,
         sandbox: true,
-        tokenAccounting: "upper-bound",
+        ...accounting,
       }),
   );
   const browser = await root("playwright").chromium.launch({
@@ -107,6 +117,7 @@ async function actions() {
     playwright,
     baseline,
     candidate,
+    ...provenance,
     timeout,
     tasks: tasks.map(({ name, url }) => ({ name, url })),
     note: "Fresh contexts, post-load action timer, independent verification afterward. The matched PDF includes 1 cm margins, accessibility tags, digest and base64. The default PDF uses each client's own settings. No submissions or retries.",
@@ -194,8 +205,7 @@ async function actions() {
 }
 function checkActions(report) {
   const { meta, rows, summary } = report;
-  assert.equal(meta.baseline, suite.baselineVersion);
-  assert(meta.candidate.startsWith(suite.candidateVersion));
+  validateVersion(meta);
   assert.deepEqual(
     meta.tasks,
     tasks.map(({ name, url }) => ({ name, url })),
@@ -260,12 +270,13 @@ if (mode === "--check") {
     !process.env.RESULTS && !process.env.ACTION_RESULTS,
     "Unset custom report paths for the archived comparison",
   );
-  const folder = process.env.WP_REPORT_DIR || "bench";
   const files = ["public", "repeat", "actions", "libraries", "phases"].map(
-    (name) => resolve(folder, "sdk53-" + name + ".json"),
+    reportPath,
   );
   const [first, repeat, action, library, phases] = files.map(read);
   const runs = [first.meta, repeat.meta, action.meta];
+  for (const meta of runs) validateVersion(meta);
+  if (current) assert.equal(phases.tokenAccounting, "exact");
   assert.equal(new Set(runs.map((r) => r.date)).size, runs.length);
   for (const key of [
     "node",
@@ -318,7 +329,7 @@ if (mode === "--check") {
 } else {
   if (!process.send) mkdirSync("bench/runs", { recursive: true });
   if (mode === "--actions") {
-    const file = process.env.ACTION_RESULTS || "bench/runs/sdk53-actions.json";
+    const file = process.env.ACTION_RESULTS || reportPath("actions");
     writeComparison(file, await actions());
     checkActions(read(file));
   } else await runComparison(suite);

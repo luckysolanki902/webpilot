@@ -51,8 +51,13 @@ export const groups = [
     [
       ["backend", "Queues & profiles", "layers", "docs/backend.md"],
       ["deployment", "Tenant isolation", "shield-check", "deploy/README.md"],
-      ["benchmarks", "Benchmarks", "gauge", "docs/measurements53.md"],
-      ["performance", "Latency breakdown", "timer", "docs/performance52.md"],
+      ["benchmarks", "Benchmarks", "gauge", "docs/benchmarks.md"],
+      [
+        "performance",
+        "Latency breakdown",
+        "timer",
+        "website/content/performance.md",
+      ],
       ["security", "Security", "lock-keyhole", "SECURITY.md"],
     ],
   ],

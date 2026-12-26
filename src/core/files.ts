@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Download, ElementHandle, Page } from "playwright";
 import { z } from "zod";
-import { warmSession } from "./fast.js";
+import { warmFrame, warmSession } from "./fast.js";
 import type { Reply } from "./engine.js";
 
 const LIMIT = 4 * 1024 * 1024;
@@ -410,39 +410,76 @@ function markTrigger(
   return true;
 }
 
+const actionsWorld = "webpilot.actions";
+const pressBinding = "__wpPress";
+const mountedSource = "(" + mounted.toString() + ")";
+
 async function isolatedTarget(
   page: Page,
   s: FileOp<"upload" | "dialog">,
   signal: AbortSignal,
 ) {
-  const session = warmSession(page);
+  const frame = warmFrame(page);
   if (
-    !session ||
+    !frame ||
     s.selector.length > 512 ||
     !/^[\w\s.#>+\-\[\]="'()*]+$/.test(s.selector)
   )
     return;
+  // Reuse the tab's main frame ID only. Resolve the current document and
+  // pin its isolated-world object afresh, including after a renderer swap.
+  const { session, frameId } = frame;
   try {
-    const { frameTree } = await session.send(
-      "Page.getFrameTree",
-      {},
-      { signal },
-    );
     const { executionContextId } = await session.send(
       "Page.createIsolatedWorld",
-      { frameId: frameTree.frame.id, worldName: "webpilot.actions" },
+      { frameId, worldName: actionsWorld },
       { signal },
     );
-    const { result } = await session.send(
-      "Runtime.evaluate",
-      {
-        contextId: executionContextId,
-        expression: "(" + mounted.toString() + ")",
-      },
-      { signal },
-    );
-    if (result.objectId)
-      return { session, executionContextId, objectId: result.objectId };
+    // Installing the scoped binding and compiling the pure selector helper
+    // are independent. Settle both before arming or releasing either resource.
+    const [compiled, bound] = await Promise.allSettled([
+      session.send(
+        "Runtime.evaluate",
+        {
+          contextId: executionContextId,
+          expression: mountedSource,
+        },
+        { signal },
+      ),
+      s.op === "dialog"
+        ? session.send(
+            "Runtime.addBinding",
+            { name: pressBinding, executionContextName: actionsWorld },
+            { signal },
+          )
+        : undefined,
+    ]);
+    const evaluated =
+      compiled.status === "fulfilled" ? compiled.value : undefined;
+    const objectId = evaluated?.result.objectId;
+    if (
+      objectId &&
+      !evaluated?.exceptionDetails &&
+      bound.status === "fulfilled"
+    )
+      return { session, executionContextId, objectId };
+    // Failed setup has not dispatched an action. Release even partial state
+    // before falling back to Playwright's trial click or native upload.
+    await Promise.all([
+      s.op === "dialog" &&
+        session
+          .send(
+            "Runtime.removeBinding",
+            { name: pressBinding },
+            { timeout: 500 },
+          )
+          .catch(() => {}),
+      objectId &&
+        session
+          .send("Runtime.releaseObject", { objectId }, { timeout: 500 })
+          .catch(() => {}),
+    ]);
+    signal.throwIfAborted();
   } catch {
     signal.throwIfAborted();
   }
@@ -505,7 +542,7 @@ async function guardedPress(
   const prepared = await isolatedTarget(page, s, signal);
   if (!prepared) return;
   const { session, objectId, executionContextId } = prepared;
-  const name = "__wpPress",
+  const name = pressBinding,
     nonce = randomUUID();
   let active = false,
     installed = false,
@@ -552,11 +589,6 @@ async function guardedPress(
       .catch(() => {});
   };
   try {
-    await session.send(
-      "Runtime.addBinding",
-      { name, executionContextName: "webpilot.actions" },
-      { signal },
-    );
     session.on("Runtime.bindingCalled", marker);
     const { result, exceptionDetails } = await session.send(
       "Runtime.callFunctionOn",
@@ -663,6 +695,21 @@ async function trigger(
   }
 }
 
+// An aborted caller can return before its CDP setup or teardown settles.
+// Hold the shared binding and cancel hook until the actual operation ends,
+// including failed setup. Other tabs and non-dialog actions stay independent.
+const dialogTails = new WeakMap<Page, Promise<void>>();
+function exclusiveDialog(page: Page, run: () => Promise<Reply>) {
+  const previous = dialogTails.get(page) ?? Promise.resolve();
+  const action = previous.then(run);
+  const release = () => {
+    if (dialogTails.get(page) === tail) dialogTails.delete(page);
+  };
+  const tail = action.then(release, release);
+  dialogTails.set(page, tail);
+  return action;
+}
+
 export class FileActions {
   async run(
     page: Page,
@@ -686,6 +733,8 @@ export class FileActions {
     let dispatched = false;
     const operation = async () => {
       active.throwIfAborted();
+      if (s.op === "dialog" && !sameOrigin(page, s.origin))
+        return fail("Unexpected page origin.");
       if (s.op === "pdf") return print(page, s, active);
       if (s.op === "upload" && !s.chooser) {
         const result = await directUpload(page, s, active, (v) => {
@@ -714,6 +763,11 @@ export class FileActions {
             .locator(css)
             .elementHandle({ signal: active, timeout: 0 }));
         target = element;
+        active.throwIfAborted();
+        if (!sameOrigin(page, s.origin)) return fail("Unexpected target.");
+        // Frame ownership does not depend on marker setup. Both must
+        // resolve before this operation can dispatch or accept a dialog.
+        const ownership = element.ownerFrame().catch(() => null);
         const gate = await preparing;
         // A target that appeared late needs the trial below instead.
         if (!attached) await gate?.cleanup();
@@ -723,7 +777,7 @@ export class FileActions {
         // Keep Playwright's real actionability checks. Outside the guarded
         // Chromium path, preflight the click before arming dialog acceptance.
         const [owner] = await Promise.all([
-          element.ownerFrame().catch(() => null),
+          ownership,
           s.op === "dialog" && !armed
             ? element.click({ trial: true, signal: active, timeout: 0 })
             : undefined,
@@ -735,15 +789,20 @@ export class FileActions {
         armed?.arm();
         return await trigger(page, element, s, active, armed);
       } finally {
-        await (await preparing)?.cleanup();
-        await target?.dispose().catch(() => {});
+        await Promise.all([
+          preparing?.then((gate) => gate?.cleanup()),
+          target?.dispose().catch(() => {}),
+        ]);
       }
     };
     try {
+      active.throwIfAborted();
       const stopped = new Promise<never>((_, reject) => {
         active.addEventListener("abort", () => reject(Error()), { once: true });
       });
-      return await Promise.race([operation(), stopped]);
+      const pending =
+        s.op === "dialog" ? exclusiveDialog(page, operation) : operation();
+      return await Promise.race([pending, stopped]);
     } catch (error) {
       // Playwright quotes the matched markup. Report only the rule it broke.
       if (!dispatched && String(error).includes("strict mode violation"))

@@ -26,35 +26,20 @@ python -m pip install 'webpilot-cli-client>=5.3,<6'
 
 ## How the browser engine performed
 
-Playwright handled more jobs per second and had lower p95 user latency than Webpilot 5.3 in both runs. Webpilot 5.2 had the lowest median user latency in both runs. Four requests arrived together and shared two browser slots. Each run below covers 24 warm jobs per client, with a new browser context for every job.
+Four requests shared two browser slots. Each run covered 24 warm jobs per client with a new context per job. Direct Playwright completed more jobs per second and had lower p95 user latency in both runs.
 
-| Per user, median / p95 (ms) | Webpilot 5.3 | Webpilot 5.2 | Playwright 1.66.1 |
-|---|---:|---:|---:|
-| Total latency · run 1 | 1,479 / 6,136 | 1,447 / 6,488 | 1,446 / 3,311 |
-| Total latency · run 2 | 1,321 / 4,400 | 1,292 / 3,676 | 1,324 / 4,178 |
+| Per user, median / p95 (ms) | Webpilot 5.3 | Playwright 1.66.1 |
+|---|---:|---:|
+| Total latency · run 1 | 1,479 / 6,136 | 1,446 / 3,311 |
+| Total latency · run 2 | 1,321 / 4,400 | 1,324 / 4,178 |
 
-Webpilot 5.3 had lower median queue and processing times than direct Playwright in both runs. All 168 jobs across all three clients passed verification, including cold starts. The highest sampled warm memory use was 481 MiB for 5.3 and 504 MiB for Playwright. Each client returned 180 tokens per run with equivalent compact receipts. Raw results used 408 for Webpilot and 84 for Playwright, which returns no fill receipt.
+Webpilot had a lower median queue wait in both runs. Peak sampled memory reached 481 MiB for Webpilot and 504 MiB for Playwright. All 112 jobs across these two clients passed verification, including cold starts. Allow additional time for Python transport, restoring accounts and calling a model.
 
-These are Node engine measurements. Budget separately for Python transport, account restoration, inference and your own queue. The Python service and Rust worker keep their existing Chromium interfaces. Use the [Node SDK](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md) for cross-browser testing, file pickers, traces and direct Playwright access.
+### Browser libraries and agent tools
 
-[Compare queue and processing times](https://webpilot.luckysolanki.com/benchmarks/) · [Inspect the 5.3 measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/measurements53.md)
+The Node SDK opened and filled a form in 259.43 ms at the median across 16 warm trials. Direct Playwright took 241.02 ms and Puppeteer took 322.34 ms. In a separate agent test, Webpilot MCP and Agent Browser each verified eight of eight form visits. Median latency was 447 ms and 498 ms respectively. Their p95 times were 1,601 ms and 1,083 ms.
 
-## Earlier Webpilot 5.0 comparisons
-
-Webpilot 5 used **54 median reply tokens** for a navigation task, compared with **235 for Playwright MCP**. On both machines, Webpilot had the lowest median navigation time and Agent Browser had the lowest median form time.
-
-| Agent client | Navigation, macOS / Linux | Navigation reply tokens, macOS / Linux | Form, macOS / Linux |
-|---|---:|---:|---:|
-| **Webpilot 5 MCP** | **866 / 187.5 ms** | **54 / 54** | 754 / 257.5 ms |
-| Playwright MCP | 1,381.5 / 755 ms | 235 / 235 | 844.5 / 627.5 ms |
-| Playwright CLI | 2,085 / 1,344.5 ms | 233 / 215.5 | 3,630 / 1,997 ms |
-| Agent Browser | 1,107.5 / 205 ms | 1,896 / 1,896 | **476.5 / 201.5 ms** |
-
-All 192 scripted tasks passed. The trials measured agent clients in warm Chromium sessions. Webpilot requested a focused view of a named link. Reply counts include the text consumed by the script and exclude model inputs. Python service calls add transport overhead.
-
-In a separate Node.js test, filling and checking a form on an open page took a median **15.07 ms with Webpilot**, 33.92 ms with Playwright and 101.84 ms with Puppeteer. Webpilot used a single batch with `stableMs: 0`. Playwright led on full navigation. All 144 checks passed.
-
-[Compare the clients and SDKs](https://github.com/luckysolanki902/webpilot#browser-automation-benchmarks) · [Methods and raw results](https://github.com/luckysolanki902/webpilot/tree/main/bench)
+[Explore all three comparisons](https://webpilot.luckysolanki.com/benchmarks/) · [Check the samples and methodology](https://github.com/luckysolanki902/webpilot/blob/main/docs/benchmarks.md)
 
 ## Run a workflow
 

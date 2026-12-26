@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
+import { accounting, provenance } from "./sdk-series.mjs";
 import { BrowserPool } from "../dist/sdk.js";
 import { warmSession } from "../dist/core/fast.js";
 
@@ -49,7 +50,7 @@ const pages = [
 const pool = new BrowserPool({
   capacity: 1,
   sandbox: true,
-  tokenAccounting: "upper-bound",
+  ...accounting,
   timeout: 15000,
 });
 const rows = [];
@@ -141,6 +142,7 @@ console.log(
       arch: process.arch,
       browser,
       candidate: root("./package.json").version,
+      ...provenance,
       playwright: root("playwright/package.json").version,
       rows,
     },

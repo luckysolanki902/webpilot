@@ -107,7 +107,13 @@ function oracle({ url, selector, expected, fields = [] }) {
 // Each variant is an isolated process. Keep tokenizer and ps sampling in the parent.
 async function worker(
   variant,
-  { baseline, baselineVersion, choices, createNative },
+  {
+    baseline,
+    baselineVersion,
+    choices,
+    createNative,
+    accounting = { tokenAccounting: "upper-bound" },
+  },
 ) {
   assert.ok(choices.includes(variant));
   if (variant.endsWith("-native")) {
@@ -137,7 +143,7 @@ async function worker(
     capacity,
     timeout,
     sandbox: true,
-    ...(modern ? { warmPages, tokenAccounting: "upper-bound" } : {}),
+    ...(modern ? { warmPages, ...accounting } : {}),
   });
   const scheduler = modern ? new Scheduler({ capacity, maxPending: 16 }) : null;
   async function burst(wave) {
@@ -399,7 +405,7 @@ function receive(child) {
     child.once("message", done);
   });
 }
-async function main({ baseline, choices, entry, output, note }) {
+async function main({ baseline, choices, entry, output, note, provenance }) {
   const require = requireFrom(root);
   const playwright = require("playwright/package.json").version;
   assert.equal(
@@ -420,6 +426,7 @@ async function main({ baseline, choices, entry, output, note }) {
     browser: version,
     baseline: pkg(baseline).version,
     candidate: pkg(root).version,
+    ...provenance,
     capacity,
     warmPages,
     warmWaves: waves,

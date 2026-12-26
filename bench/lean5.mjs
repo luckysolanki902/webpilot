@@ -10,7 +10,7 @@ const file = process.env.RESULTS || "bench/lean5-local.json";
 const order = ["two", "three", "three", "two"];
 function validate(report) {
   const { meta } = report;
-  assert.match(meta.candidate, /^5\.(?:0|2|3)\./);
+  assert.match(meta.candidate, /^5\.(?:0|2|3|4)\./);
   assert.equal(meta.accounts, 10);
   assert.equal(meta.restores, 2);
   assert.deepEqual(meta.limits, { two: 2, three: 3 });

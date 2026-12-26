@@ -65,7 +65,7 @@ try {
 - Grant only exact, canonical HTTP(S) origins without a trailing slash. All pages on a granted origin qualify. Keep the default for third-party sites, asynchronous validation, trusted `beforeinput` handlers or code that needs event-loop turns between fields.
 - A `batch` receipt means the driver dispatched a cancelable **synthetic** `beforeinput` (`isTrusted === false`) followed by Chromium editing through [execCommand](https://developer.mozilla.org/en-US/docs/Web/API/Document/execCommand). The command is deprecated. Webpilot checks trusted input delivery, identity and validity. Test application behavior on every browser upgrade. Cancellation cannot interrupt a synchronous browser call already in flight.
 - Unsupported shapes can use the `cdp` or `playwright` paths before typing. A failed write can leave a partially updated form. Inspect the page before retrying. Immediate success covers the sampled values only.
-- `browserCount` defaults to one. Increase it up to eight within capacity to spread leases over Chromium processes. This costs memory and startup time. Keep tenants isolated independently. [Eight-worker measurements](native.md)
+- `browserCount` defaults to one. Increase it up to eight within capacity to spread leases over Chromium processes. This costs memory and startup time. Keep tenants isolated independently. [Queued load test](benchmarks.md#queued-load-test)
 
 ## A trusted Node worker
 

@@ -5,6 +5,10 @@ import { test, expect, vi } from "vitest";
 import { FileActions } from "../../src/core/files.js";
 vi.mock("../../src/core/fast.js", () => ({
   warmSession: (page: { session: unknown }) => page.session,
+  warmFrame: (page: { session: unknown }) => ({
+    session: page.session,
+    frameId: "main",
+  }),
 }));
 const origin = "https://test.example";
 const run = new FileActions();
@@ -219,6 +223,53 @@ test("an ineligible trigger is reported as failed because no click was sent", as
   expect(
     session.send.mock.calls.filter(([m]) => m === "Runtime.removeBinding"),
   ).toHaveLength(1);
+});
+test("successive prompts reuse one binding name without accepting the preceding nonce", async () => {
+  const presses: string[] = [];
+  const { page, session, frame, wait } = sessionPage(async (method, params) => {
+    if (method === "Runtime.callFunctionOn" && params.arguments) {
+      presses.push((params.arguments as { value: string }[])[2].value);
+      return { result: { value: true } };
+    }
+    return setup(method);
+  });
+  const accept = vi.fn(),
+    dismiss = vi.fn();
+  wait.mockResolvedValue({
+    page: () => page,
+    type: () => dialog.kind,
+    message: () => dialog.message,
+    accept,
+    dismiss,
+  });
+  frame.$.mockResolvedValue({
+    ownerFrame: async () => frame,
+    click: async () => {
+      // Replay the first valid payload for the second prompt.
+      session.emit("Runtime.bindingCalled", {
+        name: "__wpPress",
+        executionContextId: 43,
+        payload: presses[0],
+      });
+    },
+    dispose: async () => {},
+  });
+  expect((await run.run(page, dialog, 1000)).status).toBe("verified");
+  expect((await run.run(page, dialog, 1000)).status).toBe("unconfirmed");
+  expect(new Set(presses).size).toBe(2);
+  expect(accept).toHaveBeenCalledExactlyOnceWith(dialog.promptText);
+  expect(dismiss).toHaveBeenCalledOnce();
+  expect(session.listenerCount("Runtime.bindingCalled")).toBe(0);
+  expect(
+    session.send.mock.calls
+      .filter(([m]) => m.endsWith("Binding"))
+      .map(([m, args]) => [m, args.name]),
+  ).toEqual([
+    ["Runtime.addBinding", "__wpPress"],
+    ["Runtime.removeBinding", "__wpPress"],
+    ["Runtime.addBinding", "__wpPress"],
+    ["Runtime.removeBinding", "__wpPress"],
+  ]);
 });
 test.each(["missing", "trailing", "empty", "corrupt"])(
   "PDF rejects %s trailer and releases the borrowed stream",

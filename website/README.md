@@ -21,7 +21,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory website/public
 
 Browse http://127.0.0.1:8080. To run the interaction suite against the published site, set `DOCS_ORIGIN=https://webpilot.luckysolanki.com` before the e2e command.
 
-The comparison chart reads the checked-in `bench/sdk53-*.json` summaries at build time. Keep the client names, workload labels and measurement units in `comparison.mjs` synchronized with the benchmark runner. Run `node bench/sdk53.mjs --check` after refreshing measurements.
+The comparison chart reads the checked-in `bench/sdk53-*.json` summaries and `bench/agent53.json` trials at build time. Keep the direct SDK and agent workflows separate. Show one released Webpilot version per chart and leave version controls in the raw benchmark data. Keep the client names, workload labels and measurement units in `comparison.mjs` synchronized with the benchmark runner. Run `node bench/sdk53.mjs --check` after refreshing measurements.
 
 ## Edit a guide
 

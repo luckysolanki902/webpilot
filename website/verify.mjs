@@ -82,11 +82,9 @@ for (const source of ["README.md", "python/README.md", "native/README.md"]) {
 test("printed 5.3 timings match the public trial summaries", () => {
   const report = (id) =>
     JSON.parse(read("../bench/sdk53-" + id + ".json", "utf8")).summary;
-  const readme = read("../README.md", "utf8").split(
-    "### Earlier Webpilot 5.0 comparisons",
-  )[0];
+  const readme = read("../README.md", "utf8");
   const client = read("../python/README.md", "utf8");
-  const names = ["Webpilot 5.3", "Webpilot 5.2", "Playwright", "Puppeteer"];
+  const names = ["Webpilot 5.3", "Playwright", "Puppeteer"];
   const ms = (n) =>
     n.toLocaleString("en-US", {
       minimumFractionDigits: 2,
@@ -139,7 +137,7 @@ test("printed 5.3 timings match the public trial summaries", () => {
     );
   for (const [index, run] of ["public", "repeat"].entries()) {
     const warm = report(run).filter((s) => s.phase === "warm");
-    const metrics = ["5.3-compact", "5.2-compact", "Playwright-native"].map(
+    const metrics = ["5.3-compact", "Playwright-native"].map(
       (name) => warm.find((s) => s.variant === name).elapsedMs,
     );
     check("Queued user latency · run " + (index + 1), [...metrics, null]);
@@ -155,7 +153,7 @@ test("site medians and paired comparisons match individual 5.3 trials", () => {
   const { rows } = JSON.parse(read("../bench/sdk53-libraries.json", "utf8"));
   const report = contents("/benchmarks/index.md");
   const [sites, pairs] = report.split("### Matched timings");
-  const names = ["Webpilot 5.3", "Webpilot 5.2", "Playwright", "Puppeteer"];
+  const names = ["Webpilot 5.3", "Playwright", "Puppeteer"];
   const trials = (name, group) => {
     const records = rows.filter((r) => r.name === name && r.group === group);
     assert.equal(records.length, 16);
@@ -198,16 +196,84 @@ test("site medians and paired comparisons match individual 5.3 trials", () => {
         const faster = matched.filter(([r, s]) => r[key] < s[key]);
         counts.push(faster.length + "/" + matched.length);
       }
-      if (group === "forms" && name !== "Puppeteer") {
+      if (group === "forms" && name === "Playwright") {
         const slower = matched.filter(([r, s]) => r.totalMs > s.totalMs);
-        assert.equal(slower.length, name === "Playwright" ? 8 : 11);
+        assert.equal(slower.length, 8);
         assert.equal(slower.filter(([r]) => r.task === "HTTPBin").length, 7);
         assert(slower.every(([r, s]) => r.openMs > s.openMs));
-        if (name === "Playwright")
-          assert(slower.every(([r, s]) => r.actionMs < s.actionMs));
+        assert(slower.every(([r, s]) => r.actionMs < s.actionMs));
       }
     }
     const row = [name, ...counts].join(" | ");
     assert(pairs.split("## File, prompt")[0].includes("| " + row + " |"), row);
+  }
+});
+
+test("public benchmark pages only compare the released SDK to external clients", () => {
+  for (const id of ["benchmarks", "performance"]) {
+    for (const suffix of ["", "index.md"]) {
+      const page = contents("/" + id + "/" + suffix);
+      assert.doesNotMatch(
+        page,
+        /Webpilot (?:[234]\.|5\.[012])|\b5\.2-compact\b|Playwright (?:CLI|MCP)/,
+      );
+    }
+  }
+  const documents = [
+    ...pages.map((p) => p.url + "index.md"),
+    "../README.md",
+    "../python/README.md",
+    "../native/README.md",
+  ];
+  for (const path of documents) {
+    const md = path.startsWith("/") ? contents(path) : read(path, "utf8");
+    for (const table of md.match(/(?:^\|.*\n)+/gm) ?? []) {
+      const versions = new Set(
+        Array.from(table.matchAll(/Webpilot (\d+\.\d+)\b/g), (m) => m[1]),
+      );
+      assert(versions.size < 2, "Mixed Webpilot versions in " + path);
+      assert.doesNotMatch(
+        table,
+        /^\|\s*(?:\*\*)?Playwright (?:CLI|MCP)\b/m,
+        path,
+      );
+    }
+  }
+});
+
+test("agent workflow table and chart agree with the recorded trials", () => {
+  const { clients, rows, rounds } = JSON.parse(
+    read("../bench/agent53.json", "utf8"),
+  );
+  const markdown = contents("/benchmarks/index.md");
+  const chart = contents("/benchmarks/")
+    .split('<section class="comparison"')[1]
+    .split("</section>")[0]
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
+  assert.deepEqual(clients, [
+    { name: "Webpilot MCP", version: "5.3.0" },
+    { name: "Agent Browser", version: "0.45.1" },
+  ]);
+  assert.equal(rounds, 4);
+  assert.equal(rows.length, 16);
+  for (const { name, version } of clients) {
+    const attempts = rows.filter((r) => r.name === name);
+    assert.equal(attempts.length, 8);
+    assert(attempts.every((r) => r.pass));
+    for (const task of ["Selenium", "HTTPBin"]) {
+      const times = attempts.filter((r) => r.task === task).map((r) => r.round);
+      assert.deepEqual(times.sort(), [1, 2, 3, 4]);
+    }
+    const row = [name + " " + version, "8/8"];
+    for (const key of ["ms", "tokens"]) {
+      const samples = attempts.map((r) => r[key]).sort((a, b) => a - b);
+      const median = ((samples[3] + samples[4]) / 2).toLocaleString("en-US");
+      const p95 = samples[7].toLocaleString("en-US");
+      row.push(median + " / " + p95);
+      const expected = [name, "8/8 verified", median, key, p95, key].join(" ");
+      assert(chart.includes(expected), expected);
+    }
+    assert(markdown.includes("| " + row.join(" | ") + " |"), name);
   }
 });

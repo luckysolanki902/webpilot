@@ -1,10 +1,10 @@
-# Webpilot 5.2 browser capabilities
+# Webpilot browser capabilities
 
 Use the Node SDK when your application owns the workflow. Use the CLI or MCP when an agent chooses the next step. Webpilot checks file names, form values, origins or response status where the operation provides that evidence. A matching UI or HTTP response alone cannot prove that a business transaction committed.
 
 ## What works where
 
-| Capability | Webpilot 5.2 interface | Scope |
+| Capability | Webpilot interface | Scope |
 |---|---|---|
 | File selection and picker buttons | `upload` with optional `chooser` | Up to four in-memory files totalling 4 MiB. Exact origin and a unique main-frame CSS target. |
 | Download and save | `download`, CLI `--save`, SDK `includeBase64` | Same-origin HTTP(S) or blob. 4 MiB output cap. No client-provided host paths over MCP. |
