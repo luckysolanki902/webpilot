@@ -12,14 +12,25 @@ import { once } from "node:events";
 import { forms } from "./forms.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const baseline = resolve(
+const baseline31 = resolve(
   process.env.WEBPILOT31 || "bench/node_modules/webpilot31",
 );
 const load = (dir, path) => import(pathToFileURL(join(dir, path)).href);
 const pkg = (dir) =>
   JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
 const requireFrom = (dir) => createRequire(join(dir, "package.json"));
-const choices = ["3.1-default", "3.1-tuned", "4.0-compact"];
+const compact = (variant) =>
+  variant.endsWith("-compact") || variant.endsWith("-native");
+const v4 = {
+  choices: ["3.1-default", "3.1-tuned", "4.0-compact"],
+  baseline: baseline31,
+  baselineVersion: "3.1.0",
+  candidateVersion: "4.0.",
+  note: "3.1 default opens with snapshot. 3.1 tuned uses snapshot:false and full selector extract. 4.0 uses compactView, scheduler and optional priming before warm waves.",
+  entry: import.meta.url,
+  report: "bench/sdk4-public.json",
+  output: "bench/sdk4-latest.json",
+};
 const capacity = Number(process.env.CAPACITY ?? 2);
 const waves = Number(process.env.WAVES ?? 4);
 const timeout = 15000;
@@ -58,13 +69,16 @@ const checking = process.argv[2] === "--check";
 const isMain =
   process.argv[1] &&
   fileURLToPath(import.meta.url) === resolve(process.argv[1]);
-if (isMain && !checking) {
+function validateBuild({ baseline, baselineVersion, candidateVersion }) {
   assert.equal(
     pkg(baseline).version,
-    "3.1.0",
-    "Expected WEBPILOT31 built from v3.1.0",
+    baselineVersion,
+    "Build the specified Webpilot baseline first",
   );
-  assert.ok(pkg(root).version.startsWith("4.0."), "Build the candidate first");
+  assert.ok(
+    pkg(root).version.startsWith(candidateVersion),
+    "Build the candidate first",
+  );
   assert.ok(Number.isInteger(waves) && waves >= 1 && waves <= 8);
   assert.ok(Number.isInteger(capacity) && capacity >= 1 && capacity <= 4);
   assert.ok(
@@ -91,30 +105,45 @@ function oracle({ url, selector, expected, fields = [] }) {
 }
 
 // Each variant is an isolated process. Keep tokenizer and ps sampling in the parent.
-async function worker(variant) {
-  const candidate = variant === choices[2],
-    full = variant === choices[0];
-  const dir = candidate ? root : baseline;
+async function worker(
+  variant,
+  { baseline, baselineVersion, choices, createNative },
+) {
+  assert.ok(choices.includes(variant));
+  if (variant.endsWith("-native")) {
+    const client = await createNative({
+      targets,
+      capacity,
+      warmPages,
+      timeout,
+    });
+    return serveWorker(variant, client);
+  }
+  const modern = compact(variant),
+    full = variant.endsWith("-default");
+  const dir = variant.startsWith(
+    baselineVersion.split(".").slice(0, 2).join(".") + "-",
+  )
+    ? baseline
+    : root;
   const { BrowserPool } = await load(dir, "dist/sdk.js");
-  const { Scheduler } = candidate
-    ? await load(root, "dist/backend/scheduler.js")
+  const { Scheduler } = modern
+    ? await load(dir, "dist/backend/scheduler.js")
     : {};
-  const { compactView, compactReceipt } = candidate
-    ? await load(root, "dist/backend/view.js")
+  const { compactView, compactReceipt } = modern
+    ? await load(dir, "dist/backend/view.js")
     : {};
   const pool = new BrowserPool({
     capacity,
     timeout,
     sandbox: true,
-    ...(candidate ? { warmPages, tokenAccounting: "upper-bound" } : {}),
+    ...(modern ? { warmPages, tokenAccounting: "upper-bound" } : {}),
   });
-  const scheduler = candidate
-    ? new Scheduler({ capacity, maxPending: 16 })
-    : null;
+  const scheduler = modern ? new Scheduler({ capacity, maxPending: 16 }) : null;
   async function burst(wave) {
     const order = targets.map((_, ix) => targets[(ix + wave) % targets.length]);
     const prep = now();
-    if (candidate && wave > 0 && warmPages) await pool.prime();
+    if (modern && wave > 0 && warmPages) await pool.prime();
     const primeMs = round(now() - prep);
     const afterPrimeMiB = await tree(process.pid);
     const start = now();
@@ -137,7 +166,7 @@ async function worker(variant) {
           stage = "read";
           const view = full
             ? opened
-            : candidate
+            : modern
               ? await compactView(s, {
                   selector: target.selector,
                   maxTokens: 96,
@@ -164,7 +193,7 @@ async function worker(variant) {
             if (receipt.status !== "verified") throw Error("Unverified edit");
             row.fillMs = round(now() - editing);
             row.output.push(receipt.text);
-            if (candidate) row.short = compactReceipt(receipt);
+            if (modern) row.short = compactReceipt(receipt);
           }
           stage = "oracle";
           // Test-only access, independently read page state in every variant.
@@ -203,17 +232,20 @@ async function worker(variant) {
       );
     }
     assert.equal(pool.active, 0);
-    return { variant, wave, primeMs, afterPrimeMiB, rows: results };
+    return { primeMs, afterPrimeMiB, rows: results };
   }
+  serveWorker(variant, { burst, close: () => pool.close() });
+}
+function serveWorker(variant, client) {
   process.on("message", async (msg) => {
     try {
       if (msg === "close") {
-        await pool.close();
+        await client.close();
         process.disconnect();
-      } else process.send(await burst(msg));
+      } else process.send({ ...(await client.burst(msg)), variant, wave: msg });
     } catch (e) {
       console.error(variant, e.name, e.code);
-      await pool.close();
+      await client.close();
       process.exit(1);
     }
   });
@@ -238,6 +270,37 @@ export async function tree(pid) {
       }
   }
   return round(kib / 1024);
+}
+
+// Keep raw observations reviewable without reflowing a whole run if one row changes.
+export function writeComparison(file, report) {
+  function encode(data, depth = 0) {
+    const flat = JSON.stringify(data);
+    if (flat.length <= 420 || data === null || typeof data !== "object")
+      return flat;
+    const array = Array.isArray(data);
+    const spaces = "  ".repeat(depth);
+    const parts = Object.entries(data).map(
+      ([k, v]) =>
+        spaces +
+        "  " +
+        (array ? "" : JSON.stringify(k) + ": ") +
+        encode(v, depth + 1),
+    );
+    return (
+      (array ? "[" : "{") +
+      "\n" +
+      parts.join(",\n") +
+      "\n" +
+      spaces +
+      (array ? "]" : "}")
+    );
+  }
+  // Omit undefined optional fields according to standard JSON rules.
+  const normalized = JSON.parse(JSON.stringify(report));
+  const json = encode(normalized);
+  assert.deepEqual(JSON.parse(json), normalized);
+  writeFileSync(file, json + "\n");
 }
 
 export function metrics(nums) {
@@ -303,7 +366,7 @@ function summarize(bursts, variant, phase) {
     out.allSettledInclusiveMs = metrics(
       batches.map((b) => round(b.allSettledMs + b.primeMs)),
     );
-    if (variant === choices[2]) {
+    if (compact(variant)) {
       out.compactTokens = metrics(good.map((r) => r.compactTokens));
       out.totalCompactTokens = good.reduce((n, r) => n + r.compactTokens, 0);
     }
@@ -336,7 +399,7 @@ function receive(child) {
     child.once("message", done);
   });
 }
-async function main() {
+async function main({ baseline, choices, entry, output, note }) {
   const require = requireFrom(root);
   const playwright = require("playwright/package.json").version;
   assert.equal(
@@ -370,19 +433,19 @@ async function main() {
     })),
     notes: [
       "Separate processes, one Chromium each. Wave 0 launches browser, later bursts rotate site and client order. No network or action retries.",
-      "3.1 default opens with snapshot. 3.1 tuned uses snapshot:false and full selector extract. 4.0 uses compactView, scheduler and optional priming before warm waves.",
+      note,
       "Read expected text, additionally edit demo fields with 100 ms stability, independent DOM verification. No submission. Fresh context per job.",
       "Timing includes capture, action, oracle and close. Inclusive times include pre-burst priming. Percentiles include failed attempts, token totals include successful outputs only.",
-      "Output tokens via o200k_base on returned task text and form receipts, no protocol or model billing. Keyed by site. Raw website text discarded. Compact tokens count the same heading with the 4.0 compact receipt instead of full form JSON. First inclusive times add per-burst priming.",
+      "Output tokens via o200k_base on returned task text and form receipts, no protocol or model billing. Keyed by site. Raw website text discarded. Compact tokens count the same heading with the compact receipt instead of full form JSON. First inclusive times add per-burst priming.",
       "RSS includes one worker and descendants, sampled roughly every 100 ms. Shared memory can double count. Sampling can miss peaks.",
     ],
   };
   const bursts = [];
   const processes = new Map();
-  const file = process.env.RESULTS || "bench/sdk4-latest.json";
+  const file = process.env.RESULTS || output;
   try {
     for (const name of choices) {
-      const child = fork(fileURLToPath(import.meta.url), [name], {
+      const child = fork(fileURLToPath(entry), [name], {
         stdio: ["ignore", "inherit", "inherit", "ipc"],
       });
       processes.set(name, child);
@@ -420,7 +483,7 @@ async function main() {
               (n, line) => n + tokenizer.encode(line, [], []).length,
               0,
             );
-          if (variant === choices[2] && r.pass) {
+          if (compact(variant) && r.pass) {
             r.compactTokens = r.short
               ? tokenizer.encode(r.output[0], [], []).length +
                 tokenizer.encode(r.short, [], []).length
@@ -465,21 +528,36 @@ async function main() {
   const summary = ["cold", "warm", "all"].flatMap((p) =>
     choices.map((v) => summarize(bursts, v, p)),
   );
-  writeFileSync(
-    file,
-    JSON.stringify({ meta, summary, bursts }, null, 2) + "\n",
-  );
+  writeComparison(file, { meta, summary, bursts });
   if (bursts.some((b) => b.rows.some((r) => !r.pass))) process.exitCode = 1;
 }
-function checkReport(file) {
+function checkReport(file, { choices, baselineVersion, candidateVersion }) {
   const { meta, summary, bursts } = JSON.parse(readFileSync(file, "utf8"));
-  assert.equal(meta.baseline, "3.1.0");
-  assert.match(meta.candidate, /^4\.0\./);
-  assert.ok(Number.isInteger(meta.warmWaves) && meta.warmWaves > 0);
+  assert.equal(meta.baseline, baselineVersion);
+  assert.ok(meta.candidate.startsWith(candidateVersion));
+  assert.ok(
+    Number.isInteger(meta.warmWaves) &&
+      meta.warmWaves > 0 &&
+      meta.warmWaves <= 8,
+  );
+  assert.ok(
+    Number.isInteger(meta.capacity) && meta.capacity >= 1 && meta.capacity <= 4,
+  );
+  assert.ok(
+    Number.isInteger(meta.warmPages) &&
+      meta.warmPages >= 0 &&
+      meta.warmPages <= meta.capacity,
+  );
+  if (candidateVersion === "5.0.") assert.equal(meta.compactReceipts, true);
   assert.equal(bursts.length, choices.length * (meta.warmWaves + 1));
   assert.deepEqual(
-    meta.tasks.map((t) => t.url),
-    targets.map((t) => t.url),
+    meta.tasks,
+    targets.map((t) => ({
+      site: t.name,
+      url: t.url,
+      selector: t.selector,
+      fields: t.fields?.length ?? 0,
+    })),
   );
   for (const [index, b] of bursts.entries()) {
     assert.equal(b.wave, Math.floor(index / choices.length));
@@ -524,7 +602,7 @@ function checkReport(file) {
           ? null
           : round(b.firstVerifiedMs + b.primeMs),
       );
-      if (b.variant === choices[2])
+      if (compact(b.variant))
         for (const r of good)
           assert.ok(
             Number.isSafeInteger(r.compactTokens) && r.compactTokens > 0,
@@ -546,8 +624,11 @@ function checkReport(file) {
     "paired summaries.",
   );
 }
-if (isMain) {
-  if (checking) checkReport(process.env.RESULTS || "bench/sdk4-public.json");
-  else if (process.send) await worker(process.argv[2]);
-  else await main();
+export async function runComparison(suite) {
+  if (checking) return checkReport(process.env.RESULTS || suite.report, suite);
+  validateBuild(suite);
+  if (process.send) return worker(process.argv[2], suite);
+  await main(suite);
+  checkReport(process.env.RESULTS || suite.output, suite);
 }
+if (isMain) await runComparison(v4);

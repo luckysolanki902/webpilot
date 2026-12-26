@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "webpilot-cli-client"
-version = "4.0.0"
+version = "5.0.0"
 requires-python = ">=3.10"
-description = "Run Chromium workflows from Python through the local Webpilot service. Get structured results for each step with no Python runtime dependencies."
+description = "Run Chromium workflows, submit durable browser jobs and verify form edits from Python with Webpilot’s local service or optional Rust worker."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

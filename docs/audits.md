@@ -1,3 +1,28 @@
+# Webpilot 5.0 release review
+
+These are maintainer grades for the tested configurations. A+ means the checks for that contract passed with direct evidence, A indicates a remaining coverage or deployment constraint, and B indicates a missed operational target. A grade does not certify a hosted service.
+
+| Review | Grade | Evidence and remaining risk |
+|---|---|---|
+| 1. Dependencies and build | A+ | Production, development and benchmark npm audits reported zero advisories. npm verified 169 signatures and 50 attestations. Locked Rust builds passed rustfmt and Clippy with warnings denied. Trivy found no high or critical matches in Cargo.lock or the rebuilt arm64 service image. |
+| 2. Transport and isolation | A | Tests cover private pipes, unsafe socket paths, input limits, a non-root service and loss of the egress gateway. Run the network checks on every deployment. Contexts on one host still share a browser process. |
+| 3. Sensitive data | A | Restart tests restore encrypted, account-bound checkpoints. Wrong origins, mismatched accounts and revoked leases are rejected. Compose reads tenant credentials from a mounted secret. Private local pipes carry plaintext and the operator remains responsible for keys and retention. |
+| 4. Target identity and accuracy | A+ | All 108 public jobs passed, including 54 unsubmitted drafts. Tests reject ambiguous or disabled fields, changed identity markers, navigation, replacement and delayed resets. Saved sessions require an application-authorized account and a trusted page marker. |
+| 5. Concurrency and reliability | A+ | The paired full-profile and cookie fixtures passed 520 and 360 jobs respectively. They exercise rotating credentials, independent identities and browser restarts. Additional tests cover saturation, cancellation, expired work and uncertain writes. Recheck capacity under sustained production load. |
+| 6. Latency and resources | B+ | Both isolated Rust workloads met the five burst goals. A fresh macOS command took 5.83 ms against a 5 ms goal. Playwright compatibility profiles peaked at 531 MiB. The Rust public-site p95 and throughput regressed against 4.0. See the [results under load](benchmarks5.md). |
+| 7. Tokens and omissions | A | Each client returned 240 compact output tokens for 32 warm public jobs. Tests cover UTF-8 limits, clipping and rejection of truncated expected text. Compact receipts omit field detail. Model inputs and inference were outside the test. |
+| 8. Packaging and compatibility | A | [Compatibility checks](../scripts/compat5.mjs) cover 4.0 Node exports, the Python client and both MCP tool lists and schemas. Tests exercise the SDK, both aliases, MCP and the installed host wheel. The optional native build targets macOS and glibc Linux. Windows remains unverified. |
+
+The local Node suite passed **656 tests** with 85.86% line coverage overall and 96.17% in the backend. Vitest covers 62.93% of the Node native adapter. Separate runs passed 19 Rust tests, 21 native Chromium and MCP tests and 24 installed Python tests. The [workflow](../.github/workflows/ci.yml) checks offline reports, browser restarts and package contents.
+
+## Service image
+
+The previous image had 104 high and one critical OS matches. The service now uses a digest-pinned Ubuntu 26.04 base. Trivy 0.76.2 with the December 25, 2026 database reported **zero high or critical matches** for the rebuilt Linux arm64 image, covering 149 Ubuntu packages and the detected Node dependencies. The scan includes unfixed findings. This result is specific to the image, architecture and database. It cannot rule out unknown vulnerabilities. Repeat the [isolation checks](../deploy/check.sh) and scan the exact deployment image before rollout.
+
+[Native deployment boundaries](native5.md#deployment-boundaries) · [Security policy](../SECURITY.md) · [Benchmark details](benchmarks5.md)
+
+---
+
 # Webpilot 4.0 candidate review
 
 The local Node 22 suite passed 609 tests, including 439 unit tests. The installed Python wheel passed ten additional tests. Line coverage reached 87.42% overall and 97.35% in the backend. The backend has separate CI thresholds for lines, statements, functions and branches. The [benchmark report](benchmarks4.md) contains the raw observations, earlier regressions and reproduction commands.

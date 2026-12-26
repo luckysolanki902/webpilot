@@ -1,0 +1,1968 @@
+{
+  "meta": {
+    "at": "2026-12-26T03:29:39.392Z",
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v22.17.0",
+    "baseline": "4.0.0",
+    "candidate": "5.0.0",
+    "operation": "extract",
+    "notes": "Local static page. One fresh process per command. Alternate which client runs first. Four unmeasured warm-up pairs per server. Time from invocation through validated JSON parsing, excluding opening and closing the session."
+  },
+  "trials": [
+    {
+      "server": "node4",
+      "summary": {
+        "node4": {
+          "n": 80,
+          "p50": 54.107,
+          "p95": 61.088
+        },
+        "rust5": {
+          "n": 80,
+          "p50": 6.547,
+          "p95": 8.728
+        }
+      },
+      "rows": [
+        {
+          "pair": 0,
+          "client": "node4",
+          "ms": 58.549,
+          "verified": true
+        },
+        {
+          "pair": 0,
+          "client": "rust5",
+          "ms": 8.728,
+          "verified": true
+        },
+        {
+          "pair": 1,
+          "client": "rust5",
+          "ms": 6.351,
+          "verified": true
+        },
+        {
+          "pair": 1,
+          "client": "node4",
+          "ms": 53.954,
+          "verified": true
+        },
+        {
+          "pair": 2,
+          "client": "node4",
+          "ms": 53.504,
+          "verified": true
+        },
+        {
+          "pair": 2,
+          "client": "rust5",
+          "ms": 7.872,
+          "verified": true
+        },
+        {
+          "pair": 3,
+          "client": "rust5",
+          "ms": 8.158,
+          "verified": true
+        },
+        {
+          "pair": 3,
+          "client": "node4",
+          "ms": 52.131,
+          "verified": true
+        },
+        {
+          "pair": 4,
+          "client": "node4",
+          "ms": 55.334,
+          "verified": true
+        },
+        {
+          "pair": 4,
+          "client": "rust5",
+          "ms": 6.777,
+          "verified": true
+        },
+        {
+          "pair": 5,
+          "client": "rust5",
+          "ms": 5.886,
+          "verified": true
+        },
+        {
+          "pair": 5,
+          "client": "node4",
+          "ms": 55.532,
+          "verified": true
+        },
+        {
+          "pair": 6,
+          "client": "node4",
+          "ms": 56.265,
+          "verified": true
+        },
+        {
+          "pair": 6,
+          "client": "rust5",
+          "ms": 6.92,
+          "verified": true
+        },
+        {
+          "pair": 7,
+          "client": "rust5",
+          "ms": 7.06,
+          "verified": true
+        },
+        {
+          "pair": 7,
+          "client": "node4",
+          "ms": 59.395,
+          "verified": true
+        },
+        {
+          "pair": 8,
+          "client": "node4",
+          "ms": 61.264,
+          "verified": true
+        },
+        {
+          "pair": 8,
+          "client": "rust5",
+          "ms": 8.028,
+          "verified": true
+        },
+        {
+          "pair": 9,
+          "client": "rust5",
+          "ms": 7.541,
+          "verified": true
+        },
+        {
+          "pair": 9,
+          "client": "node4",
+          "ms": 57.078,
+          "verified": true
+        },
+        {
+          "pair": 10,
+          "client": "node4",
+          "ms": 59.287,
+          "verified": true
+        },
+        {
+          "pair": 10,
+          "client": "rust5",
+          "ms": 7.724,
+          "verified": true
+        },
+        {
+          "pair": 11,
+          "client": "rust5",
+          "ms": 7.084,
+          "verified": true
+        },
+        {
+          "pair": 11,
+          "client": "node4",
+          "ms": 62.19,
+          "verified": true
+        },
+        {
+          "pair": 12,
+          "client": "node4",
+          "ms": 59.559,
+          "verified": true
+        },
+        {
+          "pair": 12,
+          "client": "rust5",
+          "ms": 7.643,
+          "verified": true
+        },
+        {
+          "pair": 13,
+          "client": "rust5",
+          "ms": 7.613,
+          "verified": true
+        },
+        {
+          "pair": 13,
+          "client": "node4",
+          "ms": 57.757,
+          "verified": true
+        },
+        {
+          "pair": 14,
+          "client": "node4",
+          "ms": 60.44,
+          "verified": true
+        },
+        {
+          "pair": 14,
+          "client": "rust5",
+          "ms": 6.373,
+          "verified": true
+        },
+        {
+          "pair": 15,
+          "client": "rust5",
+          "ms": 6.064,
+          "verified": true
+        },
+        {
+          "pair": 15,
+          "client": "node4",
+          "ms": 59.308,
+          "verified": true
+        },
+        {
+          "pair": 16,
+          "client": "node4",
+          "ms": 61.088,
+          "verified": true
+        },
+        {
+          "pair": 16,
+          "client": "rust5",
+          "ms": 8.044,
+          "verified": true
+        },
+        {
+          "pair": 17,
+          "client": "rust5",
+          "ms": 8.167,
+          "verified": true
+        },
+        {
+          "pair": 17,
+          "client": "node4",
+          "ms": 58.21,
+          "verified": true
+        },
+        {
+          "pair": 18,
+          "client": "node4",
+          "ms": 58.506,
+          "verified": true
+        },
+        {
+          "pair": 18,
+          "client": "rust5",
+          "ms": 7.282,
+          "verified": true
+        },
+        {
+          "pair": 19,
+          "client": "rust5",
+          "ms": 7.196,
+          "verified": true
+        },
+        {
+          "pair": 19,
+          "client": "node4",
+          "ms": 54.884,
+          "verified": true
+        },
+        {
+          "pair": 20,
+          "client": "node4",
+          "ms": 51.678,
+          "verified": true
+        },
+        {
+          "pair": 20,
+          "client": "rust5",
+          "ms": 5.6,
+          "verified": true
+        },
+        {
+          "pair": 21,
+          "client": "rust5",
+          "ms": 4.832,
+          "verified": true
+        },
+        {
+          "pair": 21,
+          "client": "node4",
+          "ms": 52.849,
+          "verified": true
+        },
+        {
+          "pair": 22,
+          "client": "node4",
+          "ms": 52.053,
+          "verified": true
+        },
+        {
+          "pair": 22,
+          "client": "rust5",
+          "ms": 5.725,
+          "verified": true
+        },
+        {
+          "pair": 23,
+          "client": "rust5",
+          "ms": 5.591,
+          "verified": true
+        },
+        {
+          "pair": 23,
+          "client": "node4",
+          "ms": 50.861,
+          "verified": true
+        },
+        {
+          "pair": 24,
+          "client": "node4",
+          "ms": 50.66,
+          "verified": true
+        },
+        {
+          "pair": 24,
+          "client": "rust5",
+          "ms": 5.892,
+          "verified": true
+        },
+        {
+          "pair": 25,
+          "client": "rust5",
+          "ms": 4.928,
+          "verified": true
+        },
+        {
+          "pair": 25,
+          "client": "node4",
+          "ms": 50.82,
+          "verified": true
+        },
+        {
+          "pair": 26,
+          "client": "node4",
+          "ms": 53.446,
+          "verified": true
+        },
+        {
+          "pair": 26,
+          "client": "rust5",
+          "ms": 7.844,
+          "verified": true
+        },
+        {
+          "pair": 27,
+          "client": "rust5",
+          "ms": 5.539,
+          "verified": true
+        },
+        {
+          "pair": 27,
+          "client": "node4",
+          "ms": 52.674,
+          "verified": true
+        },
+        {
+          "pair": 28,
+          "client": "node4",
+          "ms": 52.576,
+          "verified": true
+        },
+        {
+          "pair": 28,
+          "client": "rust5",
+          "ms": 6.869,
+          "verified": true
+        },
+        {
+          "pair": 29,
+          "client": "rust5",
+          "ms": 5.216,
+          "verified": true
+        },
+        {
+          "pair": 29,
+          "client": "node4",
+          "ms": 51.914,
+          "verified": true
+        },
+        {
+          "pair": 30,
+          "client": "node4",
+          "ms": 53.438,
+          "verified": true
+        },
+        {
+          "pair": 30,
+          "client": "rust5",
+          "ms": 5.88,
+          "verified": true
+        },
+        {
+          "pair": 31,
+          "client": "rust5",
+          "ms": 4.91,
+          "verified": true
+        },
+        {
+          "pair": 31,
+          "client": "node4",
+          "ms": 52.775,
+          "verified": true
+        },
+        {
+          "pair": 32,
+          "client": "node4",
+          "ms": 56.933,
+          "verified": true
+        },
+        {
+          "pair": 32,
+          "client": "rust5",
+          "ms": 7.011,
+          "verified": true
+        },
+        {
+          "pair": 33,
+          "client": "rust5",
+          "ms": 5.864,
+          "verified": true
+        },
+        {
+          "pair": 33,
+          "client": "node4",
+          "ms": 54.717,
+          "verified": true
+        },
+        {
+          "pair": 34,
+          "client": "node4",
+          "ms": 54.999,
+          "verified": true
+        },
+        {
+          "pair": 34,
+          "client": "rust5",
+          "ms": 6.874,
+          "verified": true
+        },
+        {
+          "pair": 35,
+          "client": "rust5",
+          "ms": 6.069,
+          "verified": true
+        },
+        {
+          "pair": 35,
+          "client": "node4",
+          "ms": 54.464,
+          "verified": true
+        },
+        {
+          "pair": 36,
+          "client": "node4",
+          "ms": 54.444,
+          "verified": true
+        },
+        {
+          "pair": 36,
+          "client": "rust5",
+          "ms": 7.014,
+          "verified": true
+        },
+        {
+          "pair": 37,
+          "client": "rust5",
+          "ms": 5.293,
+          "verified": true
+        },
+        {
+          "pair": 37,
+          "client": "node4",
+          "ms": 50.726,
+          "verified": true
+        },
+        {
+          "pair": 38,
+          "client": "node4",
+          "ms": 50.068,
+          "verified": true
+        },
+        {
+          "pair": 38,
+          "client": "rust5",
+          "ms": 6.535,
+          "verified": true
+        },
+        {
+          "pair": 39,
+          "client": "rust5",
+          "ms": 4.916,
+          "verified": true
+        },
+        {
+          "pair": 39,
+          "client": "node4",
+          "ms": 49.067,
+          "verified": true
+        },
+        {
+          "pair": 40,
+          "client": "node4",
+          "ms": 50.107,
+          "verified": true
+        },
+        {
+          "pair": 40,
+          "client": "rust5",
+          "ms": 6.896,
+          "verified": true
+        },
+        {
+          "pair": 41,
+          "client": "rust5",
+          "ms": 6.778,
+          "verified": true
+        },
+        {
+          "pair": 41,
+          "client": "node4",
+          "ms": 52.446,
+          "verified": true
+        },
+        {
+          "pair": 42,
+          "client": "node4",
+          "ms": 54.558,
+          "verified": true
+        },
+        {
+          "pair": 42,
+          "client": "rust5",
+          "ms": 6.792,
+          "verified": true
+        },
+        {
+          "pair": 43,
+          "client": "rust5",
+          "ms": 5.652,
+          "verified": true
+        },
+        {
+          "pair": 43,
+          "client": "node4",
+          "ms": 50.448,
+          "verified": true
+        },
+        {
+          "pair": 44,
+          "client": "node4",
+          "ms": 53.742,
+          "verified": true
+        },
+        {
+          "pair": 44,
+          "client": "rust5",
+          "ms": 6.414,
+          "verified": true
+        },
+        {
+          "pair": 45,
+          "client": "rust5",
+          "ms": 5.586,
+          "verified": true
+        },
+        {
+          "pair": 45,
+          "client": "node4",
+          "ms": 49.247,
+          "verified": true
+        },
+        {
+          "pair": 46,
+          "client": "node4",
+          "ms": 51.987,
+          "verified": true
+        },
+        {
+          "pair": 46,
+          "client": "rust5",
+          "ms": 6.559,
+          "verified": true
+        },
+        {
+          "pair": 47,
+          "client": "rust5",
+          "ms": 8.013,
+          "verified": true
+        },
+        {
+          "pair": 47,
+          "client": "node4",
+          "ms": 60.574,
+          "verified": true
+        },
+        {
+          "pair": 48,
+          "client": "node4",
+          "ms": 58.722,
+          "verified": true
+        },
+        {
+          "pair": 48,
+          "client": "rust5",
+          "ms": 7.515,
+          "verified": true
+        },
+        {
+          "pair": 49,
+          "client": "rust5",
+          "ms": 7.502,
+          "verified": true
+        },
+        {
+          "pair": 49,
+          "client": "node4",
+          "ms": 55.775,
+          "verified": true
+        },
+        {
+          "pair": 50,
+          "client": "node4",
+          "ms": 55.681,
+          "verified": true
+        },
+        {
+          "pair": 50,
+          "client": "rust5",
+          "ms": 7.243,
+          "verified": true
+        },
+        {
+          "pair": 51,
+          "client": "rust5",
+          "ms": 5.529,
+          "verified": true
+        },
+        {
+          "pair": 51,
+          "client": "node4",
+          "ms": 57.963,
+          "verified": true
+        },
+        {
+          "pair": 52,
+          "client": "node4",
+          "ms": 59.406,
+          "verified": true
+        },
+        {
+          "pair": 52,
+          "client": "rust5",
+          "ms": 7.508,
+          "verified": true
+        },
+        {
+          "pair": 53,
+          "client": "rust5",
+          "ms": 6.994,
+          "verified": true
+        },
+        {
+          "pair": 53,
+          "client": "node4",
+          "ms": 59.674,
+          "verified": true
+        },
+        {
+          "pair": 54,
+          "client": "node4",
+          "ms": 62.137,
+          "verified": true
+        },
+        {
+          "pair": 54,
+          "client": "rust5",
+          "ms": 10.303,
+          "verified": true
+        },
+        {
+          "pair": 55,
+          "client": "rust5",
+          "ms": 10.045,
+          "verified": true
+        },
+        {
+          "pair": 55,
+          "client": "node4",
+          "ms": 67.818,
+          "verified": true
+        },
+        {
+          "pair": 56,
+          "client": "node4",
+          "ms": 58.481,
+          "verified": true
+        },
+        {
+          "pair": 56,
+          "client": "rust5",
+          "ms": 8.678,
+          "verified": true
+        },
+        {
+          "pair": 57,
+          "client": "rust5",
+          "ms": 7.493,
+          "verified": true
+        },
+        {
+          "pair": 57,
+          "client": "node4",
+          "ms": 59.372,
+          "verified": true
+        },
+        {
+          "pair": 58,
+          "client": "node4",
+          "ms": 59.673,
+          "verified": true
+        },
+        {
+          "pair": 58,
+          "client": "rust5",
+          "ms": 9.106,
+          "verified": true
+        },
+        {
+          "pair": 59,
+          "client": "rust5",
+          "ms": 10.054,
+          "verified": true
+        },
+        {
+          "pair": 59,
+          "client": "node4",
+          "ms": 54.259,
+          "verified": true
+        },
+        {
+          "pair": 60,
+          "client": "node4",
+          "ms": 53.79,
+          "verified": true
+        },
+        {
+          "pair": 60,
+          "client": "rust5",
+          "ms": 7.104,
+          "verified": true
+        },
+        {
+          "pair": 61,
+          "client": "rust5",
+          "ms": 6.061,
+          "verified": true
+        },
+        {
+          "pair": 61,
+          "client": "node4",
+          "ms": 56.644,
+          "verified": true
+        },
+        {
+          "pair": 62,
+          "client": "node4",
+          "ms": 53.257,
+          "verified": true
+        },
+        {
+          "pair": 62,
+          "client": "rust5",
+          "ms": 5.778,
+          "verified": true
+        },
+        {
+          "pair": 63,
+          "client": "rust5",
+          "ms": 6.037,
+          "verified": true
+        },
+        {
+          "pair": 63,
+          "client": "node4",
+          "ms": 55.027,
+          "verified": true
+        },
+        {
+          "pair": 64,
+          "client": "node4",
+          "ms": 54.327,
+          "verified": true
+        },
+        {
+          "pair": 64,
+          "client": "rust5",
+          "ms": 6.366,
+          "verified": true
+        },
+        {
+          "pair": 65,
+          "client": "rust5",
+          "ms": 6.002,
+          "verified": true
+        },
+        {
+          "pair": 65,
+          "client": "node4",
+          "ms": 53.411,
+          "verified": true
+        },
+        {
+          "pair": 66,
+          "client": "node4",
+          "ms": 51.412,
+          "verified": true
+        },
+        {
+          "pair": 66,
+          "client": "rust5",
+          "ms": 5.71,
+          "verified": true
+        },
+        {
+          "pair": 67,
+          "client": "rust5",
+          "ms": 5.768,
+          "verified": true
+        },
+        {
+          "pair": 67,
+          "client": "node4",
+          "ms": 50.737,
+          "verified": true
+        },
+        {
+          "pair": 68,
+          "client": "node4",
+          "ms": 51.294,
+          "verified": true
+        },
+        {
+          "pair": 68,
+          "client": "rust5",
+          "ms": 5.548,
+          "verified": true
+        },
+        {
+          "pair": 69,
+          "client": "rust5",
+          "ms": 5.01,
+          "verified": true
+        },
+        {
+          "pair": 69,
+          "client": "node4",
+          "ms": 50.753,
+          "verified": true
+        },
+        {
+          "pair": 70,
+          "client": "node4",
+          "ms": 51.12,
+          "verified": true
+        },
+        {
+          "pair": 70,
+          "client": "rust5",
+          "ms": 6.922,
+          "verified": true
+        },
+        {
+          "pair": 71,
+          "client": "rust5",
+          "ms": 6.286,
+          "verified": true
+        },
+        {
+          "pair": 71,
+          "client": "node4",
+          "ms": 49.843,
+          "verified": true
+        },
+        {
+          "pair": 72,
+          "client": "node4",
+          "ms": 49.761,
+          "verified": true
+        },
+        {
+          "pair": 72,
+          "client": "rust5",
+          "ms": 6.003,
+          "verified": true
+        },
+        {
+          "pair": 73,
+          "client": "rust5",
+          "ms": 5.994,
+          "verified": true
+        },
+        {
+          "pair": 73,
+          "client": "node4",
+          "ms": 53.586,
+          "verified": true
+        },
+        {
+          "pair": 74,
+          "client": "node4",
+          "ms": 52.548,
+          "verified": true
+        },
+        {
+          "pair": 74,
+          "client": "rust5",
+          "ms": 5.982,
+          "verified": true
+        },
+        {
+          "pair": 75,
+          "client": "rust5",
+          "ms": 5.506,
+          "verified": true
+        },
+        {
+          "pair": 75,
+          "client": "node4",
+          "ms": 51.598,
+          "verified": true
+        },
+        {
+          "pair": 76,
+          "client": "node4",
+          "ms": 52.465,
+          "verified": true
+        },
+        {
+          "pair": 76,
+          "client": "rust5",
+          "ms": 5.807,
+          "verified": true
+        },
+        {
+          "pair": 77,
+          "client": "rust5",
+          "ms": 5.075,
+          "verified": true
+        },
+        {
+          "pair": 77,
+          "client": "node4",
+          "ms": 53.75,
+          "verified": true
+        },
+        {
+          "pair": 78,
+          "client": "node4",
+          "ms": 51.482,
+          "verified": true
+        },
+        {
+          "pair": 78,
+          "client": "rust5",
+          "ms": 6.316,
+          "verified": true
+        },
+        {
+          "pair": 79,
+          "client": "rust5",
+          "ms": 7.046,
+          "verified": true
+        },
+        {
+          "pair": 79,
+          "client": "node4",
+          "ms": 54.512,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "server": "node5",
+      "summary": {
+        "node4": {
+          "n": 80,
+          "p50": 54.183,
+          "p95": 59.934
+        },
+        "rust5": {
+          "n": 80,
+          "p50": 6.457,
+          "p95": 8.371
+        }
+      },
+      "rows": [
+        {
+          "pair": 0,
+          "client": "node4",
+          "ms": 51.667,
+          "verified": true
+        },
+        {
+          "pair": 0,
+          "client": "rust5",
+          "ms": 6.91,
+          "verified": true
+        },
+        {
+          "pair": 1,
+          "client": "rust5",
+          "ms": 6.053,
+          "verified": true
+        },
+        {
+          "pair": 1,
+          "client": "node4",
+          "ms": 51.947,
+          "verified": true
+        },
+        {
+          "pair": 2,
+          "client": "node4",
+          "ms": 51.067,
+          "verified": true
+        },
+        {
+          "pair": 2,
+          "client": "rust5",
+          "ms": 8.17,
+          "verified": true
+        },
+        {
+          "pair": 3,
+          "client": "rust5",
+          "ms": 5.946,
+          "verified": true
+        },
+        {
+          "pair": 3,
+          "client": "node4",
+          "ms": 51.067,
+          "verified": true
+        },
+        {
+          "pair": 4,
+          "client": "node4",
+          "ms": 50.084,
+          "verified": true
+        },
+        {
+          "pair": 4,
+          "client": "rust5",
+          "ms": 6.525,
+          "verified": true
+        },
+        {
+          "pair": 5,
+          "client": "rust5",
+          "ms": 5.138,
+          "verified": true
+        },
+        {
+          "pair": 5,
+          "client": "node4",
+          "ms": 50.464,
+          "verified": true
+        },
+        {
+          "pair": 6,
+          "client": "node4",
+          "ms": 50.768,
+          "verified": true
+        },
+        {
+          "pair": 6,
+          "client": "rust5",
+          "ms": 6.305,
+          "verified": true
+        },
+        {
+          "pair": 7,
+          "client": "rust5",
+          "ms": 5.243,
+          "verified": true
+        },
+        {
+          "pair": 7,
+          "client": "node4",
+          "ms": 51.565,
+          "verified": true
+        },
+        {
+          "pair": 8,
+          "client": "node4",
+          "ms": 53.593,
+          "verified": true
+        },
+        {
+          "pair": 8,
+          "client": "rust5",
+          "ms": 7.364,
+          "verified": true
+        },
+        {
+          "pair": 9,
+          "client": "rust5",
+          "ms": 5.806,
+          "verified": true
+        },
+        {
+          "pair": 9,
+          "client": "node4",
+          "ms": 51.194,
+          "verified": true
+        },
+        {
+          "pair": 10,
+          "client": "node4",
+          "ms": 51.946,
+          "verified": true
+        },
+        {
+          "pair": 10,
+          "client": "rust5",
+          "ms": 6.715,
+          "verified": true
+        },
+        {
+          "pair": 11,
+          "client": "rust5",
+          "ms": 6.667,
+          "verified": true
+        },
+        {
+          "pair": 11,
+          "client": "node4",
+          "ms": 58.444,
+          "verified": true
+        },
+        {
+          "pair": 12,
+          "client": "node4",
+          "ms": 55.049,
+          "verified": true
+        },
+        {
+          "pair": 12,
+          "client": "rust5",
+          "ms": 34.256,
+          "verified": true
+        },
+        {
+          "pair": 13,
+          "client": "rust5",
+          "ms": 54.032,
+          "verified": true
+        },
+        {
+          "pair": 13,
+          "client": "node4",
+          "ms": 65.981,
+          "verified": true
+        },
+        {
+          "pair": 14,
+          "client": "node4",
+          "ms": 53.942,
+          "verified": true
+        },
+        {
+          "pair": 14,
+          "client": "rust5",
+          "ms": 6.967,
+          "verified": true
+        },
+        {
+          "pair": 15,
+          "client": "rust5",
+          "ms": 6.033,
+          "verified": true
+        },
+        {
+          "pair": 15,
+          "client": "node4",
+          "ms": 54.063,
+          "verified": true
+        },
+        {
+          "pair": 16,
+          "client": "node4",
+          "ms": 54.509,
+          "verified": true
+        },
+        {
+          "pair": 16,
+          "client": "rust5",
+          "ms": 6.587,
+          "verified": true
+        },
+        {
+          "pair": 17,
+          "client": "rust5",
+          "ms": 7.95,
+          "verified": true
+        },
+        {
+          "pair": 17,
+          "client": "node4",
+          "ms": 58.108,
+          "verified": true
+        },
+        {
+          "pair": 18,
+          "client": "node4",
+          "ms": 53.897,
+          "verified": true
+        },
+        {
+          "pair": 18,
+          "client": "rust5",
+          "ms": 8.336,
+          "verified": true
+        },
+        {
+          "pair": 19,
+          "client": "rust5",
+          "ms": 6.532,
+          "verified": true
+        },
+        {
+          "pair": 19,
+          "client": "node4",
+          "ms": 52.353,
+          "verified": true
+        },
+        {
+          "pair": 20,
+          "client": "node4",
+          "ms": 69.599,
+          "verified": true
+        },
+        {
+          "pair": 20,
+          "client": "rust5",
+          "ms": 6.096,
+          "verified": true
+        },
+        {
+          "pair": 21,
+          "client": "rust5",
+          "ms": 4.744,
+          "verified": true
+        },
+        {
+          "pair": 21,
+          "client": "node4",
+          "ms": 48.647,
+          "verified": true
+        },
+        {
+          "pair": 22,
+          "client": "node4",
+          "ms": 50.117,
+          "verified": true
+        },
+        {
+          "pair": 22,
+          "client": "rust5",
+          "ms": 5.918,
+          "verified": true
+        },
+        {
+          "pair": 23,
+          "client": "rust5",
+          "ms": 5.002,
+          "verified": true
+        },
+        {
+          "pair": 23,
+          "client": "node4",
+          "ms": 53.307,
+          "verified": true
+        },
+        {
+          "pair": 24,
+          "client": "node4",
+          "ms": 55.92,
+          "verified": true
+        },
+        {
+          "pair": 24,
+          "client": "rust5",
+          "ms": 6.499,
+          "verified": true
+        },
+        {
+          "pair": 25,
+          "client": "rust5",
+          "ms": 4.993,
+          "verified": true
+        },
+        {
+          "pair": 25,
+          "client": "node4",
+          "ms": 52.714,
+          "verified": true
+        },
+        {
+          "pair": 26,
+          "client": "node4",
+          "ms": 58.578,
+          "verified": true
+        },
+        {
+          "pair": 26,
+          "client": "rust5",
+          "ms": 7.074,
+          "verified": true
+        },
+        {
+          "pair": 27,
+          "client": "rust5",
+          "ms": 5.527,
+          "verified": true
+        },
+        {
+          "pair": 27,
+          "client": "node4",
+          "ms": 55.017,
+          "verified": true
+        },
+        {
+          "pair": 28,
+          "client": "node4",
+          "ms": 54.826,
+          "verified": true
+        },
+        {
+          "pair": 28,
+          "client": "rust5",
+          "ms": 7.078,
+          "verified": true
+        },
+        {
+          "pair": 29,
+          "client": "rust5",
+          "ms": 5.996,
+          "verified": true
+        },
+        {
+          "pair": 29,
+          "client": "node4",
+          "ms": 54.453,
+          "verified": true
+        },
+        {
+          "pair": 30,
+          "client": "node4",
+          "ms": 54.036,
+          "verified": true
+        },
+        {
+          "pair": 30,
+          "client": "rust5",
+          "ms": 7.643,
+          "verified": true
+        },
+        {
+          "pair": 31,
+          "client": "rust5",
+          "ms": 5.881,
+          "verified": true
+        },
+        {
+          "pair": 31,
+          "client": "node4",
+          "ms": 59.934,
+          "verified": true
+        },
+        {
+          "pair": 32,
+          "client": "node4",
+          "ms": 60.537,
+          "verified": true
+        },
+        {
+          "pair": 32,
+          "client": "rust5",
+          "ms": 8.111,
+          "verified": true
+        },
+        {
+          "pair": 33,
+          "client": "rust5",
+          "ms": 6.884,
+          "verified": true
+        },
+        {
+          "pair": 33,
+          "client": "node4",
+          "ms": 54.41,
+          "verified": true
+        },
+        {
+          "pair": 34,
+          "client": "node4",
+          "ms": 57.553,
+          "verified": true
+        },
+        {
+          "pair": 34,
+          "client": "rust5",
+          "ms": 8.468,
+          "verified": true
+        },
+        {
+          "pair": 35,
+          "client": "rust5",
+          "ms": 7.668,
+          "verified": true
+        },
+        {
+          "pair": 35,
+          "client": "node4",
+          "ms": 58.991,
+          "verified": true
+        },
+        {
+          "pair": 36,
+          "client": "node4",
+          "ms": 61.086,
+          "verified": true
+        },
+        {
+          "pair": 36,
+          "client": "rust5",
+          "ms": 8.606,
+          "verified": true
+        },
+        {
+          "pair": 37,
+          "client": "rust5",
+          "ms": 7.492,
+          "verified": true
+        },
+        {
+          "pair": 37,
+          "client": "node4",
+          "ms": 59.885,
+          "verified": true
+        },
+        {
+          "pair": 38,
+          "client": "node4",
+          "ms": 57.939,
+          "verified": true
+        },
+        {
+          "pair": 38,
+          "client": "rust5",
+          "ms": 8.371,
+          "verified": true
+        },
+        {
+          "pair": 39,
+          "client": "rust5",
+          "ms": 8.254,
+          "verified": true
+        },
+        {
+          "pair": 39,
+          "client": "node4",
+          "ms": 54.95,
+          "verified": true
+        },
+        {
+          "pair": 40,
+          "client": "node4",
+          "ms": 55.25,
+          "verified": true
+        },
+        {
+          "pair": 40,
+          "client": "rust5",
+          "ms": 6.289,
+          "verified": true
+        },
+        {
+          "pair": 41,
+          "client": "rust5",
+          "ms": 5.953,
+          "verified": true
+        },
+        {
+          "pair": 41,
+          "client": "node4",
+          "ms": 55.461,
+          "verified": true
+        },
+        {
+          "pair": 42,
+          "client": "node4",
+          "ms": 59.235,
+          "verified": true
+        },
+        {
+          "pair": 42,
+          "client": "rust5",
+          "ms": 7.018,
+          "verified": true
+        },
+        {
+          "pair": 43,
+          "client": "rust5",
+          "ms": 5.193,
+          "verified": true
+        },
+        {
+          "pair": 43,
+          "client": "node4",
+          "ms": 51.213,
+          "verified": true
+        },
+        {
+          "pair": 44,
+          "client": "node4",
+          "ms": 50.87,
+          "verified": true
+        },
+        {
+          "pair": 44,
+          "client": "rust5",
+          "ms": 6.613,
+          "verified": true
+        },
+        {
+          "pair": 45,
+          "client": "rust5",
+          "ms": 5.079,
+          "verified": true
+        },
+        {
+          "pair": 45,
+          "client": "node4",
+          "ms": 52.465,
+          "verified": true
+        },
+        {
+          "pair": 46,
+          "client": "node4",
+          "ms": 54.22,
+          "verified": true
+        },
+        {
+          "pair": 46,
+          "client": "rust5",
+          "ms": 6.073,
+          "verified": true
+        },
+        {
+          "pair": 47,
+          "client": "rust5",
+          "ms": 4.938,
+          "verified": true
+        },
+        {
+          "pair": 47,
+          "client": "node4",
+          "ms": 51.111,
+          "verified": true
+        },
+        {
+          "pair": 48,
+          "client": "node4",
+          "ms": 51.031,
+          "verified": true
+        },
+        {
+          "pair": 48,
+          "client": "rust5",
+          "ms": 5.807,
+          "verified": true
+        },
+        {
+          "pair": 49,
+          "client": "rust5",
+          "ms": 4.817,
+          "verified": true
+        },
+        {
+          "pair": 49,
+          "client": "node4",
+          "ms": 49.39,
+          "verified": true
+        },
+        {
+          "pair": 50,
+          "client": "node4",
+          "ms": 50.324,
+          "verified": true
+        },
+        {
+          "pair": 50,
+          "client": "rust5",
+          "ms": 6.738,
+          "verified": true
+        },
+        {
+          "pair": 51,
+          "client": "rust5",
+          "ms": 5.187,
+          "verified": true
+        },
+        {
+          "pair": 51,
+          "client": "node4",
+          "ms": 54.826,
+          "verified": true
+        },
+        {
+          "pair": 52,
+          "client": "node4",
+          "ms": 51.145,
+          "verified": true
+        },
+        {
+          "pair": 52,
+          "client": "rust5",
+          "ms": 6.673,
+          "verified": true
+        },
+        {
+          "pair": 53,
+          "client": "rust5",
+          "ms": 5.993,
+          "verified": true
+        },
+        {
+          "pair": 53,
+          "client": "node4",
+          "ms": 55.354,
+          "verified": true
+        },
+        {
+          "pair": 54,
+          "client": "node4",
+          "ms": 54.601,
+          "verified": true
+        },
+        {
+          "pair": 54,
+          "client": "rust5",
+          "ms": 5.865,
+          "verified": true
+        },
+        {
+          "pair": 55,
+          "client": "rust5",
+          "ms": 5.041,
+          "verified": true
+        },
+        {
+          "pair": 55,
+          "client": "node4",
+          "ms": 54.142,
+          "verified": true
+        },
+        {
+          "pair": 56,
+          "client": "node4",
+          "ms": 55.193,
+          "verified": true
+        },
+        {
+          "pair": 56,
+          "client": "rust5",
+          "ms": 6.822,
+          "verified": true
+        },
+        {
+          "pair": 57,
+          "client": "rust5",
+          "ms": 5.149,
+          "verified": true
+        },
+        {
+          "pair": 57,
+          "client": "node4",
+          "ms": 54.145,
+          "verified": true
+        },
+        {
+          "pair": 58,
+          "client": "node4",
+          "ms": 55.2,
+          "verified": true
+        },
+        {
+          "pair": 58,
+          "client": "rust5",
+          "ms": 6.309,
+          "verified": true
+        },
+        {
+          "pair": 59,
+          "client": "rust5",
+          "ms": 7.024,
+          "verified": true
+        },
+        {
+          "pair": 59,
+          "client": "node4",
+          "ms": 52.131,
+          "verified": true
+        },
+        {
+          "pair": 60,
+          "client": "node4",
+          "ms": 50.974,
+          "verified": true
+        },
+        {
+          "pair": 60,
+          "client": "rust5",
+          "ms": 5.814,
+          "verified": true
+        },
+        {
+          "pair": 61,
+          "client": "rust5",
+          "ms": 5.1,
+          "verified": true
+        },
+        {
+          "pair": 61,
+          "client": "node4",
+          "ms": 49.481,
+          "verified": true
+        },
+        {
+          "pair": 62,
+          "client": "node4",
+          "ms": 53.152,
+          "verified": true
+        },
+        {
+          "pair": 62,
+          "client": "rust5",
+          "ms": 6.887,
+          "verified": true
+        },
+        {
+          "pair": 63,
+          "client": "rust5",
+          "ms": 5.574,
+          "verified": true
+        },
+        {
+          "pair": 63,
+          "client": "node4",
+          "ms": 56.5,
+          "verified": true
+        },
+        {
+          "pair": 64,
+          "client": "node4",
+          "ms": 53.665,
+          "verified": true
+        },
+        {
+          "pair": 64,
+          "client": "rust5",
+          "ms": 6.604,
+          "verified": true
+        },
+        {
+          "pair": 65,
+          "client": "rust5",
+          "ms": 7.322,
+          "verified": true
+        },
+        {
+          "pair": 65,
+          "client": "node4",
+          "ms": 57.3,
+          "verified": true
+        },
+        {
+          "pair": 66,
+          "client": "node4",
+          "ms": 52.44,
+          "verified": true
+        },
+        {
+          "pair": 66,
+          "client": "rust5",
+          "ms": 6.528,
+          "verified": true
+        },
+        {
+          "pair": 67,
+          "client": "rust5",
+          "ms": 5.638,
+          "verified": true
+        },
+        {
+          "pair": 67,
+          "client": "node4",
+          "ms": 53.82,
+          "verified": true
+        },
+        {
+          "pair": 68,
+          "client": "node4",
+          "ms": 57.777,
+          "verified": true
+        },
+        {
+          "pair": 68,
+          "client": "rust5",
+          "ms": 7.686,
+          "verified": true
+        },
+        {
+          "pair": 69,
+          "client": "rust5",
+          "ms": 6.395,
+          "verified": true
+        },
+        {
+          "pair": 69,
+          "client": "node4",
+          "ms": 58.827,
+          "verified": true
+        },
+        {
+          "pair": 70,
+          "client": "node4",
+          "ms": 56.458,
+          "verified": true
+        },
+        {
+          "pair": 70,
+          "client": "rust5",
+          "ms": 7.922,
+          "verified": true
+        },
+        {
+          "pair": 71,
+          "client": "rust5",
+          "ms": 6.262,
+          "verified": true
+        },
+        {
+          "pair": 71,
+          "client": "node4",
+          "ms": 58.815,
+          "verified": true
+        },
+        {
+          "pair": 72,
+          "client": "node4",
+          "ms": 56.319,
+          "verified": true
+        },
+        {
+          "pair": 72,
+          "client": "rust5",
+          "ms": 6.688,
+          "verified": true
+        },
+        {
+          "pair": 73,
+          "client": "rust5",
+          "ms": 5.912,
+          "verified": true
+        },
+        {
+          "pair": 73,
+          "client": "node4",
+          "ms": 54.311,
+          "verified": true
+        },
+        {
+          "pair": 74,
+          "client": "node4",
+          "ms": 51.947,
+          "verified": true
+        },
+        {
+          "pair": 74,
+          "client": "rust5",
+          "ms": 6.415,
+          "verified": true
+        },
+        {
+          "pair": 75,
+          "client": "rust5",
+          "ms": 5.001,
+          "verified": true
+        },
+        {
+          "pair": 75,
+          "client": "node4",
+          "ms": 53.731,
+          "verified": true
+        },
+        {
+          "pair": 76,
+          "client": "node4",
+          "ms": 52.061,
+          "verified": true
+        },
+        {
+          "pair": 76,
+          "client": "rust5",
+          "ms": 7.133,
+          "verified": true
+        },
+        {
+          "pair": 77,
+          "client": "rust5",
+          "ms": 5.688,
+          "verified": true
+        },
+        {
+          "pair": 77,
+          "client": "node4",
+          "ms": 54.583,
+          "verified": true
+        },
+        {
+          "pair": 78,
+          "client": "node4",
+          "ms": 56.188,
+          "verified": true
+        },
+        {
+          "pair": 78,
+          "client": "rust5",
+          "ms": 6.642,
+          "verified": true
+        },
+        {
+          "pair": 79,
+          "client": "rust5",
+          "ms": 6.215,
+          "verified": true
+        },
+        {
+          "pair": 79,
+          "client": "node4",
+          "ms": 57.291,
+          "verified": true
+        }
+      ]
+    }
+  ]
+}

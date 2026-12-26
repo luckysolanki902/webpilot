@@ -435,6 +435,27 @@ export class JobStore {
       return ticket;
     });
   }
+  /** Transfer an unattempted claim exactly once. Copies of the old lease are invalid. */
+  adopt(c: Claim, leaseMs = 30_000): Claim | undefined {
+    duration(leaseMs);
+    const replacement = randomUUID();
+    return this.#transaction((now) => {
+      const changed = this.#sql(
+        `UPDATE jobs SET lease=?, until=min(deadline,?) WHERE ${lease} AND attempted=0`,
+      ).run(replacement, now + leaseMs, c.tenant, c.account, c.id, c.lease);
+      return changed.changes ? { ...c, lease: replacement } : undefined;
+    });
+  }
+  /** Check a live claim without extending it or writing a new WAL record. */
+  owns(c: Claim): boolean {
+    return this.#transaction(
+      (now) =>
+        !!this.#sql(
+          `SELECT 1 FROM jobs WHERE ${lease} AND until>? AND deadline>?`,
+        ).get(c.tenant, c.account, c.id, c.lease, now, now),
+      false,
+    );
+  }
   renew(c: Claim, leaseMs = 30_000): boolean {
     duration(leaseMs);
     return this.#transaction(

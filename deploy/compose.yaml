@@ -5,7 +5,7 @@ x-base: &base
   cap_drop: [ALL]
   security_opt:
     - no-new-privileges:true
-  tmpfs: ["/tmp:rw,nosuid,nodev,size=256m"]
+  tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=256m"]
   pids_limit: 128
   mem_limit: 256m
   cpus: 0.5
@@ -31,7 +31,10 @@ services:
     environment:
       HOME: /tmp
       HOSTS: ${HOSTS:?set HOSTS}
-      TENANT: ${TENANT:?set TENANT}
+      TENANT_FILE: /run/secrets/webpilot-tenant
+    secrets:
+      - source: tenant
+        target: webpilot-tenant
     security_opt:
       - no-new-privileges:true
       - seccomp=${SECCOMP:?set absolute profile path}
@@ -46,3 +49,6 @@ services:
       retries: 10
 volumes:
   sockets:
+secrets:
+  tenant:
+    file: ${TENANT_FILE:?set absolute path to a tenant secret file}
