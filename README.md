@@ -31,7 +31,7 @@ Save this as `draft.mjs` and run `node draft.mjs`. One call fills both fields on
 ```js
 import { Webpilot } from "webpilot-cli"
 
-const browser = await Webpilot.launch({ timeout: 15000 })
+const browser = await Webpilot.launch({ timeout: 15000, sandbox: true })
 try {
   await browser.open("https://www.selenium.dev/selenium/web/web-form.html", {
     snapshot: false
@@ -58,7 +58,7 @@ Suppose ten people send a task to your app at the same time. Keeping ten browser
 2. **Restore one account.** Load the encrypted checkpoint into a fresh context and check the signed-in identity. Different accounts can run in parallel. Writes for one account take turns.
 3. **Verify and release.** Save the result and updated state together. Close the context and reuse the browser process. A write with an unknown outcome blocks that account until you reconcile it.
 
-The built-in SQLite queue coordinates workers on one host. You choose capacity, enforce network access and handle reauthentication when a site expires a session. An encrypted checkpoint cannot extend a site's login lifetime.
+The built-in SQLite queue coordinates workers on one host. It encrypts job payloads, results and browser state. Routing metadata remains readable. You choose capacity, enforce network access and handle reauthentication when a site expires a session. An encrypted checkpoint cannot extend a site's login lifetime.
 
 [Run the ten-account example](https://github.com/luckysolanki902/webpilot/blob/main/examples/backend.mjs) · [Build a durable worker](https://github.com/luckysolanki902/webpilot/blob/main/docs/backend.md) · [Isolate tenants](https://github.com/luckysolanki902/webpilot/tree/main/deploy)
 
@@ -133,7 +133,7 @@ The Python 3.10+ client uses the standard library. Send workflows to a private W
 | Jobs per second | 8.61 | **19.80** |
 | Peak process-tree RSS | 695 MiB | **432 MiB** |
 
-The local test uses synthetic identities, an encrypted disk queue and a synchronous form. It includes restart checks. It excludes model calls, public network latency and interactive login. The Playwright compatibility path uses more memory.
+The local test uses synthetic identities, a SQLite queue with encrypted payloads and a synchronous form. It includes restart checks. It excludes model calls, public network latency and interactive login. The Playwright compatibility path uses more memory.
 
 **Four public demo sites.** All three clients verified 36 of 36 tasks each. Warm median user latency was 1,944 ms for 4.0, 1,647 ms for the 5.0 SDK and 1,541 ms for Rust. Rust p95 rose from the 4.0 baseline of 4,824 ms to 5,340 ms. Each client used 240 compact output tokens across 32 warm tasks.
 

@@ -104,6 +104,12 @@ jobs:
           docker run --init --rm webpilot:ci node dist/index.js doctor
           curl -fsSL --retry 3 https://raw.githubusercontent.com/microsoft/playwright/v1.66.1/utils/docker/seccomp_profile.json -o "$RUNNER_TEMP/seccomp.json"
           echo "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849  $RUNNER_TEMP/seccomp.json" | sha256sum -c -
+          docker run --init --rm --read-only --network none --cap-drop=ALL --cap-add=SYS_CHROOT \
+            --security-opt no-new-privileges:true --security-opt "seccomp=$RUNNER_TEMP/seccomp.json" \
+            --memory=480m --memory-swap=480m --pids-limit=256 --tmpfs /tmp:rw,nosuid,nodev,noexec,size=192m \
+            --mount "type=bind,src=$PWD/native/target/release/webpilot-engine,dst=/app/native-bin/webpilot-engine,readonly" \
+            --mount "type=bind,src=$PWD/bench,dst=/app/bench,readonly" \
+            -e HOME=/tmp -e STORAGE=full -e WIDTH=2 -e WAVES=12 webpilot:ci node bench/cookies5.mjs --bounded
           WP_NATIVE_ENGINE="$PWD/native/target/release/webpilot-engine" IMAGE=webpilot:ci SECCOMP="$RUNNER_TEMP/seccomp.json" bash deploy/check.sh
 
   native:

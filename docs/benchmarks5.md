@@ -27,6 +27,12 @@ The separate Playwright compatibility workload includes a second navigation and 
 
 [Full raw data](../bench/storage5-isolated.json) · [Cookies](../bench/cookies5-isolated.json) · [Playwright profiles](../bench/profile5-isolated.json) · [Contended full profiles](../bench/storage5-local.json) · [Contended cookies](../bench/cookies5-final.json) · [Contended Playwright profiles](../bench/profile5-compact.json)
 
+### Linux memory budget
+
+On the [first x64 release run](https://github.com/luckysolanki902/webpilot/actions/runs/51896517646/job/160449839989), the full-profile worker reached 620 MiB of summed RSS with two slots and 511 MiB with one. The two-slot run handled 33.15 jobs/s with a 181 ms user median. Fresh Rust CLI reads on the 5.0 session took 2.53 ms at the median. These are runner-specific observations.
+
+The [container job](../.github/workflows/ci.yml) also runs the full fixture with a 480 MiB cgroup limit, swap disabled, two slots, Chromium sandboxing enabled and no external network. It checks 130 jobs including enrollment, verifies the configured limit and reports the kernel's peak charge and OOM kills. That charge includes the test server, SQLite, Node, the Rust engine and Chromium. Summed process RSS counts shared pages in each process and can be higher. Keep the two measures separate when sizing a deployment.
+
 ### Public sites and commands
 
 All 108 jobs on four public demo sites passed. Each of the three clients had one cold burst and eight warm bursts of four jobs. The measured public run overlapped service build and scan activity. Rust cut median latency but had worse p95 and throughput than 4.0. The same compact receipt contains the same information across clients.

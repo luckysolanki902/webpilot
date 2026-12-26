@@ -13,6 +13,7 @@ import { promisify } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import { tree, metrics, writeComparison } from "./sdk4.mjs";
 
+const bounded = process.argv[2] === "--bounded";
 const full = process.env.STORAGE === "full";
 const waves = Number(process.env.WAVES ?? 8),
   width = Number(process.env.WIDTH ?? 3);
@@ -106,7 +107,7 @@ async function fixture(native) {
     const store = new JobStore(config);
     const options = {
       capacity: width,
-      sandbox: false,
+      sandbox: bounded,
       ...(native && full ? { compactForms: true } : {}),
     };
     const pool = native
@@ -229,7 +230,7 @@ async function fixture(native) {
   try {
     await run(0, 1);
     await run(1, waves + 1);
-    console.log(JSON.stringify(rows));
+    return rows;
   } finally {
     site.close();
     rmSync(home, { recursive: true, force: true });
@@ -286,7 +287,36 @@ if (process.argv[2] === "--check") {
   assert.deepEqual(j.summary, summarize(j));
   console.log("Cookie benchmark validated.");
 } else if (process.argv[2] === "--fixture") {
-  await fixture(process.argv[3] === "native");
+  console.log(JSON.stringify(await fixture(process.argv[3] === "native")));
+} else if (bounded) {
+  // This is an additional Linux deployment check, independent of sampled RSS.
+  // The kernel charges the whole container, including the fixture and SQLite.
+  const read = (file) => readFileSync("/sys/fs/cgroup/" + file, "utf8").trim();
+  const cap = 480 * 1024 * 1024;
+  assert.equal(Number(read("memory.max")), cap);
+  assert.equal(Number(read("memory.swap.max")), 0);
+  assert(full && width === 2 && waves === 12);
+  const rows = await fixture(true);
+  assert.equal(rows.length, 130);
+  const warm = rows.filter((r) => r.wave >= 2);
+  const times = Array.from({ length: waves - 1 }, (_, i) =>
+    warm.filter((r) => r.wave === i + 2).map((r) => r.elapsed),
+  );
+  const peak = Number(read("memory.peak"));
+  assert(peak > 0 && peak < 500 * 1024 * 1024);
+  assert.match(read("memory.events"), /^oom_kill 0$/m);
+  console.log(
+    JSON.stringify({
+      jobs: rows.length,
+      peakCgroupMiB: round(peak / 1024 / 1024),
+      first: metrics(times.map((t) => Math.min(...t))),
+      elapsed: metrics(warm.map((r) => r.elapsed)),
+      queue: metrics(warm.map((r) => r.queue)),
+      jobsPerSec: round(
+        (warm.length * 1000) / times.reduce((n, t) => n + Math.max(...t), 0),
+      ),
+    }),
+  );
 } else {
   assert(Number.isInteger(waves) && waves >= 3 && waves <= 100);
   assert(Number.isInteger(width) && width >= 1 && width <= 10);
