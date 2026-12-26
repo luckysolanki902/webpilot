@@ -2,9 +2,44 @@
 
 Run a browser workflow in one call and get a result for each step. Webpilot opens a fresh Chromium context for each job and closes it afterward. The Python client uses only the standard library.
 
-**Requires Python 3.10+ and a local [Webpilot service](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md).** The service runs on Node.js 22.13+ and provides the browser. The wheel contains the HTTP client only.
+**Requires Python 3.10+.** Existing clients use the [Webpilot HTTP service](https://github.com/luckysolanki902/webpilot/blob/main/docs/apps.md) on Node.js 22.13+ and the same `Webpilot` API. Version 5 adds a separate Unix client for a local Rust engine. The portable package includes both Python clients. Only the optional platform wheel bundles the engine. Both paths require Chromium.
 
-## Durable jobs in the 4.0 preview
+## Try a verified draft with the 5.0 Rust engine
+
+From the repository root, build the release binaries and install the local Python package in a virtual environment. Set `WP_CHROMIUM` to the absolute path of your trusted Chromium executable. The examples below use the checkout. A platform wheel can locate its bundled engine without `WP_NATIVE_ENGINE`.
+
+```sh
+npm run native:build
+python -m pip install ./python
+export WP_NATIVE_ENGINE="$PWD/native/target/release/webpilot-engine"
+```
+
+```python
+import os
+from webpilot.native import NativePool
+
+with NativePool(
+    chromium=os.environ["WP_CHROMIUM"],
+    engine=os.getenv("WP_NATIVE_ENGINE"),
+) as pool:
+    result = pool.run(
+        account="demo",
+        url="https://www.selenium.dev/selenium/web/web-form.html",
+        selector="h1",
+        expected="Web form",
+        fields={"my-text": "Test draft"},
+    )
+    print(result["checked"], result["processingMs"])
+```
+
+A pool keeps the engine and Chromium process alive. Each synchronous call uses a new isolated context. Calls on the same instance run in sequence. The account key is an opaque scheduling identifier. This client never accepts or returns cookie state. For connected accounts, use the durable backend below.
+
+- Omit `fields` to read a unique CSS target. For a draft, `expected` must match the target text and every field name must be unique. Use a canonical HTTP(S) destination without redirects. Drafts do not submit forms, though sites may auto-save on input.
+- Results contain `text`, `checked`, `truncated`, `queueMs`, `processingMs` and phase timings. The output budget defaults to 4,096 UTF-8 bytes. Set `timeout_ms` to a value from 1 to 60,000. The default is 15,000. The worker may require additional cleanup time.
+- The client rejects stale or malformed receipts and never automatically replays an action. Reconcile an uncertain write before trying again. Keep the sandbox enabled and enforce egress policy outside the browser. Use the fixture-only sandbox switch exclusively for controlled, network-isolated test pages.
+- For a local platform wheel, run `bash scripts/native-wheel.sh` after the native build. This stages a separate archive under `python/dist/native`, verifies the packaged executable and tests a clean installation. Use `WP_NATIVE_INTEGRATION=1` with `WP_CHROMIUM` to include the loopback browser test. A host-tagged Linux wheel still needs a compatible manylinux build and validation before public distribution.
+
+## Durable jobs introduced in 4.0
 
 Install this checkout with `python -m pip install ./python` from the repository root. Start the [separate trusted jobs API and worker](../docs/backend.md) with a fixed account token on port 8788. The example payload must match the plan function your server validates.
 

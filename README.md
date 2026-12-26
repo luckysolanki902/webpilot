@@ -12,11 +12,11 @@
 
 </div>
 
-Webpilot is a **Playwright-powered browser SDK, CLI and MCP server for AI agents**. Run one verified action or queue independent browser jobs for many accounts. Prepare a plan before opening Chromium, check the signed-in identity and keep a receipt for each job. **No model API key required.**
+Webpilot gives apps and AI agents a browser through **Node.js, Python, the CLI and MCP**. Queue independent tasks, restore each account in its own context, verify the active identity and return a receipt. No model API key is required.
 
-**Webpilot 4.0 preview** · The new backend supports encrypted checkpoints, account-level leases, durable jobs, Browserbase and custom providers, Python job submission, and separate queue and processing times. The backend is opt-in and runs on your own infrastructure. The registry commands below target stable 3.1 until a 4.0 release.
+**Webpilot 5.0 preview** · A Rust worker drives Chromium directly for reads and checked drafts. A second Rust binary speeds up commands on an open CLI session. The Playwright SDK still handles general browsing, providers and full profiles. Existing clients keep their entry points. Native binaries require a separate build. The registry commands below target stable 3.1.
 
-[Run ten local accounts](docs/backend.md) · [See queue time, memory and first results](docs/benchmarks4.md) · [Inspect the backend example](examples/backend.mjs)
+[Try the Rust worker](docs/native5.md) · [Run ten local accounts](docs/backend.md) · [Compare 5.0 with 4.0](docs/benchmarks5.md) · [Review the eight audits](docs/audits.md)
 
 ```sh
 # From this checkout with Node 22.13+ or 24
@@ -176,6 +176,14 @@ wpilot --pipe --timeout 20000 run --file docs-check.json < /dev/null
 For scripts that make decisions between steps, use [JSON Lines or a persistent CLI session](https://github.com/luckysolanki902/webpilot/blob/main/docs/guide.md#choose-the-interface). Named sessions keep tabs and cookies in memory across shell commands on Unix.
 
 ## Benchmarks
+
+### Webpilot 5.0 preview
+
+For ten simultaneous accounts with cookies, local storage and IndexedDB, Webpilot 5 restored profiles on demand and delivered the **first result in 149 ms** at the median, down from 252 ms in 4.0. Median per-user latency dropped from 656 to 389 ms. Peak sampled memory rose from 690 to 722 MiB. These are local fixture results for the Playwright SDK.
+
+On four public demo sites, the Rust worker verified all 36 tasks it received. Warm median user latency fell from 1,359 to 1,234 ms compared with 4.0. The slowest request took 4,419 ms. In a separate local test of ten cookie-only accounts, the Rust worker delivered the first result in 84 ms at the median, with two active browser contexts and 421 MiB peak memory.
+
+The Rust CLI took **6.46 ms** to launch and read an open session on macOS arm64, compared with 54.18 ms for the 4.0 CLI on the same server. The [benchmark report](docs/benchmarks5.md) separates public sites, synthetic cookie-only accounts and full profiles. It includes slower runs, setup costs and reproduction commands.
 
 ### Webpilot 4.0 preview
 

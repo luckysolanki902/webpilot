@@ -1,6 +1,6 @@
 {
   "name": "webpilot-cli",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "Browser automation for Node.js apps and AI agents. Run verified Chromium workflows from TypeScript, the CLI, MCP or a private service.",
   "main": "./dist/sdk.js",
   "bin": {
@@ -32,7 +32,16 @@
     "test:load31": "npm run build && node scripts/load31.mjs",
     "bench:sdk": "npm run build && node bench/sdk.mjs",
     "test:load": "npm run build && node scripts/load.mjs",
-    "test:service-live": "npm run build && node scripts/service-live.mjs"
+    "test:service-live": "npm run build && node scripts/service-live.mjs",
+    "native:build": "node scripts/build-native.mjs",
+    "native:test": "cargo test --manifest-path native/Cargo.toml --locked",
+    "native:pack": "node scripts/pack-native.mjs",
+    "native:smoke": "node scripts/smoke-native.mjs",
+    "native:e2e": "node --test tests/native/*.mjs",
+    "bench:sdk5": "npm run build && node bench/sdk5.mjs",
+    "bench:profiles5": "npm run build && node bench/profile5.mjs",
+    "bench:cli5": "node bench/cli5.mjs",
+    "test:load5": "node scripts/load5.mjs"
   },
   "keywords": [
     "browser-automation",
@@ -103,7 +112,11 @@
       "types": "./dist/backend/index.d.ts",
       "import": "./dist/backend/index.js"
     },
-    "./cli": "./dist/index.js"
+    "./cli": "./dist/index.js",
+    "./native": {
+      "types": "./dist/native.d.ts",
+      "import": "./dist/native.js"
+    }
   },
   "peerDependencies": {
     "react": ">=18"

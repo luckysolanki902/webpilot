@@ -107,17 +107,24 @@ export async function legacyPool() {
   };
 }
 
-async function sample(mode, waves, restores) {
-  const pending = promisify(execFile)(
-    process.execPath,
-    ["scripts/load4.mjs", "--" + mode],
-    {
-      cwd: root,
-      env: { ...process.env, WAVES: String(waves), RESTORES: String(restores) },
-      timeout: 180000,
-      maxBuffer: 1024 * 1024,
+export async function sample(
+  mode,
+  waves,
+  restores,
+  script = "scripts/load4.mjs",
+  env = {},
+) {
+  const pending = promisify(execFile)(process.execPath, [script, "--" + mode], {
+    cwd: root,
+    env: {
+      ...process.env,
+      ...env,
+      WAVES: String(waves),
+      RESTORES: String(restores),
     },
-  );
+    timeout: 180000,
+    maxBuffer: 1024 * 1024,
+  });
   const samples = [];
   let measuring = true;
   const monitor = (async () => {
@@ -141,9 +148,9 @@ async function sample(mode, waves, restores) {
 }
 
 const order = ["legacy", "candidate", "candidate", "legacy"];
-function summary(runs) {
+export function summary(runs, withPreparation = false) {
   const out = [];
-  for (const mode of ["legacy", "candidate"]) {
+  for (const mode of new Set(runs.map((run) => run.mode))) {
     const trials = runs.filter((r) => r.mode === mode);
     for (const phase of ["cold", "warm", "combined"]) {
       const include = (wave) =>
@@ -179,6 +186,19 @@ function summary(runs) {
         item[key] = metrics(rows.map((r) => r[key]));
       for (const key of ["firstMs", "lastMs"])
         item[key] = metrics(batches.map((b) => b[key]));
+      if (withPreparation) {
+        item.primed = rows.filter((r) => r.primed === true).length;
+        item.inclusiveMs = metrics(rows.map((r) => r.inclusiveMs));
+        for (const key of ["primeMs", "firstInclusiveMs", "lastInclusiveMs"])
+          item[key] = metrics(batches.map((b) => b[key]));
+        item.inclusiveJobsPerSec = Number(
+          (
+            (rows.length * 1000) /
+            batches.reduce((n, b) => n + b.lastInclusiveMs, 0)
+          ).toFixed(3),
+        );
+        item.peakMiB = Math.max(...trials.map((t) => t.peakMiB));
+      }
       out.push(item);
     }
   }
@@ -187,6 +207,13 @@ function summary(runs) {
 function check({ meta, runs, stats }) {
   assert.equal(meta.baseline, "3.1.0");
   assert.match(meta.candidate, /^4\.0\./);
+  checkRuns({ meta, runs, stats }, order);
+}
+export function checkRuns(
+  { meta, runs, stats },
+  order,
+  withPreparation = false,
+) {
   assert.deepEqual(
     runs.map((r) => r.mode),
     order,
@@ -205,7 +232,31 @@ function check({ meta, runs, stats }) {
       assert.equal(new Set(wave.map((r) => r.index)).size, 10);
       assert.equal(b.firstMs, Math.min(...wave.map((r) => r.elapsedMs)));
       assert.equal(b.lastMs, Math.max(...wave.map((r) => r.elapsedMs)));
+      const primed = t.mode === "primed" && i > 0;
+      if (withPreparation) {
+        assert.ok(
+          primed
+            ? Number.isFinite(b.primeMs) && b.primeMs > 0
+            : b.primeMs === 0,
+        );
+        assert.ok(Math.abs(b.firstInclusiveMs - b.primeMs - b.firstMs) < 0.003);
+        assert.ok(Math.abs(b.lastInclusiveMs - b.primeMs - b.lastMs) < 0.003);
+      }
       for (const r of wave) {
+        if (withPreparation) {
+          assert.equal(r.primed === true, primed);
+          assert.ok(Math.abs(r.inclusiveMs - b.primeMs - r.elapsedMs) < 0.003);
+          for (const key of [
+            "dispatchMs",
+            "restoreMs",
+            "verifyMs",
+            "workMs",
+            "saveMs",
+            "closeMs",
+          ]) {
+            assert.ok(Number.isFinite(r[key]) && r[key] >= 0);
+          }
+        }
         assert.ok(Math.abs(r.totalMs - r.queueMs - r.processingMs) < 0.003);
         assert.ok(
           r.processingMs > 0 && r.queueMs >= 0 && r.elapsedMs >= r.totalMs,
@@ -214,7 +265,7 @@ function check({ meta, runs, stats }) {
       }
     }
   }
-  assert.deepEqual(stats, summary(runs));
+  assert.deepEqual(stats, summary(runs, withPreparation));
 }
 
 async function compare() {

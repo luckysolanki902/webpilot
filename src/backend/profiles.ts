@@ -16,6 +16,7 @@ async function prepareProbe(
   ctx: BrowserContext,
   origin: string,
   timeout: number,
+  seed?: Seed,
 ) {
   const page = await ctx.newPage();
   const url = origin + "/.well-known/webpilot-local-check";
@@ -37,10 +38,93 @@ async function prepareProbe(
   await page.goto(url, { waitUntil: "domcontentloaded", timeout });
   if (!served || page.url() !== url) throw unconfirmed();
   await Promise.all([
+    seed && bounded(page.evaluate(populate, seed), timeout),
     blockProbe(page, url),
     page.unrouteAll({ behavior: "wait" }),
   ]);
   probes.set(ctx, page);
+}
+
+type Seed = {
+  localStorage: { name: string; value: string }[];
+  indexedDB?: {
+    name: string;
+    version: number;
+    stores: {
+      name: string;
+      autoIncrement: boolean;
+      keyPath?: string;
+      keyPathArray?: string[];
+      records: { key?: IDBValidKey; value: unknown }[];
+      indexes: {
+        name: string;
+        keyPath?: string;
+        keyPathArray?: string[];
+        unique: boolean;
+        multiEntry: boolean;
+      }[];
+    }[];
+  }[];
+};
+
+// Only restore ordinary Playwright records directly. Its full serializer
+// handles encoded keys/values (e.g. typed arrays), and multi-origin snapshots.
+function directSeed(state: ProfileState | undefined, indexedDB: boolean) {
+  if (!indexedDB || state?.origins.length !== 1) return;
+  const seed = state.origins[0] as Seed;
+  if (
+    seed.indexedDB?.some((db) =>
+      db.stores.some((store) =>
+        store.records.some(
+          (record) =>
+            !("value" in record) ||
+            "valueEncoded" in record ||
+            "keyEncoded" in record,
+        ),
+      ),
+    )
+  )
+    return;
+  return seed;
+}
+
+// Executed only on an inert, intercepted document in a brand-new context.
+// Write schema and records in the same upgrade transaction. Open success
+// signals that the transaction committed. Readback still uses Playwright.
+async function populate(seed: Seed) {
+  for (const entry of seed.localStorage)
+    localStorage.setItem(entry.name, entry.value);
+  await Promise.all(
+    (seed.indexedDB ?? []).map(
+      (db) =>
+        new Promise<void>((resolve, reject) => {
+          const request = indexedDB.open(db.name, db.version);
+          request.onupgradeneeded = () => {
+            for (const store of db.stores) {
+              const target = request.result.createObjectStore(store.name, {
+                keyPath: store.keyPathArray ?? store.keyPath,
+                autoIncrement: store.autoIncrement,
+              });
+              for (const index of store.indexes)
+                target.createIndex(
+                  index.name,
+                  index.keyPathArray ?? index.keyPath!,
+                  {
+                    unique: index.unique,
+                    multiEntry: index.multiEntry,
+                  },
+                );
+              for (const row of store.records) target.add(row.value, row.key);
+            }
+          };
+          request.onsuccess = () => {
+            request.result.close();
+            resolve();
+          };
+          request.onerror = () => reject(Error("Storage restore failed"));
+        }),
+    ),
+  );
 }
 
 /** A credential. Keep this inside trusted encrypted backend storage. */
@@ -56,6 +140,8 @@ export type ProfileProvider = {
 export type ProfileOptions = {
   capacity?: number;
   restoreConcurrency?: number;
+  /** Limit simultaneous use of prepared renderers. Defaults to restoreConcurrency. */
+  preparedConcurrency?: number;
   sandbox?: boolean;
   timeout?: number;
   /** Maximum time to wait for teardown including remote checkpoint confirmation. */
@@ -73,6 +159,8 @@ export type ProfileRequest = {
   /** Storage scope. The worker must enforce its own network egress policy. */
   origins: readonly string[];
   state?: ProfileState;
+  /** Opaque tenant/account key for single-use local preflight only. */
+  binding?: string;
   /** Trusted server-side reference, for provider-owned state only. */
   profileRef?: string;
   indexedDB?: boolean;
@@ -82,7 +170,27 @@ export type ProfileRequest = {
   /** Check a stable signed-in account ID before performing any sensitive work. */
   verify: Operation<boolean>;
 };
+export type ProfilePrime = Pick<
+  ProfileRequest,
+  "origins" | "indexedDB" | "signal"
+> & {
+  binding: string;
+  state: ProfileState;
+  /** Idle lifetime in milliseconds (1–60000, default 15000). */
+  ttlMs?: number;
+};
+type Prepared = {
+  binding: string;
+  origins: readonly string[];
+  indexedDB: boolean;
+  state: ProfileState;
+  lease: ProfileLease;
+  deadline: number;
+  stop: () => void;
+};
 export type ProfileTimings = {
+  /** A fresh context was prepared during an explicit idle window. */
+  primed?: boolean;
   queueMs: number;
   restoreMs: number;
   verifyMs: number;
@@ -92,6 +200,19 @@ export type ProfileTimings = {
   totalMs: number;
   rebuilds: number;
 };
+
+function emptyTimings(): ProfileTimings {
+  return {
+    queueMs: 0,
+    restoreMs: 0,
+    verifyMs: 0,
+    workMs: 0,
+    saveMs: 0,
+    closeMs: 0,
+    totalMs: 0,
+    rebuilds: 0,
+  };
+}
 
 const invalid = () =>
   new WebpilotError("INVALID", "Invalid profile configuration");
@@ -211,6 +332,20 @@ function matches(expected: ProfileState, actual: ProfileState) {
   });
 }
 
+async function restored(
+  context: BrowserContext,
+  state: ProfileState,
+  indexedDB: boolean,
+) {
+  if (!state.origins.length && !state.cookies.length) return true;
+  return matches(
+    state,
+    state.origins.length
+      ? await context.storageState({ indexedDB })
+      : { cookies: await context.cookies(), origins: [] },
+  );
+}
+
 /** Bounded FIFO restore gate. ProfilePool bounds both waiters and running jobs. */
 class RestoreGate {
   private waiters = new Set<() => void>();
@@ -247,10 +382,12 @@ class RestoreGate {
 export class ProfilePool {
   private readonly options: ProfileOptions;
   private readonly gate: RestoreGate;
+  private readonly activation: RestoreGate;
   private readonly jobs = new Map<AbortController, Promise<unknown>>();
   private held = 0;
   private starting = 0;
   private readonly refs = new Set<string>();
+  private readonly idle = new Map<string, Prepared>();
   // A timed-out provider can still autosave after a lease expires. Never
   // reuse this reference in the pool until the operator reconciles it.
   private readonly quarantined = new Set<string>();
@@ -260,6 +397,7 @@ export class ProfilePool {
   constructor(options: ProfileOptions = {}) {
     this.limit = options.capacity ?? 4;
     const restores = options.restoreConcurrency ?? Math.min(this.limit, 2);
+    const checkouts = options.preparedConcurrency ?? restores;
     const timeout = options.timeout ?? 10000;
     const cleanup = options.cleanupTimeoutMs ?? 15000;
     if (
@@ -269,6 +407,9 @@ export class ProfilePool {
       !Number.isInteger(restores) ||
       restores < 1 ||
       restores > this.limit ||
+      !Number.isInteger(checkouts) ||
+      checkouts < 1 ||
+      checkouts > this.limit ||
       !Number.isInteger(cleanup) ||
       cleanup < 1 ||
       cleanup > 120000 ||
@@ -288,6 +429,7 @@ export class ProfilePool {
       cleanupTimeoutMs: cleanup,
     };
     this.gate = new RestoreGate(restores);
+    this.activation = new RestoreGate(checkouts);
   }
   get active() {
     return this.jobs.size;
@@ -302,6 +444,117 @@ export class ProfilePool {
   }
   get capacity() {
     return this.limit;
+  }
+
+  get prepared() {
+    return this.idle.size;
+  }
+
+  /** Preflight one fresh local checkpoint during idle time. No application
+   * request runs here. The next matching job still verifies live identity. */
+  async prime({
+    binding,
+    origins,
+    state,
+    indexedDB = false,
+    ttlMs = 15000,
+    signal,
+  }: ProfilePrime) {
+    if (this.closing) throw new WebpilotError("CLOSED", "Profile pool closed");
+    if (
+      this.options.provider ||
+      !opaque(binding) ||
+      typeof indexedDB !== "boolean" ||
+      !Number.isSafeInteger(ttlMs) ||
+      ttlMs < 1 ||
+      ttlMs > 60000
+    )
+      throw invalid();
+    if (
+      this.active + this.prepared >= this.capacity ||
+      this.refs.has(binding) ||
+      this.idle.has(binding)
+    )
+      throw new WebpilotError("BUSY", "Profile slot unavailable");
+    const checkpoint = snapshot(state, scope(origins), indexedDB);
+    const controller = new AbortController();
+    const live = signal
+      ? AbortSignal.any([signal, controller.signal])
+      : controller.signal;
+    check(live);
+    this.refs.add(binding);
+    const request = {
+      origins: [...origins],
+      binding,
+      state: checkpoint,
+      indexedDB,
+    };
+    const start = performance.now();
+    const job = this.mount(request, live, emptyTimings()).then(
+      async (lease) => {
+        if (live.aborted || this.closing) {
+          await this.dispose(lease);
+          throw cancelled();
+        }
+        const expire = () => {
+          // Delete synchronously before release, so an expired entry can never
+          // be checked out. Count its cleanup against the pool's capacity.
+          this.idle.delete(binding);
+          stop();
+          const pending = this.dispose(lease)
+            .catch(() => {})
+            .finally(() => this.jobs.delete(controller));
+          this.jobs.set(controller, pending);
+        };
+        const timer = setTimeout(expire, ttlMs);
+        timer.unref();
+        live.addEventListener("abort", expire, { once: true });
+        const stop = () => {
+          clearTimeout(timer);
+          live.removeEventListener("abort", expire);
+        };
+        this.idle.set(binding, {
+          ...request,
+          lease,
+          deadline: performance.now() + ttlMs,
+          stop,
+        });
+        return performance.now() - start;
+      },
+    );
+    this.jobs.set(controller, job);
+    try {
+      return await job;
+    } finally {
+      this.refs.delete(binding);
+      if (this.jobs.get(controller) === job) this.jobs.delete(controller);
+    }
+  }
+
+  private async dispose(lease: ProfileLease) {
+    const local = this.browser;
+    try {
+      await bounded(lease.context.close(), this.options.cleanupTimeoutMs!);
+    } catch {
+      if (this.browser === local) this.browser = undefined;
+      void local?.then((b) => b.close()).catch(() => {});
+      throw new WebpilotError("UNCONFIRMED", "Profile cleanup failed");
+    } finally {
+      this.held--;
+    }
+  }
+
+  private take(binding?: string) {
+    const item =
+      (binding ? this.idle.get(binding) : undefined) ??
+      (this.active + this.prepared >= this.capacity
+        ? this.idle.values().next().value
+        : undefined);
+    if (item) {
+      this.idle.delete(item.binding);
+      item.stop();
+    }
+    return item;
   }
 
   private launch() {
@@ -336,15 +589,25 @@ export class ProfilePool {
   }
 
   private async mount(
-    opts: ProfileRequest,
+    opts: Omit<ProfileRequest, "verify">,
     signal: AbortSignal,
     timings: ProfileTimings,
+    prepared?: Prepared,
   ): Promise<ProfileLease> {
     const { state, profileRef, indexedDB = false } = opts;
     const queued = performance.now();
-    await this.gate.take(signal);
+    let gated = false;
+    let activated = false;
     let start: number | undefined;
     try {
+      if (prepared) {
+        // Avoid a simultaneous navigation storm when several profiles are ready.
+        // Charge this wait to queue time, before the worker consumes a start.
+        await this.activation.take(signal);
+        activated = true;
+      }
+      await this.gate.take(signal);
+      gated = true;
       check(signal);
       if (opts.beforeAcquire) {
         let stop!: () => void;
@@ -396,11 +659,36 @@ export class ProfilePool {
           throw e;
         }
       }
+      if (prepared) {
+        const { lease, binding, deadline } = prepared;
+        // Scope and checkpoint must match exactly. Recheck storage, including
+        // expiry of cookies after preparation, before live verification.
+        if (
+          binding === opts.binding &&
+          indexedDB === prepared.indexedDB &&
+          state &&
+          isDeepStrictEqual(prepared.origins, opts.origins) &&
+          isDeepStrictEqual(prepared.state, state) &&
+          !lease.context.isClosed() &&
+          performance.now() < deadline &&
+          (await restored(lease.context, state, indexedDB)) &&
+          performance.now() < deadline
+        ) {
+          prepared = undefined;
+          timings.primed = true;
+          return lease;
+        }
+        prepared = undefined;
+        await this.dispose(lease);
+        check(signal);
+      }
       const browser = await this.launch();
+      const direct = directSeed(state, indexedDB);
       for (let attempt = 0; attempt < 2; attempt++) {
         check(signal);
+        const seed = attempt === 0 ? direct : undefined;
         const context = await browser.newContext({
-          storageState: state,
+          storageState: seed ? { cookies: state!.cookies, origins: [] } : state,
           serviceWorkers: "block",
           acceptDownloads: false,
           viewport: { width: 1440, height: 900 },
@@ -412,19 +700,11 @@ export class ProfilePool {
               context,
               state.origins[0].origin,
               this.options.timeout!,
+              seed,
             );
           }
           // Only retry creation of an empty local context. Never replay a request.
-          if (
-            state &&
-            (state.origins.length || state.cookies.length) &&
-            !matches(
-              state,
-              state.origins.length
-                ? await context.storageState({ indexedDB })
-                : { cookies: await context.cookies(), origins: [] },
-            )
-          ) {
+          if (state && !(await restored(context, state, indexedDB))) {
             if (attempt === 0) timings.rebuilds++;
             continue;
           }
@@ -445,7 +725,9 @@ export class ProfilePool {
         this.starting--;
         timings.restoreMs = performance.now() - start;
       }
-      this.gate.leave();
+      if (gated) this.gate.leave();
+      if (activated && !timings.primed) this.activation.leave();
+      if (prepared) await this.dispose(prepared.lease);
     }
   }
 
@@ -455,8 +737,9 @@ export class ProfilePool {
       throw new WebpilotError("BUSY", "Profile pool full");
     const start = performance.now();
     const allowed = scope(opts.origins);
-    const { profileRef, verify, indexedDB = false } = opts;
+    const { profileRef, binding, verify, indexedDB = false } = opts;
     if (
+      (binding !== undefined && (this.options.provider || !opaque(binding))) ||
       typeof verify !== "function" ||
       (opts.beforeAcquire !== undefined &&
         typeof opts.beforeAcquire !== "function") ||
@@ -472,7 +755,8 @@ export class ProfilePool {
         "UNCONFIRMED",
         "Provider cleanup requires reconciliation",
       );
-    if (profileRef && this.refs.has(profileRef))
+    const reference = profileRef ?? binding;
+    if (reference && this.refs.has(reference))
       throw new WebpilotError("BUSY", "Profile already active");
     const state =
       opts.state === undefined
@@ -483,9 +767,17 @@ export class ProfilePool {
       ? AbortSignal.any([controller.signal, opts.signal])
       : controller.signal;
     check(signal);
-    if (profileRef) this.refs.add(profileRef);
+    if (reference) this.refs.add(reference);
     const job = this.execute(
-      { ...opts, verify, indexedDB, profileRef, state },
+      {
+        ...opts,
+        origins: [...opts.origins],
+        verify,
+        indexedDB,
+        profileRef,
+        binding,
+        state,
+      },
       work,
       allowed,
       signal,
@@ -495,7 +787,7 @@ export class ProfilePool {
     try {
       return await job;
     } finally {
-      if (profileRef) this.refs.delete(profileRef);
+      if (reference) this.refs.delete(reference);
       this.jobs.delete(controller);
     }
   }
@@ -507,17 +799,13 @@ export class ProfilePool {
     signal: AbortSignal,
     start: number,
   ) {
-    const timings: ProfileTimings = {
-      queueMs: 0,
-      restoreMs: 0,
-      verifyMs: 0,
-      workMs: 0,
-      saveMs: 0,
-      closeMs: 0,
-      totalMs: 0,
-      rebuilds: 0,
-    };
-    const lease = await this.mount(opts, signal, timings);
+    const timings = emptyTimings();
+    const lease = await this.mount(
+      opts,
+      signal,
+      timings,
+      this.take(opts.binding),
+    );
     const ctx = lease.context;
     const local = this.browser;
     let released: Promise<void> | undefined;
@@ -596,6 +884,7 @@ export class ProfilePool {
         }
         throw new WebpilotError("UNCONFIRMED", "Profile cleanup failed");
       } finally {
+        if (timings.primed) this.activation.leave();
         this.held--;
       }
       timings.closeMs = performance.now() - closing;
@@ -607,8 +896,14 @@ export class ProfilePool {
   close() {
     return (this.closing ??= Promise.resolve().then(async () => {
       const jobs = [...this.jobs];
+      const idle = [...this.idle.values()];
+      this.idle.clear();
+      for (const item of idle) item.stop();
       for (const [controller] of jobs) controller.abort();
-      await Promise.allSettled(jobs.map(([, promise]) => promise));
+      await Promise.allSettled([
+        ...jobs.map(([, promise]) => promise),
+        ...idle.map((item) => this.dispose(item.lease)),
+      ]);
       const browser = await this.browser?.catch(() => undefined);
       if (browser)
         await bounded(browser.close(), this.options.cleanupTimeoutMs!);

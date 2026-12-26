@@ -32,7 +32,9 @@ try {
     import { Webpilot, browserTool } from "webpilot-cli";
     import { serve } from "webpilot-cli/service";
     import { BrowserWorker, ProfilePool, JobStore, serveJobs } from "webpilot-cli/backend";
-    void [BrowserWorker, ProfilePool, JobStore, serveJobs];
+    import {NativePool} from "webpilot-cli/native";
+    const scheduleRead = (pool:NativePool) => pool.run({account:"demo",url:"https://example.org/",selector:"h1"});
+    void [scheduleRead,BrowserWorker, ProfilePool, JobStore, serveJobs];
     async function read(browser: Webpilot) {
       await browser.open("https://example.com");
       await browser.fillNamed({ first: "Demo" }, { stableMs: 0 });

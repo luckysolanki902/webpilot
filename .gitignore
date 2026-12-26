@@ -12,3 +12,6 @@ bench/sdk-latest.json
 *.sqlite-wal
 *.sqlite-shm
 .webpilot-state/
+
+native/target/
+native-bin/

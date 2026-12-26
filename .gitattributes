@@ -1,2 +1,7 @@
 bench/profile4-*.json linguist-generated=true
 bench/sdk4-*.json linguist-generated=true
+bench/cli5-*.json linguist-generated=true
+bench/sdk5-*.json linguist-generated=true
+bench/profile5-*.json linguist-generated=true
+bench/cookies5-*.json linguist-generated=true
+bench/lean5-*.json linguist-generated=true

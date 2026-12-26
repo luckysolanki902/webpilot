@@ -46,6 +46,15 @@ jobs:
           node bench/report31.mjs
           node bench/sdk4.mjs --check
           node bench/profile4.mjs --check
+          node bench/cli5.mjs --check
+          node bench/sdk5.mjs --check
+          node bench/profile5.mjs --check
+          node bench/cookies5.mjs --check
+          RESULTS=bench/cookies5-two.json node bench/cookies5.mjs --check
+          RESULTS=bench/cli5-release.json node bench/cli5.mjs --check
+          node bench/lean5.mjs --check
+          RESULTS=bench/cookies5-extended.json node bench/cookies5.mjs --check
+          RESULTS=bench/sdk5-extended.json node bench/sdk5.mjs --check
           test "$(node dist/index.js --version)" = "$(node -p "require('./package.json').version")"
       - if: matrix.check == 'contracts' && matrix.node == 24
         run: bash scripts/python-package.sh
@@ -59,7 +68,7 @@ jobs:
           npm run build
           npx --no-install playwright install --with-deps chromium --only-shell
       - if: matrix.check == 'browser'
-        run: npx --no-install vitest run tests/e2e/navigation.test.ts tests/e2e/batch.test.ts tests/e2e/fast.test.ts tests/e2e/agents.test.mjs tests/e2e/service.test.ts tests/e2e/sdk.test.ts tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts tests/e2e/*4.test.ts
+        run: npx --no-install vitest run tests/e2e/navigation.test.ts tests/e2e/batch.test.ts tests/e2e/fast.test.ts tests/e2e/agents.test.mjs tests/e2e/service.test.ts tests/e2e/sdk.test.ts tests/e2e/browser.test.ts tests/e2e/transport.test.ts tests/e2e/planner.test.ts tests/e2e/live.test.ts tests/e2e/*4.test.ts tests/e2e/*5.test.ts
       - if: matrix.check == 'latency'
         run: |
           for run in 1 2 3; do
@@ -73,6 +82,7 @@ jobs:
       - if: matrix.check == 'load'
         run: |
           WAVES=12 node scripts/load4.mjs
+          WAVES=6 node scripts/load5.mjs
           WAVES=25 node scripts/load.mjs
           WAVES=12 CONCURRENCY=4 node scripts/load31.mjs
           SYNC_FORMS=1 BROWSERS=1 WAVES=10 CONCURRENCY=8 node scripts/load31.mjs
@@ -85,3 +95,74 @@ jobs:
           curl -fsSL --retry 3 https://raw.githubusercontent.com/microsoft/playwright/v1.66.1/utils/docker/seccomp_profile.json -o "$RUNNER_TEMP/seccomp.json"
           echo "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849  $RUNNER_TEMP/seccomp.json" | sha256sum -c -
           IMAGE=webpilot:ci SECCOMP="$RUNNER_TEMP/seccomp.json" bash deploy/check.sh
+
+  native:
+    name: Rust / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check Rust binaries and protocol tests
+        working-directory: native
+        run: |
+          rustup component add clippy rustfmt
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Build TypeScript and native binaries
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          npm run native:build
+          npx --no-install playwright install --with-deps chromium --only-shell
+      - name: Exercise Chromium, CLI, SDK and MCP on local fixtures
+        env:
+          WP_NATIVE_TEST_NO_SANDBOX: '1'
+        run: |
+          npm run native:e2e
+          node bench/cli5.mjs --smoke
+          npm run native:pack
+          npm run native:smoke
+      - name: Install the native Python wheel and verify Chromium
+        env:
+          WP_NATIVE_TEST_NO_SANDBOX: '1'
+          WP_NATIVE_INTEGRATION: '1'
+        run: |
+          export WP_CHROMIUM="$(find "$HOME/.cache/ms-playwright" "$HOME/Library/Caches/ms-playwright" -name chrome-headless-shell -type f -print -quit 2>/dev/null | head -1 || true)"
+          test -x "$WP_CHROMIUM"
+          bash scripts/native-wheel.sh
+      - name: Fetch the pinned 4.0 candidate for local comparisons
+        if: runner.os == 'Linux'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: 12a585b8d54f2eda10154e71c5611a16a6fc4a5e
+          path: .wp4
+      - name: Verify paired CLI reads and encrypted ten-account bursts
+        if: runner.os == 'Linux'
+        run: |
+          ln -s "$PWD/node_modules" .wp4/node_modules
+          (cd .wp4 && node scripts/build.mjs)
+          export WEBPILOT40="$PWD/.wp4"
+          node scripts/compat5.mjs
+          RESULTS=native/target/packages/cli5-linux.json node bench/cli5.mjs
+          WAVES=4 WIDTH=2 RESULTS=native/target/packages/cookies5-linux.json node bench/cookies5.mjs
+      - name: Save preview packages and local benchmark data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            native/target/packages/
+            python/dist/native/
+          if-no-files-found: error
+          retention-days: 14

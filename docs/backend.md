@@ -4,6 +4,10 @@ A user sends a task and can close the app immediately. A worker prepares its pla
 
 **Scope.** Version 4 adds an opt-in Node backend and an optional Python client. It runs on your infrastructure. The package supplies no hosted browser fleet, provider account or model. Run only on destinations where you have permission to automate. Keep the CLI, MCP and backend credentials separate. This branch is a release candidate.
 
+## Choose a worker in version 5
+
+Use the existing Playwright path for interactive flows or full profiles. When accounts require only same-host cookies and known page markers, the [Rust worker](native5.md) can run a trusted claim in a fresh Chromium context. Keep its cookie checkpoints separate from full-profile accounts. For predictable full-profile traffic, `ProfilePool.prime()` can prepare a single-use context with a short expiry. The [measurements including preparation](benchmarks5.md) explain the latency and memory tradeoff.
+
 ## Try ten isolated accounts
 
 Use Node 22.13+ or 24. From the checkout, run the following local example. It enrolls ten synthetic accounts, closes each context, then submits a second round with the saved cookies. The example uses an in-memory store. Chromium must support sandboxing. Node may print its experimental SQLite warning.

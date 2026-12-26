@@ -1,3 +1,28 @@
+# Webpilot 5.0 candidate review
+
+This is a maintainer review of the branch. Each grade reflects the evidence below. A means the tested contract has strong coverage. B means a material deployment or validation gap remains. The results apply to the tested builds and workloads. They do not certify a hosted service.
+
+| Review | Grade | Evidence and remaining risk |
+|---|---|---|
+| 1. Dependencies and build | B | Production, development and benchmark npm audits found zero advisories. npm verified 169 signatures and 50 attestations. Trivy found no high or critical matches in Cargo.lock. Rust builds use the lockfile, rustfmt and Clippy with warnings denied. The service base image has outstanding OS advisories. |
+| 2. Transport and isolation | B+ | The Rust worker uses private pipes, a temporary profile, a fresh context per task and bounded frames. Tests cover unsafe Unix socket paths, queue limits, target mismatch and cancellation. Browser contexts share a host. Native workers need independent OS isolation and outbound network controls. The service isolation check covers the existing Node deployment. |
+| 3. Sensitive data | A− | Tests cover encrypted cookie checkpoints across restarts, mismatched accounts, cross-origin rejection, revoked leases and receipts that omit cookies. State moves in plaintext over private local pipes. The host, operator, storage key and checkpoint retention remain trusted. |
+| 4. Target identity and accuracy | A | All 108 public jobs passed exact target checks, including 54 unsubmitted drafts. Tests reject duplicate and disabled inputs, focus theft, navigation, replacement, changes to row identity and delayed value resets. A trusted page marker and an external account authorization decision are required for saved sessions. |
+| 5. Concurrency and reliability | A− | All 600 full-profile and 680 cookie-only jobs passed in the paired trials. Tests cover stale claims, cancellation while queued, a failed worker, 128 pending calls, restart and an autosave that cannot be confirmed. Uncertain edits quarantine the account. The durable scheduler coordinates a single host. |
+| 6. Latency and resources | B+ | The two-slot native fixture met the five burst targets. Full profiles exceeded 500 MiB, fresh macOS commands exceeded 5 ms and public throughput was slightly lower. See the [paired results and slower trials](benchmarks5.md). |
+| 7. Tokens and omissions | A− | All clients needed 240 compact output tokens for 32 warm public jobs. The worker enforces UTF-8 limits, reports clipping and refuses clipped expected text. The short receipt omits field-level detail. No model inference or input costs were measured. |
+| 8. Packaging and compatibility | A− | [Compatibility checks](../scripts/compat5.mjs) compare the 4.0 Node entry points, exported methods, Python client and complete default MCP lists and schemas. Clean installations exercised both CLI aliases, SDK, MCP, and the host-specific Python wheel. Native builds target macOS and glibc Linux. Windows and public manylinux distribution remain unverified. |
+
+The local Node suite passed **652 tests** with 86.03% line coverage overall and 96.11% in the backend. The Vitest measurement covers 63.15% of the Node native adapter. Separate runs passed 16 Rust tests, 19 native Chromium and MCP tests, and 19 installed Python tests. Vitest excludes those runs. The [workflow](../.github/workflows/ci.yml) also checks offline reports, injected browser restarts and package contents.
+
+## Service image
+
+The [isolation exercise](../deploy/check.sh) passed on the rebuilt Node service, including gateway loss. A Trivy 0.76.2 scan of the Linux arm64 image using the December 25, 2026 database reported **104 high and one critical Debian package matches across 49 advisory IDs**. The critical match was libxml2 (CVE-2026-6653). The scan listed no fixed versions and no high or critical Node package matches. Package detection alone cannot establish runtime reachability. Keep these findings open, track vendor updates and rescan before deployment. The service image excludes the optional Rust binaries.
+
+[Native deployment boundaries](native5.md#deployment-boundaries) · [Security policy](../SECURITY.md) · [Benchmark details](benchmarks5.md)
+
+---
+
 # Webpilot 4.0 candidate review
 
 The local Node 22 suite passed 609 tests, including 439 unit tests. The installed Python wheel passed ten additional tests. Line coverage reached 87.42% overall and 97.35% in the backend. The backend has separate CI thresholds for lines, statements, functions and branches. The [benchmark report](benchmarks4.md) contains the raw observations, earlier regressions and reproduction commands.
