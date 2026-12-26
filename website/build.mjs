@@ -94,9 +94,9 @@ const demo = `<section class="practice" aria-labelledby="demo-name">
 <label>Travel notes<textarea name="notes" placeholder="Optional" autocomplete="off" maxlength="250"></textarea></label>
 <button id="preview">Preview draft</button><button id="reset">Reset</button>
 <div role="status" aria-live="polite"><h3 id="receipt">No draft yet</h3></div>
-<a id="sample-receipt" href="/practice/receipt.txt" download="webpilot-receipt.txt">Download sample receipt</a></section>`;
+<a id="sample-receipt" href="/practice/webpilot-receipt.txt" download="webpilot-receipt.txt">Download sample receipt</a></section>`;
 save(
-  "practice/receipt.txt",
+  "practice/webpilot-receipt.txt",
   "Webpilot sample receipt\nDestination: Kyoto\nTravel notes: Window seat\n",
 );
 const cards = () =>

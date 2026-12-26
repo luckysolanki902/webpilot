@@ -175,7 +175,7 @@ try {
     });
     assert.equal(result.status, "verified");
     const receipt = JSON.parse(result.text);
-    const expected = read("public/practice/receipt.txt");
+    const expected = read("public/practice/webpilot-receipt.txt");
     assert.equal(receipt.name, "webpilot-receipt.txt");
     assert.equal(receipt.bytes, expected.length);
     assert.equal(
