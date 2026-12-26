@@ -10,7 +10,7 @@ Webpilot runs browser workflows in Chromium, Firefox and WebKit for apps and AI 
 
 Attach a file, check the response to a click and save a receipt. Reuse your Playwright page, run screenshot tests and inspect an execution trace when a job fails. [Explore all 16 capabilities and their limits](https://github.com/luckysolanki902/webpilot/blob/main/docs/browser52.md).
 
-**9.20 ms to fill and check an open form**, compared with 17.96 ms for direct Playwright and 82.91 ms for Puppeteer. All 12 Webpilot immediate checks finished in under 25 ms. [See where each client won across 276 real-site trials](#browser-automation-benchmarks).
+**9.66 ms to fill and verify an open form** in Webpilot 5.3, compared with 23.08 ms for direct Playwright and 91.97 ms for Puppeteer. All 16 Webpilot form actions finished in under 25 ms. [Compare full workflows, queue time and p95](https://webpilot.luckysolanki.com/benchmarks/).
 
 [Quick start](#quick-start) · [Node.js](#fill-a-form-from-nodejs) · [Python](https://github.com/luckysolanki902/webpilot/tree/main/python) · [MCP](#connect-an-ai-agent) · [Rust](#use-the-rust-worker) · [Comparisons](#browser-automation-benchmarks) · [Concurrency](#ten-account-benchmark)
 
@@ -33,26 +33,30 @@ The result is `Example Domain`. A named session keeps the browser open between c
 
 ## Browser automation benchmarks
 
-### Webpilot 5.2 vs 5.0.1 and Playwright
+### Webpilot 5.3 vs Playwright, Puppeteer and Webpilot 5.2
 
-All **276 scripted attempts passed** across the participating clients. Webpilot 5.2 beat 5.0.1 on median user latency in both queued runs. The lead over direct Playwright changed hands. Webpilot had lower p95 user latency in both runs. Playwright led on navigation and the three individual browser actions.
+**368 of 368 public-site trials passed** across all clients. Webpilot 5.3 cut median file selection time by 81% from 5.2 and was fastest at filling an open form. Playwright handled prompts faster and had lower p95 user latency in both queued runs.
 
-| Median time | Webpilot 5.2 | Webpilot 5.0.1 | Playwright 1.66.1 |
-|---|---:|---:|---:|
-| Fill and immediately check an open form | **9.20 ms** | — | 17.96 ms |
-| Open a page and fill the form | **262.89 ms** | — | 266.78 ms |
-| Open a page and follow a link | 862.29 ms | — | **854.57 ms** |
-| Four jobs sharing two browser slots, per user · run 1 | 1,331 ms | 1,353 ms | **1,305 ms** |
-| Four jobs sharing two browser slots, per user · run 2 | **1,302 ms** | 1,374 ms | 1,378 ms |
-| Select a file | 20.74 ms | — | **11.96 ms** |
-| Answer a prompt | 94.71 ms | — | **50.08 ms** |
-| Generate a PDF | 225.82 ms | — | **46.77 ms** |
+| Median time (ms) | Webpilot 5.3 | Webpilot 5.2 | Playwright 1.66.1 | Puppeteer |
+|---|---:|---:|---:|---:|
+| Fill and check a loaded form | **9.66** | 10.13 | 23.08 | 91.97 |
+| Open and fill a form | 259.43 | **225.23** | 241.02 | 322.34 |
+| Open a page and follow a link | 884.86 | **879.50** | 894.00 | 951.65 |
+| Select a file | **4.87** | 25.55 | 14.06 | — |
+| Answer a JavaScript prompt | 63.97 | 92.85 | **51.46** | — |
+| Print a PDF with default settings | **46.38** | 49.28 | 158.39 | — |
+| Print a PDF with matched output | **45.21** | 47.87 | 45.41 | — |
+| Queued user latency · run 1 | 1,479.00 | 1,446.76 | **1,446.48** | — |
+| Queued user latency · run 2 | 1,321.32 | **1,291.86** | 1,323.89 | — |
 
-The first three rows compare Node libraries on public sites in the same Chromium build. Webpilot batched two or three fields with `stableMs: 0`. Playwright and Puppeteer filled them sequentially. All three read the values back and passed an independent check 100 ms later. The queue test includes a 100 ms stability check for drafts, fresh contexts and disposal. Per run, the 24 warm jobs produced **180 tokens per client** with the same compact receipt. Raw results used 408 tokens for Webpilot and 84 for Playwright, whose fill returns no text.
+**What each timer covers**
 
-Each of the last three rows covers six attempts per client on loaded pages. Webpilot checks the selected file, tests the dialog trigger before arming acceptance and returns a PDF digest with the bytes. PDF latency varied widely. In a separate comparison with matching margins, accessibility tags and digest receipts, Webpilot took **138.26 ms** and Playwright **155.00 ms** at the median. Each won three of six pairs. A dash means the client did not participate in that test.
+- **Forms and navigation.** Each client ran 16 trials per task in the same Chromium build. Webpilot batched named fields with `stableMs: 0`. Playwright and Puppeteer filled them sequentially. All clients read values back immediately and passed a separate check 100 ms later. Including page load changed the winner.
+- **Files and prompts.** Six trials per client on loaded pages. A dash means the client did not participate. Default PDF output differs. With the same margins, accessibility tags and digest receipt, median times were within 0.20 ms of each other for Webpilot 5.3 and Playwright. The slowest matched print took 493 ms in Webpilot and 48 ms in Playwright.
+- **Queue and memory.** Four jobs shared two slots. Each run included 24 warm jobs per client. Webpilot 5.3 had lower median queue and processing times than Playwright in both runs, while Playwright completed more jobs per second. Peak sampled warm RSS reached 481 MiB for Webpilot 5.3 and 504 MiB for Playwright.
+- **Output tokens.** Equivalent compact receipts used 180 tokens per client per warm run. Raw replies used 408 for Webpilot and 84 for Playwright, whose fill returns no text. These counts exclude prompts, transport and model inference.
 
-[Raw samples, p95, memory, tokens and reproduction commands](https://github.com/luckysolanki902/webpilot/blob/main/docs/measurements52.md) · [Performance investigation](https://github.com/luckysolanki902/webpilot/blob/main/docs/performance52.md) · [Eight engineering reviews](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md)
+[Interactive median and p95 charts](https://webpilot.luckysolanki.com/benchmarks/) · [Raw data and reproduction steps](https://github.com/luckysolanki902/webpilot/blob/main/docs/measurements53.md) · [Eight engineering reviews](https://github.com/luckysolanki902/webpilot/blob/main/docs/audits.md) · [5.2 measurements](https://github.com/luckysolanki902/webpilot/blob/main/docs/measurements52.md)
 
 ### Earlier Webpilot 5.0 comparisons
 

@@ -5,6 +5,7 @@ import MarkdownIt from "markdown-it";
 import hljs from "highlight.js";
 import { pages, groups, origin, repo } from "./pages.mjs";
 import { schema, catalog } from "./catalog.mjs";
+import { comparison } from "./comparison.mjs";
 const read = (p) => readFileSync(p, "utf8");
 const save = (path, data) => {
   const full = "public/" + path;
@@ -127,12 +128,12 @@ for (const [index, current] of pages.entries()) {
   if (page.id === "benchmarks")
     src = src.replace(
       /^# .+$/m,
-      "# Benchmarks\n\nResults for the published Webpilot 5.2 build. Timings include successful checks on public demo sites.",
+      "# Benchmarks\n\nCompare Webpilot 5.3 with 5.2, Playwright and Puppeteer on public sites. Select a task to see the median and 95th percentile, then inspect the samples and method below.",
     );
   if (page.id === "performance")
     src = src.replace(
       /^# .+$/m,
-      "# Latency breakdown\n\nThe following analysis covers Webpilot 5.2. Compare equivalent output settings before drawing conclusions.",
+      "# Latency breakdown\n\nFor current results, see the [Webpilot 5.3 phase timings](/benchmarks/#where-time-goes-inside-53). The following analysis covers Webpilot 5.2.",
     );
   src = src.replace(/^# .+$/m, "# " + page.title);
   const body = src
@@ -189,7 +190,7 @@ for (const [index, current] of pages.entries()) {
  <body><a class="skip" href="#article">Skip to content</a>${header}
  <div class="layout"><nav aria-label="Documentation">${sidebar}<a href="${repo}">${icon("git-branch")}Source on GitHub${icon("arrow-up-right")}</a></nav>
  <main id="article"><div class="crumb">${escape(page.group)} ${icon("chevron-right")} ${escape(page.title)}</div>
- <article>${body}</article>
+ <article>${page.id === "benchmarks" ? body.replace("</p>", () => "</p>" + comparison()) : body}</article>
  <footer><a href="${page.source.startsWith("website/") ? page.url + "index.md" : repo + "/blob/main/" + page.source}">${icon("file-text")} View source</a><a href="${repo}/issues/new">${icon("message-square")} Report an issue</a></footer>
  <div class="pager">${neighbor(-1, "Previous")}${neighbor(1, "Next")}</div>
  </main>

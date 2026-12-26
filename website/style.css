@@ -829,3 +829,70 @@ dialog::backdrop {
   font: 14px/1.6 Plex;
   color: var(--teal);
 }
+
+.comparison {
+  border: 1px solid var(--line);
+  background: var(--tint);
+  border-radius: 14px;
+  padding: clamp(14px, 3vw, 24px);
+  margin: 1.45em 0;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.comparison label {
+  display: block;
+  color: var(--ink);
+  font-weight: 650;
+}
+.comparison select {
+  margin: 8px 0 16px;
+  padding: 10px;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  background-color: var(--bg);
+  border: 1px solid var(--quiet);
+  border-radius: 8px;
+}
+.metric-key,
+.metric-row div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.metric-key {
+  font-size: 13px;
+  font-weight: 600;
+}
+.metric-row {
+  margin: 14px 0;
+}
+.metric-row div + div {
+  font: 13px/1.7 var(--mono);
+  margin: 3px 0;
+}
+.metric-key span:first-child,
+.metric-row div + div span:first-child {
+  color: var(--teal);
+  font-weight: 600;
+}
+.metric-row svg {
+  display: block;
+  background: var(--line);
+  width: 100%;
+  height: 8px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.comparison small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.comparison > small {
+  margin-top: 5px;
+}

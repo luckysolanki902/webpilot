@@ -79,3 +79,74 @@ for (const source of ["README.md", "python/README.md", "native/README.md"]) {
     }
   });
 }
+test("printed 5.3 timings match the public trial summaries", () => {
+  const report = (id) =>
+    JSON.parse(read("../bench/sdk53-" + id + ".json", "utf8")).summary;
+  const readme = read("../README.md", "utf8").split(
+    "### Earlier Webpilot 5.0 comparisons",
+  )[0];
+  const client = read("../python/README.md", "utf8");
+  const names = ["Webpilot 5.3", "Webpilot 5.2", "Playwright", "Puppeteer"];
+  const ms = (n) =>
+    n.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  const values = (line) =>
+    line
+      .split("|")
+      .slice(2, -1)
+      .map((v) => v.replaceAll("**", "").trim());
+  const row = (body, label) => {
+    const matches = body
+      .split("\n")
+      .filter((l) => l.startsWith("| " + label + " |"));
+    assert.equal(matches.length, 1, label);
+    return values(matches[0]);
+  };
+  const check = (label, metrics) =>
+    assert.deepEqual(
+      row(readme, label),
+      metrics.map((m) => (m ? ms(m.p50) : "—")),
+      label,
+    );
+  const libs = report("libraries");
+  for (const [label, group, metric] of [
+    ["Fill and check a loaded form", "forms", "actionMs"],
+    ["Open and fill a form", "forms", "totalMs"],
+    ["Open a page and follow a link", "navigation", "totalMs"],
+  ])
+    check(
+      label,
+      names.map(
+        (name) =>
+          libs.find((r) => r.name === name && r.group === group)[metric],
+      ),
+    );
+  const actions = report("actions");
+  for (const [label, task] of [
+    ["Select a file", "upload"],
+    ["Answer a JavaScript prompt", "dialog"],
+    ["Print a PDF with default settings", "pdf"],
+    ["Print a PDF with matched output", "matched-pdf"],
+  ])
+    check(
+      label,
+      names.map(
+        (name) =>
+          actions.find((r) => r.client === name && r.task === task)?.actionMs,
+      ),
+    );
+  for (const [index, run] of ["public", "repeat"].entries()) {
+    const warm = report(run).filter((s) => s.phase === "warm");
+    const metrics = ["5.3-compact", "5.2-compact", "Playwright-native"].map(
+      (name) => warm.find((s) => s.variant === name).elapsedMs,
+    );
+    check("Queued user latency · run " + (index + 1), [...metrics, null]);
+    const whole = (n) => Math.round(n).toLocaleString("en-US");
+    assert.deepEqual(
+      row(client, "Total latency · run " + (index + 1)),
+      metrics.map((m) => whole(m.p50) + " / " + whole(m.p95)),
+    );
+  }
+});

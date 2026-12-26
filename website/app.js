@@ -203,3 +203,13 @@ if (practice) {
     city.focus();
   };
 }
+
+const workload = $("#workload");
+if (workload) {
+  const update = () => {
+    for (const chart of all("[data-trial]"))
+      chart.hidden = chart.dataset.trial !== workload.value;
+  };
+  workload.addEventListener("change", update);
+  update();
+}

@@ -107,6 +107,28 @@ try {
       page.url,
     );
   }
+  await p.goto(base + "/benchmarks/");
+  const workload = p.getByLabel("Compare a workflow");
+  const options = await workload.locator("option").allTextContents();
+  assert.equal(options.length, 15);
+  for (const label of options) {
+    await workload.selectOption({ label });
+    const visible = p.locator("[data-trial]:visible");
+    assert.equal(await visible.count(), 1);
+    assert.equal(
+      await visible.getAttribute("data-trial"),
+      String(options.indexOf(label)),
+    );
+    const rows = visible.locator(".metric-row");
+    assert.equal(await rows.count(), options.indexOf(label) < 3 ? 4 : 3);
+    assert((await rows.first().innerText()).includes("Webpilot 5.3"));
+    assert((await rows.nth(2).innerText()).includes("Playwright"));
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    );
+  }
   await p.goto(base + "/practice/");
   const writes = [];
   p.on("request", (r) => writes.push(r.url()));
