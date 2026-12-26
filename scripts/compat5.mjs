@@ -15,7 +15,7 @@ const load = (dir, file) => import(pathToFileURL(join(dir, file)).href);
 const old = manifest(base);
 const current = manifest(candidate);
 assert.equal(old.version, "4.0.0");
-assert.match(current.version, /^5\.(?:0|2)\./);
+assert.match(current.version, /^5\.(?:0|2|3)\./);
 assert.deepEqual(current.bin, old.bin);
 for (const [name, entry] of Object.entries(old.exports)) {
   assert.deepEqual(current.exports[name], entry);

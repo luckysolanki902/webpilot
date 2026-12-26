@@ -23,7 +23,12 @@ import {
   type Row,
 } from "./view.js";
 
-import { settings, launchBrowser, type BrowserOptions } from "./browser.js";
+import {
+  settings,
+  launchBrowser,
+  LaunchError,
+  type BrowserOptions,
+} from "./browser.js";
 import { FileActions } from "./files.js";
 import { NetworkActions } from "./network.js";
 import { Controls } from "./controls.js";
@@ -274,6 +279,8 @@ export class Engine {
       headed?: boolean;
       allowEval?: boolean;
       timeout?: number;
+      /** Install a missing managed Chromium on first use. Local callers only. */
+      autoInstall?: boolean;
     } = {},
   ) {
     this.network = new NetworkActions({ allowRoutes: options.allowRoutes });
@@ -311,21 +318,32 @@ export class Engine {
       this.current.url() === "about:blank"
     );
   }
-  private async page() {
+  /** @internal The browser a client must install before asking again. */
+  missing?: Pick<LaunchError, "browser" | "headed">;
+  private async page(signal?: AbortSignal) {
     if (this.options.context ? !this.current : !this.browser?.isConnected()) {
       let ctx = this.options.context;
       if (!ctx) {
         const { browser, context, origin } = settings(this.options);
-        this.browser = await launchBrowser(browser, {
-          headless: !this.options.headed,
-          ...(browser === "chromium"
-            ? {
-                args: process.env.WEBPILOT_WEBMCP
-                  ? ["--enable-features=WebMCP"]
-                  : [],
-                executablePath: process.env.WP_CHROMIUM,
-              }
-            : {}),
+        this.missing = undefined;
+        this.browser = await launchBrowser(
+          browser,
+          {
+            headless: !this.options.headed,
+            ...(browser === "chromium"
+              ? {
+                  args: process.env.WEBPILOT_WEBMCP
+                    ? ["--enable-features=WebMCP"]
+                    : [],
+                  executablePath: process.env.WP_CHROMIUM,
+                }
+              : {}),
+          },
+          { install: this.options.autoInstall, signal },
+        ).catch((error) => {
+          if (error instanceof LaunchError && error.reason === "missing")
+            this.missing = { browser: error.browser, headed: error.headed };
+          throw error;
         });
         try {
           ctx = await this.browser.newContext(context);
@@ -490,7 +508,7 @@ export class Engine {
     } catch (e) {
       const message = String(e);
       result =
-        e instanceof Problem
+        e instanceof Problem || e instanceof LaunchError
           ? failed(e.message)
           : message.includes("strict mode violation")
             ? failed(
@@ -604,6 +622,77 @@ export class Engine {
       ? p.getByRole(roleOf(s.role), { name: s.name, exact: true })
       : p.getByText(s.name!, { exact: true });
   }
+  // URL transitions are browser events, not DOM mutations. Avoid injecting a
+  // renderer observer, including on delayed hash and history transitions.
+  private async destination(
+    page: Page,
+    expected: URL,
+    deadline: number,
+    stableMs: number,
+    signal: AbortSignal,
+  ): Promise<Reply> {
+    const uncertain: Reply = {
+      status: "unconfirmed",
+      text: "Destination not confirmed. Inspect before retrying.",
+    };
+    const remaining = deadline - performance.now();
+    if (remaining <= 0 || signal.aborted || page.isClosed()) return uncertain;
+    try {
+      // A string matcher would interpret literal asterisks as globs.
+      await page.waitForURL((url) => url.href === expected.href, {
+        waitUntil: "domcontentloaded",
+        timeout: remaining,
+        signal,
+      });
+      if (page.url() !== expected.href || signal.aborted || page.isClosed())
+        return uncertain;
+      if (stableMs) {
+        const until = performance.now() + stableMs;
+        if (until > deadline) return uncertain;
+        const stable = await new Promise<boolean>((resolve) => {
+          const finish = (matched: boolean) => {
+            clearTimeout(timer);
+            signal.removeEventListener("abort", stop);
+            page.off("close", stop);
+            page.off("crash", stop);
+            page.off("framenavigated", moved);
+            page.off("domcontentloaded", stop);
+            resolve(matched);
+          };
+          // WebKit can report one history change twice. Only a different URL
+          // or a newly loaded document counts as leaving the destination.
+          const moved = (frame: Frame) => {
+            if (frame === page.mainFrame() && page.url() !== expected.href)
+              finish(false);
+          };
+          const stop = () => finish(false);
+          // Node may dispatch a timer a fraction of a millisecond early.
+          const tick = () => {
+            const left = until - performance.now();
+            if (left <= 0) finish(true);
+            else timer = setTimeout(tick, Math.ceil(left));
+          };
+          let timer = setTimeout(tick, stableMs);
+          signal.addEventListener("abort", stop, { once: true });
+          page.on("close", stop);
+          page.on("crash", stop);
+          page.on("framenavigated", moved);
+          page.on("domcontentloaded", stop);
+        });
+        if (!stable) return uncertain;
+      }
+      if (
+        !signal.aborted &&
+        !page.isClosed() &&
+        page.url() === expected.href &&
+        performance.now() <= deadline
+      )
+        return verified(expected.origin + expected.pathname);
+    } catch {
+      // Never replay a potentially committed action after an interruption.
+    }
+    return uncertain;
+  }
   private async condition(p: Page, x: Expect) {
     if (typeof x === "string")
       return async () =>
@@ -651,7 +740,7 @@ export class Engine {
       await this.close();
       return ok("Closed");
     }
-    const p = await this.page();
+    const p = await this.page(signal);
     signal.throwIfAborted();
     const pages = p.context().pages();
     switch (s.op) {
@@ -960,39 +1049,12 @@ export class Engine {
           await p.goForward({ ...opts, waitUntil: "domcontentloaded" });
           break;
         case "click":
-          // A URL receipt needs the main frame's lifecycle, not the document
-          // mutation observer. Preserve explicit stability windows below.
-          if (x && typeof x === "object" && "url" in x && !s.stableMs) {
-            const expected = new URL(urlFor(x.url));
-            // Dispatch once. The explicit lifecycle wait below owns the
-            // navigation deadline, including slow and same-document routes.
-            await target!.click({ ...opts, noWaitAfter: true });
-            const remaining = deadline - performance.now();
-            if (remaining > 0 && !signal.aborted) {
-              try {
-                // A string matcher would interpret literal * as a glob.
-                await p.waitForURL((url) => url.href === expected.href, {
-                  waitUntil: "domcontentloaded",
-                  timeout: remaining,
-                  signal,
-                });
-                if (
-                  !signal.aborted &&
-                  !p.isClosed() &&
-                  p.url() === expected.href &&
-                  performance.now() <= deadline
-                )
-                  return verified(expected.origin + expected.pathname);
-              } catch {
-                // A dispatched click must never be retried after interruption.
-              }
-            }
-            return {
-              status: "unconfirmed",
-              text: "Destination not confirmed. Inspect before retrying.",
-            };
-          }
-          await target!.click(opts);
+          // URL verification owns the lifecycle wait. Dispatch only once.
+          await target!.click(
+            x && typeof x === "object" && "url" in x
+              ? { ...opts, noWaitAfter: true }
+              : opts,
+          );
           break;
         case "type":
           if (s.clearFirst === false)
@@ -1012,6 +1074,14 @@ export class Engine {
           await p.keyboard.press(s.key);
           break;
       }
+      if (x && typeof x === "object" && "url" in x)
+        return this.destination(
+          p,
+          new URL(urlFor(x.url)),
+          deadline,
+          s.stableMs ?? 0,
+          signal,
+        );
       if (check) {
         const end = deadline;
         const stableMs =
@@ -1034,9 +1104,7 @@ export class Engine {
                 ? "Download completed"
                 : typeof x === "string"
                   ? clean(x)
-                  : x && "url" in x
-                    ? new URL(p.url()).origin + new URL(p.url()).pathname
-                    : "Condition met",
+                  : "Condition met",
             );
           await wake(
             p,

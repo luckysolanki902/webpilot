@@ -6,6 +6,8 @@ import { forms } from "./forms.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 
 // The CLI under bench/ depends on a different Playwright. Compare with the
@@ -32,7 +34,14 @@ const tasks = formsOnly
 const candidateVersion = version("../package.json");
 const names = drivers(candidateVersion);
 const legacy = names.includes("Webpilot 3.0");
-const Baseline = legacy ? (await import("webpilot30")).Webpilot : undefined;
+const compare52 = names[0] === "Webpilot 5.3";
+const base = resolve(process.env.WEBPILOT52 || "bench/node_modules/webpilot52");
+const baseFile = pathToFileURL(resolve(base, "dist/sdk.js"));
+const Baseline = legacy
+  ? (await import("webpilot30")).Webpilot
+  : compare52
+    ? (await import(baseFile.href)).Webpilot
+    : undefined;
 const postCheckMs = 100;
 const meta = {
   date: new Date().toISOString(),
@@ -49,7 +58,15 @@ const meta = {
             "playwright/package.json",
           ).version,
         }
-      : {}),
+      : compare52
+        ? {
+            baseline: JSON.parse(readFileSync(resolve(base, "package.json")))
+              .version,
+            baselinePlaywright: createRequire(baseFile)(
+              "playwright/package.json",
+            ).version,
+          }
+        : {}),
     playwright: root("playwright/package.json").version,
     puppeteer: version("node_modules/puppeteer-core/package.json"),
   },
@@ -66,13 +83,24 @@ if (
 )
   throw Error("Expected frozen 3.0.0 baseline on the same Playwright");
 
+if (
+  compare52 &&
+  (meta.versions.baseline !== "5.2.0" ||
+    meta.versions.baselinePlaywright !== meta.versions.playwright)
+)
+  throw Error("Expected Webpilot 5.2.0 with the same Playwright");
 async function client(name) {
   const candidate = name === names[0];
-  if (candidate || name === "Webpilot 3.0") {
+  if (
+    candidate ||
+    name === "Webpilot 3.0" ||
+    (compare52 && name === names[1])
+  ) {
     const sdk = await (candidate ? Webpilot : Baseline).launch({
       timeout,
       executablePath: exe,
       viewport,
+      ...(compare52 ? { sandbox: true } : {}),
     });
     try {
       await sdk.snapshot();
@@ -121,7 +149,10 @@ async function client(name) {
   }
   const pw = name === "Playwright";
   const browser = pw
-    ? await chromium.launch({ executablePath: exe })
+    ? await chromium.launch({
+        executablePath: exe,
+        ...(compare52 ? { chromiumSandbox: true } : {}),
+      })
     : await puppeteer.launch({
         executablePath: exe,
         headless: "shell",
@@ -215,7 +246,7 @@ async function trial(c, name, [url, label, target], round) {
     row.actionMs = ms(end - opened);
     row.totalMs = ms(end - start);
     stage = "receipt";
-    if (form && name === names[0]) {
+    if (form && (name === names[0] || (compare52 && name === names[1]))) {
       row.path = JSON.parse(result.text).path;
       if (!["cdp", "playwright"].includes(row.path))
         throw Error("Unexpected path");

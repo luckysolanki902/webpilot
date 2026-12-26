@@ -6,7 +6,7 @@ const { meta, rows, summary } = JSON.parse(
   readFileSync(process.argv[2] ?? "bench/sdk31-final.json", "utf8"),
 );
 const names = drivers(meta.versions.candidate);
-const label = meta.versions.candidate.startsWith("5.2.") ? "52" : "50";
+const label = meta.versions.candidate.split(".").slice(0, 2).join("");
 const legacy = names.includes("Webpilot 3.0");
 const tasks = meta.formsOnly
   ? ["Selenium", "HTTPBin"]
@@ -15,6 +15,10 @@ if (legacy) {
   assert.equal(meta.versions.baselinePlaywright, meta.versions.playwright);
   assert.equal(meta.versions.baseline, "3.0.0");
 } else {
+  if (label === "53") {
+    assert.equal(meta.versions.baseline, "5.2.0");
+    assert.equal(meta.versions.baselinePlaywright, meta.versions.playwright);
+  }
   assert.equal(meta.postCheckMs, 100);
   assert.equal(typeof meta.formsOnly, "boolean");
   assert.ok(meta.versions.playwright && meta.versions.puppeteer);
@@ -64,7 +68,7 @@ for (const task of tasks) {
   const form = ["Selenium", "HTTPBin"].includes(task);
   for (const [i, name] of names.entries()) {
     const passed = trials[i].filter((r) => r.pass);
-    if (form && !i)
+    if (form && (!i || (label === "53" && i === 1)))
       for (const r of passed) {
         if (legacy) assert.equal(r.path, "cdp");
         else assert.ok(["cdp", "playwright"].includes(r.path));

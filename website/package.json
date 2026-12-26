@@ -1,0 +1,18 @@
+{
+  "name": "webpilot-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test verify.mjs",
+    "e2e": "node browser.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.0",
+    "@primer/octicons": "19.44.0",
+    "highlight.js": "11.13.0",
+    "lucide-static": "1.96.0",
+    "markdown-it": "15.2.1"
+  }
+}

@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { readFileSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -140,7 +141,7 @@ if (process.argv[2] !== "--check") {
     "Use the same bundled Chromium for all three clients",
   );
 }
-const suite = {
+export const suite = {
   choices: ["5.0-compact", "5.2-compact", "Playwright-native"],
   baseline: resolve(process.env.WEBPILOT50 || "bench/node_modules/webpilot50"),
   baselineVersion: "5.0.1",
@@ -155,7 +156,7 @@ const suite = {
 // New actions have no 5.0.1 equivalents. Check actual effects against the
 // underlying Playwright API on public demo pages using only synthetic data.
 const uploadBody = "Synthetic draft";
-const scenarios = [
+export const scenarios = [
   {
     url: "https://www.selenium.dev/selenium/web/web-form.html",
     step: {
@@ -197,7 +198,7 @@ const actionPlan = Array.from({ length: 6 }, (_, round) =>
     }));
   }),
 ).flat();
-async function direct(page, step) {
+export async function direct(page, step) {
   if (step.op === "upload") {
     const { name, mimeType, base64 } = step.files[0];
     await page
@@ -221,7 +222,7 @@ async function direct(page, step) {
   return page.pdf({ format: step.format });
 }
 
-async function verifyAction(page, url, step, bytes) {
+export async function verifyAction(page, url, step, bytes) {
   assert.equal(page.url(), url);
   if (step.op === "upload") {
     const selected = await page
@@ -375,55 +376,62 @@ function checkActions(file) {
   console.log("Checked", rows.length, "action attempts");
 }
 
-const mode = process.argv[2];
-if (!process.send && mode !== "--check")
-  mkdirSync("bench/runs", { recursive: true });
-if (mode === "--actions") {
-  const file = process.env.ACTION_RESULTS || "bench/runs/sdk52-actions.json";
-  const report = await actionTrials();
-  writeComparison(file, report);
-  checkActions(file);
-  if (report.rows.some((row) => !row.pass)) process.exitCode = 1;
-} else if (mode === "--check" && process.argv[3] === "--release") {
-  assert.ok(
-    !process.env.RESULTS && !process.env.ACTION_RESULTS,
-    "Unset RESULTS and ACTION_RESULTS to validate the release reports",
-  );
-  const common = ["public", "repeat"].map(
-    (name) => "bench/sdk52-release-" + name + ".json",
-  );
-  const actions = "bench/sdk52-release-actions.json";
-  for (const report of common) {
-    await runComparison({ ...suite, report });
-    const { meta } = JSON.parse(readFileSync(report, "utf8"));
-    assert.equal(meta.capacity, 2);
-    assert.equal(meta.warmWaves, 6);
-    assert.equal(meta.warmPages, 0);
-    assert.equal(meta.compactReceipts, true);
-  }
-  checkActions(actions);
-  const runs = [...common, actions].map(
-    (file) => JSON.parse(readFileSync(file, "utf8")).meta,
-  );
-  assert.equal(new Set(runs.map((run) => run.date)).size, runs.length);
-  for (const key of [
-    "candidate",
-    "playwright",
-    "browser",
-    "node",
-    "platform",
-    "arch",
-    "timeout",
-  ])
+if (
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === resolve(process.argv[1])
+)
+  await run52();
+async function run52() {
+  const mode = process.argv[2];
+  if (!process.send && mode !== "--check")
+    mkdirSync("bench/runs", { recursive: true });
+  if (mode === "--actions") {
+    const file = process.env.ACTION_RESULTS || "bench/runs/sdk52-actions.json";
+    const report = await actionTrials();
+    writeComparison(file, report);
+    checkActions(file);
+    if (report.rows.some((row) => !row.pass)) process.exitCode = 1;
+  } else if (mode === "--check" && process.argv[3] === "--release") {
     assert.ok(
-      runs.every((run) => run[key] && run[key] === runs[0][key]),
-      "Inconsistent " + key,
+      !process.env.RESULTS && !process.env.ACTION_RESULTS,
+      "Unset RESULTS and ACTION_RESULTS to validate the release reports",
     );
-} else {
-  await runComparison(suite);
-  if (mode === "--check") {
-    if (!process.env.RESULTS)
-      await runComparison({ ...suite, report: "bench/sdk52-repeat.json" });
-    checkActions(process.env.ACTION_RESULTS || "bench/sdk52-actions.json");
+    const common = ["public", "repeat"].map(
+      (name) => "bench/sdk52-release-" + name + ".json",
+    );
+    const actions = "bench/sdk52-release-actions.json";
+    for (const report of common) {
+      await runComparison({ ...suite, report });
+      const { meta } = JSON.parse(readFileSync(report, "utf8"));
+      assert.equal(meta.capacity, 2);
+      assert.equal(meta.warmWaves, 6);
+      assert.equal(meta.warmPages, 0);
+      assert.equal(meta.compactReceipts, true);
+    }
+    checkActions(actions);
+    const runs = [...common, actions].map(
+      (file) => JSON.parse(readFileSync(file, "utf8")).meta,
+    );
+    assert.equal(new Set(runs.map((run) => run.date)).size, runs.length);
+    for (const key of [
+      "candidate",
+      "playwright",
+      "browser",
+      "node",
+      "platform",
+      "arch",
+      "timeout",
+    ])
+      assert.ok(
+        runs.every((run) => run[key] && run[key] === runs[0][key]),
+        "Inconsistent " + key,
+      );
+  } else {
+    await runComparison(suite);
+    if (mode === "--check") {
+      if (!process.env.RESULTS)
+        await runComparison({ ...suite, report: "bench/sdk52-repeat.json" });
+      checkActions(process.env.ACTION_RESULTS || "bench/sdk52-actions.json");
+    }
   }
 }

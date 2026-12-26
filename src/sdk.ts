@@ -8,6 +8,7 @@ import {
 import {
   settings,
   launchBrowser,
+  LaunchError,
   type BrowserOptions,
 } from "./core/browser.js";
 import { trace, metrics, SpanStatusCode } from "@opentelemetry/api";
@@ -40,6 +41,10 @@ export type Options = BrowserOptions & {
   headed?: boolean;
   timeout?: number;
   executablePath?: string;
+  /** Download the matching managed Chromium when it is missing. Default true.
+   * WEBPILOT_SKIP_BROWSER_INSTALL=1 also turns this off. Ignored for custom
+   * executables, Firefox and WebKit. */
+  autoInstall?: boolean;
   sandbox?: boolean;
   /** Use a UTF-8 byte upper bound in operation history to avoid initializing a
    * tokenizer for short receipts. Explicit snapshot budgets are unchanged. */
@@ -49,6 +54,11 @@ export type Options = BrowserOptions & {
   synchronousFormOrigins?: readonly string[];
 };
 function check(options: Options) {
+  if (
+    options.autoInstall !== undefined &&
+    typeof options.autoInstall !== "boolean"
+  )
+    throw new WebpilotError("INVALID", "autoInstall must be a boolean");
   if (
     options.tokenAccounting !== undefined &&
     !["exact", "upper-bound"].includes(options.tokenAccounting)
@@ -262,6 +272,8 @@ export type PoolOptions = Options & {
 export class BrowserPool {
   private browsers: { launch?: Promise<Browser>; active: number }[];
   private sessions = new Set<Webpilot>();
+  // Closing must not wait for a first-use browser download.
+  private stop = new AbortController();
   private count = 0;
   private idle = new Set<Webpilot>();
   private priming?: Promise<void>;
@@ -389,18 +401,25 @@ export class BrowserPool {
     let ctx: BrowserContext | undefined;
     try {
       if (!slot.launch) {
-        const launch = launchBrowser(this.profile.browser, {
-          headless: !this.opts.headed,
-          ...(this.profile.browser === "chromium"
-            ? { chromiumSandbox: this.opts.sandbox }
-            : {}),
-          executablePath:
-            this.opts.executablePath ??
-            (this.profile.browser === "chromium"
-              ? process.env.WP_CHROMIUM
-              : undefined),
-          ...this.config.launch,
-        });
+        const launch = launchBrowser(
+          this.profile.browser,
+          {
+            headless: !this.opts.headed,
+            ...(this.profile.browser === "chromium"
+              ? { chromiumSandbox: this.opts.sandbox }
+              : {}),
+            executablePath:
+              this.opts.executablePath ??
+              (this.profile.browser === "chromium"
+                ? process.env.WP_CHROMIUM
+                : undefined),
+            ...this.config.launch,
+          },
+          {
+            install: this.opts.autoInstall ?? true,
+            signal: this.stop.signal,
+          },
+        );
         slot.launch = launch;
         const reset = () => {
           if (slot.launch === launch) slot.launch = undefined;
@@ -446,13 +465,15 @@ export class BrowserPool {
       );
       this.sessions.add(session);
       return session;
-    } catch {
+    } catch (error) {
       this.count--;
       slot.active--;
       await ctx?.close().catch(() => {});
       throw new WebpilotError(
         "FAILED",
-        "Browser startup failed. Run wpilot doctor",
+        error instanceof LaunchError && error.reason !== "failed"
+          ? error.message
+          : "Browser startup failed. Run wpilot doctor",
       );
     }
   }
@@ -468,6 +489,7 @@ export class BrowserPool {
     return (this.closing ??= this.shutdown());
   }
   private async shutdown() {
+    this.stop.abort();
     await this.priming?.catch(() => {});
     await Promise.allSettled([...this.sessions].map((s) => s.close()));
     await Promise.allSettled(

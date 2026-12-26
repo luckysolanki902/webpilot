@@ -3,7 +3,7 @@ import { createInterface } from "node:readline";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
-import { writeFile } from "node:fs/promises";
+import { lstat, writeFile } from "node:fs/promises";
 import { parse, split } from "./cli/parser.js";
 import type { Reply } from "./core/engine.js";
 const help = `Webpilot 5 • webpilot --session NAME open URL [--focus words] [--budget 300]
@@ -13,6 +13,7 @@ refresh, scroll, screenshot, close.
 JSON commands: upload, download, dialog, pdf, network, console, wait_response, route,
 pointer, keyboard, resize, media, location, video, trace. Clear rules with unroute.
 download and pdf accept --save NEW_FILE. Use --file INPUT.json for large arguments.
+install and doctor accept --browser ENGINE and --headed.
 --browser chromium|firefox|webkit --device NAME --timezone ZONE --locale LANGUAGE
 --geolocation LAT,LON --geolocation-origin ORIGIN --artifacts DIR --allow-routes
 playwright [args] | playwright-cli [--standalone] [args] | playwright-mcp [--standalone] [args] (trusted upstream modes)
@@ -21,6 +22,14 @@ test [Playwright Test options] | show-report [directory] | show-trace FILE
  Use @id or "name" --role button.
 click @2 --expect "Saved"   |   run --file workflow.json
 --mcp [--compact] [--native] (stdio) | --mcp-port PORT | --stream (multiplexed JSONL) | --agent (JSONL) | --pipe | --headed`;
+class SaveError extends Error {
+  constructor(
+    readonly status: "failed" | "unconfirmed",
+    message: string,
+  ) {
+    super(message);
+  }
+}
 async function main() {
   const args = process.argv.slice(2);
   // Select the upstream runtime only from the operator's command line.
@@ -88,7 +97,7 @@ async function main() {
     args.splice(i, 2);
     return value;
   };
-  if (on("version") || args[0] === "-V") return console.log("5.2.0");
+  if (on("version") || args[0] === "-V") return console.log("5.3.0");
   if (on("help") || args[0] === "help") return console.log(help);
   const session = take("session"),
     serve = take("serve"),
@@ -123,6 +132,7 @@ async function main() {
     return (await import("./setup.js")).setup(
       args[0] === "install",
       browser as import("./core/browser.js").BrowserOptions["browser"],
+      headed,
     );
   }
   if (mcpEval && (!mcp || port || session || serve))
@@ -159,10 +169,29 @@ async function main() {
     geolocationOrigin,
     viewport: viewport ? { width, height } : undefined,
     timeout: timeout ? Number(timeout) : undefined,
+    // A detached session has no terminal. Its foreground client installs.
+    autoInstall: !serve && !port,
   };
+  // Never overwrite. The path stays out of the message because output is
+  // often forwarded to agents and logs.
+  async function save(file: string, base64: string) {
+    try {
+      await writeFile(file, Buffer.from(base64, "base64"), {
+        flag: "wx",
+        mode: 0o600,
+      });
+    } catch (error) {
+      throw new SaveError(
+        "unconfirmed",
+        (error as NodeJS.ErrnoException).code === "EEXIST"
+          ? "Action completed. Could not save file because it already exists. Choose a new filename and check state before retrying."
+          : "Action completed. Could not save file. Check path and state before retrying.",
+      );
+    }
+  }
   async function print(r: Reply, file?: string) {
     if (r.image && file) {
-      await writeFile(file, Buffer.from(r.image, "base64"), { flag: "wx" });
+      await save(file, r.image);
       r = { status: "ok", text: "Saved PNG" };
     }
     console.log(
@@ -190,6 +219,19 @@ async function main() {
         throw Error("Missing output path");
     }
     const cmd = parse(a);
+    const output = destination ?? file;
+    // Check first so a name clash cannot cost a download click or a print.
+    if (
+      output &&
+      (await lstat(output).then(
+        () => true,
+        () => false,
+      ))
+    )
+      throw new SaveError(
+        "failed",
+        "Could not save. Output file already exists. Choose a new filename. No action performed.",
+      );
     if (destination) cmd.includeBase64 = true;
     if (
       timeout &&
@@ -214,16 +256,7 @@ async function main() {
     if (destination && reply.status === "verified") {
       const { base64, ...metadata } = JSON.parse(reply.text);
       if (typeof base64 !== "string") throw Error("Artifact missing");
-      try {
-        await writeFile(destination, Buffer.from(base64, "base64"), {
-          flag: "wx",
-          mode: 0o600,
-        });
-      } catch {
-        throw Error(
-          "Action completed. Could not save file. Check path and state before retrying.",
-        );
-      }
+      await save(destination, base64);
       reply.text = JSON.stringify(metadata);
     }
     await print(reply, file);
@@ -314,8 +347,12 @@ async function main() {
         if (line.trim().startsWith("{"))
           await print(await request(JSON.parse(line)));
         else if (line.trim()) await command(split(line), request);
-      } catch {
-        await print({ status: "failed", text: "Invalid command" });
+      } catch (error) {
+        await print(
+          error instanceof SaveError
+            ? { status: error.status, text: error.message }
+            : { status: "failed", text: "Invalid command" },
+        );
       }
       if (terminal) rl.prompt();
     }

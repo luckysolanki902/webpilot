@@ -1,28 +1,22 @@
-import { browserTypes, launchBrowser } from "./core/browser.js";
+import {
+  browserTypes,
+  installArgs,
+  launchBrowser,
+  LaunchError,
+} from "./core/browser.js";
 import { execFileSync } from "node:child_process";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
 export async function setup(
   install: boolean,
   browserName: keyof typeof browserTypes = "chromium",
+  headed = false,
 ) {
-  if (install) {
-    const file = createRequire(import.meta.url).resolve(
-      "playwright/package.json",
-    );
-    execFileSync(
-      process.execPath,
-      [
-        join(dirname(file), "cli.js"),
-        "install",
-        browserName,
-        ...(browserName === "chromium" ? ["--only-shell"] : []),
-      ],
-      { stdio: "inherit" },
-    );
-  }
+  if (install)
+    execFileSync(process.execPath, installArgs(browserName, headed), {
+      stdio: "inherit",
+    });
   try {
     const browser = await launchBrowser(browserName, {
+      headless: !headed,
       executablePath:
         browserName === "chromium" ? process.env.WP_CHROMIUM : undefined,
     });
@@ -39,13 +33,15 @@ export async function setup(
     } finally {
       await browser.close();
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof LaunchError && error.reason !== "failed") throw error;
     throw Error(
       "Cannot launch " +
         browserName +
-        ". Run wpilot install --browser " +
-        browserName +
-        " and check OS dependencies.",
+        ". Check OS dependencies" +
+        (browserName === "chromium" && process.env.WP_CHROMIUM
+          ? " and WP_CHROMIUM."
+          : "."),
     );
   }
 }

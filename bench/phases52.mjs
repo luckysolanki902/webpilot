@@ -2,9 +2,25 @@
 // Use only temporary wrappers on this benchmark's own Page and CDP session.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
 import { BrowserPool } from "../dist/sdk.js";
 import { warmSession } from "../dist/core/fast.js";
 
+const root = createRequire(new URL("../package.json", import.meta.url));
+// Only method names and elapsed times may enter a report. Do not
+// serialize command parameters, binding contents or response data.
+const protocol = new Set([
+  "Page.getFrameTree",
+  "Page.createIsolatedWorld",
+  "Runtime.evaluate",
+  "Runtime.callFunctionOn",
+  "Runtime.addBinding",
+  "Runtime.removeBinding",
+  "Runtime.releaseObject",
+  "Page.printToPDF",
+  "IO.read",
+  "IO.close",
+]);
 const pages = [
   [
     "https://www.selenium.dev/selenium/web/web-form.html",
@@ -37,6 +53,7 @@ const pool = new BrowserPool({
   timeout: 15000,
 });
 const rows = [];
+let browser;
 try {
   for (let round = 0; round < 6; round++) {
     for (let i = 0; i < pages.length; i++) {
@@ -46,6 +63,7 @@ try {
         const page = pilot.engine.current;
         await page.waitForLoadState("load");
         assert.equal(page.url(), url);
+        browser ??= page.context().browser().version();
         const row = { round, op: command.op };
         const timed = async (name, fn) => {
           const start = performance.now();
@@ -60,7 +78,9 @@ try {
         const send = session.send.bind(session);
         const select = page.mainFrame().$.bind(page.mainFrame());
         session.send = (name, ...args) =>
-          timed(name, () => send(name, ...args));
+          protocol.has(name)
+            ? timed(name, () => send(name, ...args))
+            : send(name, ...args);
         page.mainFrame().$ = async (...args) => {
           const handle = await timed("lookup", () => select(...args));
           assert.ok(handle);
@@ -81,6 +101,7 @@ try {
         const receipt = await timed("total", () =>
           pilot.request({ ...command, origin: new URL(url).origin }),
         );
+        assert.equal(receipt.status, "verified");
         assert.equal(page.url(), url);
         if (command.op === "pdf") {
           const output = JSON.parse(receipt.text);
@@ -117,6 +138,10 @@ console.log(
       date: new Date().toISOString(),
       node: process.version,
       platform: process.platform,
+      arch: process.arch,
+      browser,
+      candidate: root("./package.json").version,
+      playwright: root("playwright/package.json").version,
       rows,
     },
     null,

@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import { stats, report } from "../../bench/score.mjs";
+import { drivers, order } from "../../bench/sdk-drivers.mjs";
 const sample = {
   ms: 12,
   tokens: 20,
@@ -96,4 +97,35 @@ it.each(["2.2.1", "2.2.1-linux"])("rebuilds %s from all 96 trials", (run) => {
       expect(new Set(starts.map((r) => r.name)).size).toBe(4);
     }
   }
+});
+it("balances client position and predecessor for every 5.3 task", () => {
+  const names = drivers("5.3.0");
+  expect(names).toEqual([
+    "Webpilot 5.3",
+    "Webpilot 5.2",
+    "Playwright",
+    "Puppeteer",
+  ]);
+  const three = ["Webpilot 5.2", "Webpilot 5.3", "Playwright"];
+  for (const [clients, rounds] of [
+    [names, 4],
+    [three, 6],
+  ])
+    for (let task = 0; task < 4; task++) {
+      const runs = Array.from({ length: rounds }, (_, round) =>
+        order(clients, task, round),
+      );
+      for (const run of runs) expect(new Set(run).size).toBe(clients.length);
+      const tally = (keys) =>
+        Object.values(Object.groupBy(keys, (k) => k)).map((v) => v.length);
+      const positions = tally(runs.flatMap((r) => r.map((n, i) => n + i)));
+      expect(positions).toEqual(
+        Array(clients.length ** 2).fill(rounds / clients.length),
+      );
+      const pairs = tally(
+        runs.flatMap((r) => r.slice(1).map((n, i) => r[i] + ">" + n)),
+      );
+      expect(pairs).toHaveLength(clients.length * (clients.length - 1));
+      expect(new Set(pairs).size).toBe(1);
+    }
 });
