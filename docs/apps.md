@@ -6,9 +6,9 @@ Node 22.13+ or 24 and ESM are required. The package root now imports the SDK wit
 
 ```sh
 npm install webpilot-cli@5
-npx wpilot install
-npx wpilot doctor
 ```
+
+In Webpilot 5.3 the Node SDK downloads matching Chromium on the first launch if it is missing. For a fixed browser environment, run `npx wpilot install --browser chromium` during provisioning and use `Webpilot.launch({ autoInstall: false })` in your app. Check a provisioned browser with `npx wpilot doctor`.
 
 For hosting, start with [a separate networkless worker per tenant](../deploy/README.md). The SDK below is for trusted code.
 
@@ -39,7 +39,7 @@ The helper uses the same planner as `fill_form` with `fast: true`. The first arg
 
 Omit `stableMs` for the usual 100 ms stability window. Set it to zero only when synchronous readback is sufficient. The native path waits for explicit busy states to clear and checks all values and validity. A page can schedule a later reset without signaling that work is pending. Use an explicit receipt in that case. [Eligibility, failure and retry behavior](multitasking.md#native-text-input-in-31)
 
-The installer uses the bundled Playwright CLI to download its matching headless Chromium. A custom WP_CHROMIUM executable takes precedence at launch. For headed sessions install the full Chromium build. The doctor command checks a basic launch. Test the sandboxed service separately.
+The installer uses the bundled Playwright CLI. Headed sessions need full Chromium. Supply `--headed` to preinstall it. A custom `WP_CHROMIUM` or `executablePath` skips automatic downloads. Test the sandboxed service separately.
 
 ### Synchronous forms you own
 
@@ -139,7 +139,7 @@ Each tenant gets a separate browser process on demand. The service blocks servic
 
 - [React](../examples/Heading.tsx) calls a same-origin app route. Install React 18+ separately. The hook prevents duplicate in-flight dispatches and discards stale results. Client cancellation cannot roll back a dispatched job.
 - [Next.js](../examples/route.js), [Express](../examples/express.mjs) and [Fastify](../examples/fastify.mjs) use [a server-owned workflow](../examples/job.mjs). Supply your own session checks. The Next.js example uses a separate server bearer credential for testing. Replace it with session authorization before connecting the React component.
-- Install the [Python client](https://pypi.org/project/webpilot-cli-client/) with `python3 -m pip install webpilot-cli-client==5.0.0`. Use the loopback service or optional Rust worker. [Run the example](../python/README.md#run-a-workflow).
+- Install the [Python client](https://pypi.org/project/webpilot-cli-client/) with `python3 -m pip install 'webpilot-cli-client>=5.3,<6'`. Use the loopback service or optional Rust worker. [Run the example](../python/README.md#run-a-workflow).
 - Webpilot emits OpenTelemetry spans named webpilot.OPERATION and a webpilot.operation.duration histogram in milliseconds. Register providers before importing Webpilot. Only operation and outcome labels are attached by this integration. Review application logs separately.
 
 ```python

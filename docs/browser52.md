@@ -119,7 +119,10 @@ test("add an item", async ({ pilot, page }) => {
 });
 ```
 
+The test runner uses Playwright Test directly. Provision Chromium before running it.
+
 ```sh
+wpilot install --browser chromium
 wpilot test cart.spec.mjs --update-snapshots
 wpilot test cart.spec.mjs --reporter=html --trace=retain-on-failure
 wpilot show-report

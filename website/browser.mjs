@@ -5,7 +5,9 @@ import { resolve, extname } from "node:path";
 import { once } from "node:events";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { pages } from "./pages.mjs";
+import { pages, origin } from "./pages.mjs";
+import { parse, split } from "../dist/cli/parser.js";
+import { createHash } from "node:crypto";
 const headers = JSON.parse(read("vercel.json", "utf8")).headers[0].headers;
 const server = createServer((req, res) => {
   const path = new URL(req.url, "http://127.0.0.1").pathname;
@@ -137,12 +139,34 @@ try {
     });
     assert.equal(outcome.status, "verified");
     assert.deepEqual(writes, []);
+    const guide = read("public/practice/index.md", "utf8");
+    const command = guide.match(
+      /^wpilot --session practice (download .+) --save webpilot-receipt.txt$/m,
+    );
+    assert(command, "missing download example");
+    const request = parse(split(command[1]));
+    assert.equal(request.origin, origin);
+    const result = await app.request({
+      ...request,
+      origin: new URL(base).origin,
+      includeBase64: true,
+    });
+    assert.equal(result.status, "verified");
+    const receipt = JSON.parse(result.text);
+    const expected = read("public/practice/receipt.txt");
+    assert.equal(receipt.name, "webpilot-receipt.txt");
+    assert.equal(receipt.bytes, expected.length);
+    assert.equal(
+      receipt.sha256,
+      createHash("sha256").update(expected).digest("hex"),
+    );
+    assert.deepEqual(Buffer.from(receipt.base64, "base64"), expected);
   } finally {
     await app.close();
   }
   assert.deepEqual(errors, []);
   console.log(
-    "Passed copy, themes, synchronized tabs, keyboard search, mobile navigation and",
+    "Passed receipt download, copy, themes, synchronized tabs, keyboard search, mobile navigation and",
     pages.length,
     "pages",
   );

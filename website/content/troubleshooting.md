@@ -10,11 +10,24 @@ npx wpilot doctor
 
 ## Browser will not start
 
-Use Node 22.13+ or 24. Run `npx wpilot install` as the user who runs the worker. A custom `WP_CHROMIUM` must point to a compatible executable. Check the browser cache location, user permissions and OS libraries. For Firefox and WebKit, install the matching Playwright browsers with `npx playwright install firefox webkit`. Review the [deployment guide](/deployment/) before running a browser on a shared host.
+Use Node 22.13+ or 24. In Webpilot 5.3, the CLI, Node SDK and local stdio MCP server install missing Chromium on the first browser operation. `doctor` only checks an existing installation. With 5.2, or to prepare a service, run these commands as the user who runs the browser. For a global installation omit `npx`.
+
+```sh
+npx wpilot install --browser chromium
+npx wpilot doctor
+```
+
+Set `WEBPILOT_SKIP_BROWSER_INSTALL=1` to disable automatic downloads. Webpilot also respects `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` and npm offline mode. The SDK accepts `Webpilot.launch({ autoInstall: false })`.
+
+Check your connection and proxy if a download fails. A custom `WP_CHROMIUM` must point to a compatible executable. Check the browser cache location, user permissions and OS libraries. For Firefox and WebKit, install the matching Playwright browsers with `npx playwright install firefox webkit`. Review the [deployment guide](/deployment/) before running a browser on a shared host.
 
 ## The wrong element matches
 
 Read a fresh snapshot. Match an exact accessible name and role, or select a fresh reference. If a page has multiple matching controls, inspect its current state first. A reference from an earlier document may be stale. For a frame, use a trusted Playwright page callback.
+
+## A download was verified but the file is missing
+
+A click with a download expectation checks that the browser received a download. To keep the file, use [one download command with --save](/files/#save-a-download-from-the-terminal). Check the final origin, narrow duplicate links to a single match and choose a new file path. Saving can fail after the site has processed the click.
 
 ## An edit was unconfirmed
 

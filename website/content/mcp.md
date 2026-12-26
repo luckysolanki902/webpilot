@@ -4,13 +4,13 @@ Use the Model Context Protocol (MCP) when a model decides what to do next. Keep 
 
 ## Configure stdio
 
-Install the CLI and Chromium first. Your MCP host needs `wpilot` on its executable path. If a desktop host cannot find it, use the absolute path printed by `which wpilot` on macOS or Linux.
+Install the CLI. Your MCP host needs `wpilot` on its executable path. If a desktop host cannot find it, use the absolute path printed by `which wpilot` on macOS or Linux.
 
 ```sh
 npm install -g webpilot-cli@5
-wpilot install
-wpilot doctor
 ```
+
+With Webpilot 5.3, local stdio tools can download Chromium on first use. To avoid a slow first tool call or a timeout, run `wpilot install --browser chromium` in advance. Preinstall the browser for the HTTP server.
 
 For clients using an `mcpServers` configuration, register a local server and restart the client.
 

@@ -1,8 +1,8 @@
 # Webpilot reference
 
-See [Webpilot 5.2](browser52.md) for browser selection, device profiles, file actions, network events, input controls, recording, JavaScript permissions and testing.
+See [Browsers and devices](browser52.md) for browser selection, device profiles, file actions, network events, input controls, recording, JavaScript permissions and testing.
 
-## Webpilot 2.2 commands
+## Session commands
 
 See [live sessions](live.md) for --stream, observe, execute and the 2.2 comparison.
 
@@ -12,7 +12,9 @@ See [multitasking](multitasking.md) for fill_form, parallel_read, drag, gesture,
 
 [Quick start](../README.md#quick-start) · [Commands](#controls) · [Expectations](#ask-for-evidence) · [Workflows](#reusable-workflows) · [MCP](#mcp-setup) · [Migration](#upgrading-from-v1)
 
-The examples below use `wpilot` after installing the CLI. You can substitute `node dist/index.js` from the checkout. Install full Chromium with `npx playwright@1.66.1 install chromium` if you plan to use `--headed`.
+The examples below use `wpilot` after installing the CLI. You can substitute `node dist/index.js` from the checkout. Webpilot 5.3 installs missing Chromium at first use. To preinstall full Chromium for visible windows, run `wpilot install --browser chromium --headed`.
+
+Run `wpilot`, then type `goto https://example.org/` in the interactive prompt. For files, use [download with a new output path](files.md#save-a-download-from-the-terminal).
 
 ## Choose the interface
 
@@ -52,7 +54,7 @@ The `--expect` option accepts exact visible text or a single JSON condition. For
 {"op":"click","name":"Next","role":"button","expect":{"heading":"Page 2"}}
 ```
 
-Other forms are `{"url":"https://example.org/complete"}`, `{"field":3,"value":"Blue"}`, `{"checked":4,"is":true}`, `{"role":"row","count":5}` and `{"download":true}`. Downloads are temporary and verified on completion. A URL check verifies the address only. Use a visible receipt to verify application-level success.
+Other forms are `{"url":"https://example.org/complete"}`, `{"field":3,"value":"Blue"}`, `{"checked":4,"is":true}`, `{"role":"row","count":5}` and `{"download":true}`. The download expectation verifies completion. To keep the bytes, use `download` with `--save` in place of the click. A URL check verifies the address only. Use a visible receipt to verify application-level success.
 
 - **verified** means the requested condition was observed. Actions reject an already-satisfied condition before dispatch. Navigation and explicit waits check the destination state.
 - **ok** acknowledges a read or dispatch. Without a condition, an async change can still be pending.
@@ -95,7 +97,7 @@ Pass `--mcp --compact` or add `--compact` to HTTP mode. Only `web_step` and `web
 
 ### Upgrading from v1
 
-Update automation to parse @refs and compact replies. Use `snapshot --full` to expand a view. The `check` command leaves an already checked box selected. HTTP no longer shares a global browser. JavaScript evaluation and page source are disabled on MCP and named sessions. Trusted local CLI users can explicitly enable both with `--allow-eval`. Version 2 requires a newer Node and Playwright.
+Update automation to parse @refs and compact replies. Use `snapshot --full` to expand a view. The `check` command leaves an already checked box selected. HTTP no longer shares a global browser. Named sessions and HTTP MCP disable evaluation. Trusted local stdio MCP clients can enable page JavaScript with `--allow-mcp-eval`. The local CLI uses `--allow-eval` for evaluation and page source.
 
 ## Verification
 

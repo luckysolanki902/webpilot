@@ -22,13 +22,14 @@ Use Node.js 22.13+ or 24. Webpilot runs locally. No model API key is required.
 
 ```sh
 npm install webpilot-cli@5
-npx wpilot install
 npx wpilot --session demo open https://example.org
 npx wpilot --session demo extract --selector title
 npx wpilot --session demo close
 ```
 
-The result is `Example Domain`. A named session keeps the browser open between commands. Use `npx wpilot` for an interactive prompt or `--agent` for JSON replies.
+The result is `Example Domain`. A named session keeps the browser open between commands on macOS and Linux. For an interactive prompt, run `npx wpilot` and type `goto https://example.org/`. Use `--agent` for JSON replies.
+
+**New in 5.3** · The CLI, Node SDK and local stdio MCP server download matching Chromium on first use if it’s missing. For CI or a private service, run `npx wpilot install --browser chromium` when building the image. Set `WEBPILOT_SKIP_BROWSER_INSTALL=1` to disable automatic downloads. [Browser setup and troubleshooting](https://webpilot.luckysolanki.com/troubleshooting/#browser-will-not-start)
 
 ## Browser automation benchmarks
 
@@ -189,7 +190,7 @@ try {
 ## Python
 
 ```sh
-python -m pip install 'webpilot-cli-client>=5.2,<6'
+python -m pip install 'webpilot-cli-client>=5.3,<6'
 ```
 
 The Python 3.10+ client uses the standard library. Send workflows to a private Webpilot service, enqueue durable jobs or connect directly to a locally built Rust worker. [Run your first Python workflow](https://github.com/luckysolanki902/webpilot/tree/main/python#run-a-workflow).

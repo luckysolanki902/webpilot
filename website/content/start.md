@@ -10,18 +10,15 @@ Choose the interface your project uses. The browser runs on a machine with Node.
 ::: Node.js
 ```sh
 npm install webpilot-cli@5
-npx wpilot install
 ```
 
-The first command installs the SDK. The second downloads matching headless Chromium. Save the following example as `read.mjs`.
+Save the example below as `read.mjs`. Webpilot 5.3 downloads matching Chromium at first launch if needed.
 ::: CLI
 ```sh
 npm install -g webpilot-cli@5
-wpilot install
-wpilot doctor
 ```
 
-Use a named session on macOS or Linux to keep one browser open across commands.
+Run `wpilot` and enter `goto https://example.org/` at the prompt. The first navigation installs Chromium if needed. To keep a browser open between commands on macOS or Linux, use the named session below.
 ::: Python
 ```sh
 python -m pip install webpilot-cli-client
@@ -33,11 +30,12 @@ Start the [local service](/python/#run-a-workflow) before running the Python exa
 ::: MCP
 ```sh
 npm install -g webpilot-cli@5
-wpilot install
 ```
 
-Add the server to a trusted MCP client that can launch local processes. Use the [agent setup guide](/mcp/) for the compact tool format.
+Add the server to a trusted MCP client that can launch local processes. The first browser call can take longer while Chromium downloads. Use the [agent setup guide](/mcp/) for the compact tool format.
 :::end
+
+For CI, offline machines and private services, [install the browser ahead of time](/troubleshooting/#browser-will-not-start).
 
 ## Read a page
 

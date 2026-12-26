@@ -13,6 +13,8 @@ Import `Webpilot` from `webpilot-cli` in an ESM application. A session serialize
 
 Common launch settings include `browser`, `device`, `headed`, `timeout`, `timezoneId` and `locale`. See [devices and permissions](/browsers/). Keep host configuration separate from model-supplied input.
 
+By default, the 5.3 SDK installs missing managed Chromium when launching a browser. Set `autoInstall: false` on `Webpilot.launch` or `BrowserPool` to require a preinstalled browser. `fromPage` reuses a running browser. See [browser provisioning](/troubleshooting/#browser-will-not-start).
+
 ## Call a method
 
 | Method | Purpose |

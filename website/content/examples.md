@@ -1,6 +1,6 @@
 # Examples
 
-Run these examples in an ESM project after [installing Chromium](/#install-webpilot). Each program owns its browser and closes it in a `finally` block. The public examples leave every form unsubmitted.
+Run these examples in an ESM project after [installing Webpilot](/#install-webpilot). Each program owns its browser and closes it in a `finally` block. The public examples leave every form unsubmitted.
 
 ## Prepare a draft
 

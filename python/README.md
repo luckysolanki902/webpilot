@@ -21,7 +21,7 @@ The Python package requires Python 3.10+ and uses the standard library. The port
 ## Install
 
 ```sh
-python -m pip install 'webpilot-cli-client>=5.2,<6'
+python -m pip install 'webpilot-cli-client>=5.3,<6'
 ```
 
 ## How the browser engine performed
@@ -51,7 +51,7 @@ In a separate Node.js test, filling and checking a form on an open page took a m
 
 ## Run a workflow
 
-On a machine with Node.js 22.13+ or 24, install Webpilot and the matching headless Chromium build. These commands start a loopback service with a randomly generated token and allow one HTTPS host. Use a POSIX shell and keep it open for the Python command.
+On a machine with Node.js 22.13+ or 24, install Webpilot and the matching headless Chromium build. The service requires a provisioned browser even though the local CLI can download it on first use. These commands start a loopback service with a randomly generated token and allow one HTTPS host. Use a POSIX shell and keep it open for the Python command.
 
 ```sh
 npm install webpilot-cli@5

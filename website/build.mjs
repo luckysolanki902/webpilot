@@ -92,7 +92,12 @@ const demo = `<section class="practice" aria-labelledby="demo-name">
 <label>Destination<input type="text" name="destination" placeholder="City" autocomplete="off" maxlength="80"></label>
 <label>Travel notes<textarea name="notes" placeholder="Optional" autocomplete="off" maxlength="250"></textarea></label>
 <button id="preview">Preview draft</button><button id="reset">Reset</button>
-<div role="status" aria-live="polite"><h3 id="receipt">No draft yet</h3></div></section>`;
+<div role="status" aria-live="polite"><h3 id="receipt">No draft yet</h3></div>
+<a id="sample-receipt" href="/practice/receipt.txt" download="webpilot-receipt.txt">Download sample receipt</a></section>`;
+save(
+  "practice/receipt.txt",
+  "Webpilot sample receipt\nDestination: Kyoto\nTravel notes: Window seat\n",
+);
 const cards = () =>
   '<div class="cards">' +
   [
@@ -118,13 +123,6 @@ for (const [index, current] of pages.entries()) {
       .replace(
         /## How the browser engine performed[\s\S]*?## Run a workflow/,
         "## Run a workflow",
-      );
-  if (page.id === "cli")
-    src = src
-      .replace(/## Webpilot 2.2 commands/, "## Session commands")
-      .replace(
-        "JavaScript evaluation and page source are disabled on MCP and named sessions.",
-        "Page source is unavailable on MCP. JavaScript evaluation is disabled by default and requires explicit local opt-in.",
       );
   if (page.id === "benchmarks")
     src = src.replace(

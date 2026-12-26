@@ -1,6 +1,6 @@
 # Files, PDFs and JavaScript dialogs
 
-Webpilot 5.2 lets an agent select a file, retrieve a download, print a PDF or answer a native browser prompt in one operation. Each operation takes an exact HTTP(S) origin and an optional timeout in milliseconds. Use a single, unambiguous CSS selector in the main frame for actions that click or select a control.
+Webpilot lets an agent select a file, retrieve a download, print a PDF or answer a native browser prompt in one operation. Each operation takes an exact HTTP(S) origin and an optional timeout in milliseconds. Use a single, unambiguous CSS selector in the main frame for actions that click or select a control.
 
 Choose the origin and authorize each action in trusted application code. Matching the current origin protects against an unexpected redirect. A site can send selected files to any destination or submit them automatically. Verify that the user approved the site, contents and action before sending bytes. A browser event may also originate from another script on that page.
 
@@ -32,6 +32,21 @@ try {
 ```
 
 For a button that opens a file chooser, use its selector and set `chooser: true`. Webpilot checks the selected names and sizes in the input. A verified selection says nothing about server-side processing. Check for a separate application receipt. If the site immediately removes its input, the outcome can be unconfirmed.
+
+## Save a download from the terminal
+
+Use `download` once to click the link and save the bytes. A separate `click --expect '{"download":true}'` verifies a browser event and leaves no file for a later command to retrieve. A second action would start a new download.
+
+In your shell, use a named session already on the page and replace the example origin, selector and destination below. This example assumes the Downloads directory exists. [Try a working download in the practice guide](https://webpilot.luckysolanki.com/practice/#save-a-sample-receipt).
+
+```sh
+wpilot --session demo download '{"origin":"https://app.example.org","selector":"header a[href$=\"/report.pdf\"]:visible"}' --save "$HOME/Downloads/report-new.pdf"
+```
+
+- Use the exact origin after redirects, including `www` if present. Enter a plain URL inside the JSON.
+- Check that exactly one element matches. If the header and footer both show the link, `:visible` still matches both. Scope the selector to `header`.
+- Choose an unused path. At the interactive `wp ›` prompt, use a filename like `report-new.pdf` or an absolute path. The prompt does not expand `$HOME` or `~`.
+- Webpilot 5.3 checks for an existing file before clicking and still uses exclusive creation when writing. If saving fails, check whether the action already completed before trying again.
 
 ## Retrieve a receipt or print a page
 
